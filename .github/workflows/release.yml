@@ -181,7 +181,7 @@ jobs:
           cache: true
           run-install: |
             args:
-              - --filter=t3code-relay...
+              - --filter=@t3tools/scripts...
 
       # The deployed stack's outputs, read from Alchemy's state store without
       # planning or applying. Select the backend explicitly to avoid loading
@@ -191,9 +191,10 @@ jobs:
       # {"__redacted__": "<value>"}; the token is masked before it is written.
       - name: Read production relay tracing config
         # Fork: skipped when no relay is deployed (no Cloudflare credentials).
+        # (Relay deployment code was removed; this only runs if credentials are
+        # ever configured alongside a restored relay.)
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         shell: bash
-        working-directory: infra/relay
         run: |
           set -euo pipefail
           output="$(npx alchemy state read T3CodeRelay/prod/output --backend cloudflare --log-level error --no-input | sed -n '/^{/,$p')"

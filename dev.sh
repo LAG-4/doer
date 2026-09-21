@@ -1,11 +1,10 @@
 #!/usr/bin/env sh
 # One-command dev launcher for the LAG-4/doer normie fork.
-# Usage: ./dev.sh [commands|web|desktop|server|web-only|share|mobile|doctor|status|stop|help] [-- extra args]
+# Usage: ./dev.sh [commands|web|desktop|server|web-only|share|doctor|status|stop|help] [-- extra args]
 # Examples:
 #   ./dev.sh web                 # server + web, isolated state
 #   ./dev.sh desktop              # Electron app + server
 #   ./dev.sh share                # web over tailnet (phone testing)
-#   ./dev.sh mobile               # Metro for the Expo dev client
 #   ./dev.sh status | ./dev.sh stop
 set -eu
 
@@ -48,12 +47,6 @@ case "$cmd" in
   server) launch server vp run dev:server --home-dir "$HOME_DIR" "$@" ;;
   web-only) launch web-only vp run dev:web --home-dir "$HOME_DIR" "$@" ;;
   share) launch share vp run dev --share --home-dir "$HOME_DIR" "$@" ;;
-  mobile)
-    need_vp
-    echo "→ Metro dev client (run from apps/mobile). Then build the native dev client once:"
-    echo "    vp run ios:dev   (from apps/mobile; needs Xcode)"
-    (cd "$ROOT/apps/mobile" && exec vp run dev:client "$@")
-    ;;
   doctor)
     need_vp
     echo "vp: $(vp --version)"
@@ -98,7 +91,6 @@ Run something:
   server      Server only (no UI; pair from another client)
   web-only    Web app only (needs a server already running)
   share       Web over tailnet (test from your phone)
-  mobile      Metro for the Expo dev client (then build the native client once)
 
 Inspect / manage:
   status      Show which lanes are running (pids, logs, ports)
