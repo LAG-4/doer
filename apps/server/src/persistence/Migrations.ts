@@ -78,6 +78,7 @@ import Migration0055 from "./Migrations/053_PullRequestFilesViewed.ts";
 import Migration0056 from "./Migrations/054_ProjectionThreadsAutoSettleDisabledAt.ts";
 // Doer saved memories (explicit local memory, one row per entry).
 import Migration0057 from "./Migrations/057_DoerMemories.ts";
+import Migration0058 from "./Migrations/058_RepairDoerAutomations.ts";
 
 /**
  * Migration loader with all migrations defined inline.
@@ -147,6 +148,7 @@ const migrationEntries = [
   [55, "PullRequestFilesViewed", Migration0055],
   [56, "ProjectionThreadsAutoSettleDisabledAt", Migration0056],
   [57, "DoerMemories", Migration0057],
+  [58, "RepairDoerAutomations", Migration0058],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
