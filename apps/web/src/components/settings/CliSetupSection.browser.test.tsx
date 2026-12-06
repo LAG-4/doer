@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { act, render } from "../../../test/render";
 import {
   EnvironmentId,
   ProviderDriverKind,
@@ -8,7 +6,7 @@ import {
   type ProviderInstallState,
   type ServerProvider,
 } from "@t3tools/contracts";
-import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
   installation: null as ProviderInstallState | null,
@@ -59,35 +57,24 @@ const idle: ProviderInstallState = {
   message: null,
   canRemove: false,
 };
-let root: Root;
-let container: HTMLDivElement;
-beforeEach(() => {
+let container: HTMLElement;
+function resetSetup() {
   vi.clearAllMocks();
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   mocks.installation = idle;
   mocks.start.mockResolvedValue({ _tag: "Success", value: idle });
   mocks.cancel.mockResolvedValue({ _tag: "Success", value: idle });
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
-});
-afterEach(async () => {
-  await act(async () => root.unmount());
-  container.remove();
-});
-async function render(readOnly = false) {
-  await act(async () =>
-    root.render(
-      <CliSetupSection
-        environmentId={environmentId}
-        environmentLabel="Friend’s computer"
-        instanceId={instanceId}
-        provider={provider}
-        displayName="Claude"
-        enabled={false}
-        readOnly={readOnly}
-      />,
-    ),
+}
+function setupSection(readOnly = false) {
+  return (
+    <CliSetupSection
+      environmentId={environmentId}
+      environmentLabel="Friend’s computer"
+      instanceId={instanceId}
+      provider={provider}
+      displayName="Claude"
+      enabled={false}
+      readOnly={readOnly}
+    />
   );
 }
 function button(label: string) {
@@ -99,7 +86,9 @@ function button(label: string) {
 }
 
 it("keeps failed remote setup actionable and shows verified installation", async () => {
-  await render();
+  resetSetup();
+  await using screen = await render(setupSection());
+  container = screen.container;
   expect(container.textContent).toContain("Friend’s computer");
   await act(async () => button("Install and enable Claude").click());
   expect(mocks.start).toHaveBeenCalledWith({ environmentId, input: { instanceId } });
@@ -109,7 +98,7 @@ it("keeps failed remote setup actionable and shows verified installation", async
     phase: "failed",
     message: "Check your internet connection and try again.",
   };
-  await render();
+  await screen.rerender(setupSection());
   expect(container.querySelector('[role="alert"]')?.textContent).toContain(
     "Check your internet connection",
   );
@@ -121,7 +110,7 @@ it("keeps failed remote setup actionable and shows verified installation", async
     phase: "downloading",
     message: "Installing.",
   };
-  await render();
+  await screen.rerender(setupSection());
   expect(container.textContent).toContain("Installing.");
   await act(async () => button("Cancel setup").click());
   expect(mocks.cancel).toHaveBeenCalledWith({
@@ -129,13 +118,15 @@ it("keeps failed remote setup actionable and shows verified installation", async
     input: { instanceId, operationId: "attempt-2" },
   });
   mocks.installation = { ...idle, phase: "succeeded", installedVersion: "2.1.198" };
-  await render();
+  await screen.rerender(setupSection());
   expect(container.textContent).toContain("Installed on Friend’s computer");
   expect(container.textContent).toContain("Connect your account");
 });
 
 it("prevents installation from a read-only connection", async () => {
-  await render(true);
+  resetSetup();
+  await using screen = await render(setupSection(true));
+  container = screen.container;
   expect(button("Install and enable Claude").disabled).toBe(true);
   await act(async () => button("Install and enable Claude").click());
   expect(mocks.start).not.toHaveBeenCalled();

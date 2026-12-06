@@ -1,3 +1,5 @@
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import { useEffect, useState } from "react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { base64ToBytes } from "@t3tools/shared/spreadsheetWorkbook";
@@ -26,6 +28,7 @@ export function OfficeDocumentSurface(props: {
     sections: readonly { id: string; title: string; text: { id: string; value: string }[] }[];
     error: string | null;
   } | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Convert the Office bytes in the worker and discard work after switching files.
   useEffect(() => {
     let cancelled = false;
     const data = file.data;
@@ -74,7 +77,7 @@ export function OfficeDocumentSurface(props: {
           .filter(Boolean);
         result.push({
           id: name,
-          title: `Slide ${index + 1}`,
+          title: resolveDoerMessage(doerMessage`Slide ${{ value0: index + 1 }}`),
           text: paragraphs.map((value, position) => ({ id: `${name}#${position}`, value })),
         });
       }
@@ -88,7 +91,10 @@ export function OfficeDocumentSurface(props: {
           source: data,
           path: props.relativePath,
           sections: [],
-          error: cause instanceof Error ? cause.message : "Could not preview this document.",
+          error:
+            cause instanceof Error
+              ? cause.message
+              : resolveDoerMessage(doerMessage("Could not preview this document.")),
         });
     });
     return () => {
@@ -110,14 +116,16 @@ export function OfficeDocumentSurface(props: {
   if (!sections)
     return (
       <p role="status" className="p-4 text-sm">
-        Loading document…
+        <T>Loading document…</T>
       </p>
     );
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
       <p className="mb-4 text-xs text-muted-foreground">
-        Text preview. Formatting, images and charts are preserved in the original file; save a copy
-        to view them in your document app.
+        <T>
+          Text preview. Formatting, images and charts are preserved in the original file; save a
+          copy to view them in your document app.
+        </T>
       </p>
       {sections.map((section) => (
         <section key={section.id} className="mb-5">
@@ -129,7 +137,11 @@ export function OfficeDocumentSurface(props: {
               {text.value}
             </p>
           ))}
-          {!section.text.length ? <p>No readable text in this section.</p> : null}
+          {!section.text.length ? (
+            <p>
+              <T>No readable text in this section.</T>
+            </p>
+          ) : null}
         </section>
       ))}
     </div>

@@ -182,7 +182,9 @@ function scenario(
                     ...threadRow,
                     archivedAt: DateTime.makeUnsafe("2026-10-05T00:00:00.000Z"),
                   };
-                return decision === "accept" ? { action: "accept" as const, content: {} } : { action: "decline" as const };
+                return decision === "accept"
+                  ? { action: "accept" as const, content: {} }
+                  : { action: "decline" as const };
               }),
           }),
         }),

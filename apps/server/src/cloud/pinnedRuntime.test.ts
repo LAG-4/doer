@@ -39,8 +39,8 @@ const installingRunner = (fs: FileSystem.FileSystem, path: Path.Path, commands: 
         assert.isTrue(input.args.includes(`@lag4/doer-cli@${version}`));
         const stagingDir = input.args[input.args.indexOf("--prefix") + 1]!;
         const entry = path.join(stagingDir, "node_modules", "@lag4/doer-cli", "dist", "bin.mjs");
-        yield* fs.makeDirectory(path.dirname(entry), { recursive: true }).pipe(Effect.orDie);
-        yield* fs.writeFileString(entry, "#!/usr/bin/env node\n").pipe(Effect.orDie);
+        yield* fs.makeDirectory(path.dirname(entry), { recursive: true });
+        yield* fs.writeFileString(entry, "#!/usr/bin/env node\n");
         return {
           stdout: "",
           stderr: "",
@@ -51,7 +51,7 @@ const installingRunner = (fs: FileSystem.FileSystem, path: Path.Path, commands: 
           stdoutInvalidUtf8: false,
           stderrInvalidUtf8: false,
         };
-      }),
+      }).pipe(Effect.orDie),
   });
 it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
   it.effect("installs the exact Doer package before validation and reports a cached repeat", () =>

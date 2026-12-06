@@ -1855,7 +1855,10 @@ function ScheduledTaskEditorForm({
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={simpleModeEnabled ? gt`Space` : gt`Project`} htmlFor="scheduled-task-project">
+            <Field
+              label={simpleModeEnabled ? gt`Space` : gt`Project`}
+              htmlFor="scheduled-task-project"
+            >
               <Select
                 value={selectedProjectId}
                 onValueChange={(projectId) =>
@@ -1863,7 +1866,9 @@ function ScheduledTaskEditorForm({
                 }
               >
                 <SelectTrigger size="sm" id="scheduled-task-project">
-                  <SelectValue placeholder={simpleModeEnabled ? gt`Select a Space` : gt`Select a project`}>
+                  <SelectValue
+                    placeholder={simpleModeEnabled ? gt`Select a Space` : gt`Select a project`}
+                  >
                     {selectedProject?.title}
                   </SelectValue>
                 </SelectTrigger>
@@ -1888,29 +1893,31 @@ function ScheduledTaskEditorForm({
             </Field>
 
             {!simpleModeEnabled ? (
-            <Field label={gt`Workspace`} htmlFor="scheduled-task-workspace">
-              <Select
-                value={draft.workspaceMode}
-                onValueChange={(value) =>
-                  setDraft((current) => ({ ...current, workspaceMode: value as WorkspaceMode }))
-                }
-              >
-                <SelectTrigger size="sm" id="scheduled-task-workspace">
-                  <SelectValue>{messages(WORKSPACE_MODE_LABELS[draft.workspaceMode])}</SelectValue>
-                </SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="worktree">
-                    <T>Create a new worktree</T>
-                  </SelectItem>
-                  <SelectItem value="root">
-                    <T>Use the project checkout</T>
-                  </SelectItem>
-                  <SelectItem value="existing_worktree">
-                    <T>Use a specific checkout</T>
-                  </SelectItem>
-                </SelectPopup>
-              </Select>
-            </Field>
+              <Field label={gt`Workspace`} htmlFor="scheduled-task-workspace">
+                <Select
+                  value={draft.workspaceMode}
+                  onValueChange={(value) =>
+                    setDraft((current) => ({ ...current, workspaceMode: value as WorkspaceMode }))
+                  }
+                >
+                  <SelectTrigger size="sm" id="scheduled-task-workspace">
+                    <SelectValue>
+                      {messages(WORKSPACE_MODE_LABELS[draft.workspaceMode])}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup>
+                    <SelectItem value="worktree">
+                      <T>Create a new worktree</T>
+                    </SelectItem>
+                    <SelectItem value="root">
+                      <T>Use the project checkout</T>
+                    </SelectItem>
+                    <SelectItem value="existing_worktree">
+                      <T>Use a specific checkout</T>
+                    </SelectItem>
+                  </SelectPopup>
+                </Select>
+              </Field>
             ) : null}
           </div>
 

@@ -1,14 +1,7 @@
 /**
- * InboxProvisioning - ensures the Codex-style no-folder workspace exists.
- *
- * On every startup the server reuses the active project rooted at the inbox
- * root (`~/Documents/Doer`, see `InboxWorkspace`), or creates it (including
- * the directory itself) when missing. The resolved ids flow into the welcome
- * payload so clients can treat an inbox-only workspace as fresh for
- * first-run purposes and land new chats there without asking for a folder.
- * Provisioning failures degrade to "no inbox" instead of failing startup.
- *
- * @module InboxProvisioning
+ * InboxProvisioning - ensures the Codex-style no-folder workspace exists. On every startup the server
+ * reuses the active project rooted at the inbox root (`~/Documents/Doer`, see `InboxWorkspace`), or
+ * creates it (including the directory itself) when missing.
  */
 
 import { CommandId, ProjectId } from "@t3tools/contracts";
@@ -59,11 +52,11 @@ export const resolveInboxWelcomeTargets = Effect.gen(function* () {
   const inboxProjectId = project.id;
   return { inboxProjectId, inboxProjectCreated: created, inboxWorkspaceRoot: inboxRoot } as const;
 }).pipe(
-  Effect.catchCause((cause) =>
-    Cause.hasInterrupts(cause)
-      ? Effect.failCause(cause)
-      : Effect.logWarning("inbox workspace provisioning failed", {
-          cause: Cause.pretty(cause),
-        }).pipe(Effect.as({} as const)),
+  Effect.catchCauseIf(
+    (cause) => !Cause.hasInterrupts(cause),
+    (cause) =>
+      Effect.logWarning("inbox workspace provisioning failed", {
+        cause: Cause.pretty(cause),
+      }).pipe(Effect.as({} as const)),
   ),
 );

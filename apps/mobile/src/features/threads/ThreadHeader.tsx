@@ -81,7 +81,9 @@ export function ThreadHeader(props: {
       },
     });
   }
-  const menus = (simple ? [] : [gitMenu, terminalMenu]).filter((menu): menu is AppBarMenu => menu !== null);
+  const menus = (simple ? [] : [gitMenu, terminalMenu]).filter(
+    (menu): menu is AppBarMenu => menu !== null,
+  );
 
   return (
     <AppBar

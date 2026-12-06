@@ -3,7 +3,7 @@ import { parseT3ProjectFile } from "@t3tools/shared/t3ProjectFile";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useMessages } from "gt-react";
-import { createContext, type ReactNode, useContext, useMemo } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 
 import { environmentCatalog } from "../../connection/catalog";
 import {
@@ -154,7 +154,7 @@ export function useSettingsScope() {
 /** Shared connections always show and edit the selected computers' settings. */
 export function ComputerSettingsScope({ children }: { children: ReactNode }) {
   const parent = useSettingsScope();
-  const value = useMemo(() => {
+  const value = (() => {
     const scope = computerSettingsScope(parent.scope);
     const targets = resolveScopedSettingsTargets(scope, parent.connectedEnvironments);
     const target =
@@ -162,6 +162,6 @@ export function ComputerSettingsScope({ children }: { children: ReactNode }) {
       targets[0] ??
       null;
     return { ...parent, scope, targets, target };
-  }, [parent]);
+  })();
   return <SettingsScopeContext value={value}>{children}</SettingsScopeContext>;
 }

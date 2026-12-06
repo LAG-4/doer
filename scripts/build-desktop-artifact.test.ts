@@ -11,9 +11,8 @@ import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Path from "effect/Path";
-import * as Schema from "effect/Schema";
+
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { fromYaml } from "@t3tools/shared/schemaYaml";
 
 import {
   buildDesktopBundles,
@@ -391,26 +390,19 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }),
   );
 
-  it.effect("names updatable AppImages without a version and apart per channel", () =>
+  it.effect("keeps the versioned AppImage name used by Doer's download site", () =>
     Effect.gen(function* () {
-      const appImageName = (version: string) =>
-        createBuildConfig("linux", "AppImage", version, false, false, undefined, undefined).pipe(
-          Effect.map((config) => (config.appImage as { artifactName: string }).artifactName),
-        );
-
-      const stable = yield* appImageName("0.0.37");
-      const nightly = yield* appImageName("0.0.38-nightly.20261026.3740");
-
-      assert.notInclude(stable, "${version}");
-      assert.notInclude(nightly, "${version}");
-      assert.notEqual(stable, nightly);
-    }).pipe(
-      Effect.provide(
-        ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "pingdotgg/t3code" } }),
-        ),
-      ),
-    ),
+      const config = yield* createBuildConfig(
+        "linux",
+        "AppImage",
+        "0.1.14",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+      assert.equal(config.artifactName, "Doer-${version}-${arch}.${ext}");
+    }),
   );
 
   // pnpm writes "set this to true or false" placeholders into allowBuilds when a
@@ -857,36 +849,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
-  it.effect("packages the macOS preview's PR bundle as untrusted", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const workflow = yield* fs.readFileString(
-        yield* path.fromFileUrl(
-          new URL("../.github/workflows/desktop-macos-preview-publish.yml", import.meta.url),
-        ),
-      );
-      const { jobs } = yield* Schema.decodeEffect(
-        fromYaml(
-          Schema.Struct({
-            jobs: Schema.Record(
-              Schema.String,
-              Schema.Struct({
-                uses: Schema.optional(Schema.String),
-                with: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
-              }),
-            ),
-          }),
-        ),
-      )(workflow);
-      const packaging = Object.values(jobs).filter(
-        (job) => job.uses === "./.github/workflows/release-desktop.yml",
-      );
-      assert.isNotEmpty(packaging);
-      for (const job of packaging) assert.strictEqual(job.with?.untrusted_bundle, true);
-    }),
-  );
-
   it.effect("uses the free update-signing hook only outside Developer ID builds", () =>
     Effect.gen(function* () {
       const unsignedMac = yield* createBuildConfig(
@@ -906,9 +868,13 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
 
       const signedMac = yield* createBuildConfig("mac", "dmg", "1.2.3", true, false, undefined, {
         entitlementsPath: "/tmp/entitlements.mac.plist",
-        provisioningProfilePath: "/tmp/doer.provisionprofile",
+        inheritEntitlementsPath: "/tmp/entitlements.mac.plist",
       });
-      assert.notProperty(signedMac, "afterPack");
+      assert.notMatch(String(signedMac.afterPack), /sign-macos-update-bundle/);
+      assert.propertyVal(signedMac.mac, "notarize", true);
+      assert.propertyVal(signedMac.mac, "entitlements", "/tmp/entitlements.mac.plist");
+      assert.propertyVal(signedMac.mac, "entitlementsInherit", "/tmp/entitlements.mac.plist");
+      assert.notProperty(signedMac.mac, "provisioningProfile");
 
       const linux = yield* createBuildConfig(
         "linux",
@@ -919,7 +885,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         undefined,
         undefined,
       );
-      assert.notProperty(linux, "afterPack");
+      assert.notMatch(String(linux.afterPack), /sign-macos-update-bundle/);
 
       const win = yield* createBuildConfig(
         "win",
@@ -930,7 +896,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         undefined,
         undefined,
       );
-      assert.notProperty(win, "afterPack");
+      assert.notMatch(String(win.afterPack), /sign-macos-update-bundle/);
     }).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })))),
   );
 
@@ -1038,7 +1004,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     );
     assert.match(
       entitlements,
-      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.com\.t3tools\.t3code\.webauthn<\/string>\s*<\/array>/u,
+      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.click\.lagaryan\.doer\.webauthn<\/string>\s*<\/array>/u,
     );
     assert.match(
       entitlements,

@@ -202,7 +202,11 @@ export function buildThreadActionMenuItems(
                 label: resolve(msg("Un-settle thread")),
                 icon: "circle-check",
               }
-            : { id: "settle" as const, label: resolve(msg("Mark Task finished")), icon: "circle-check" },
+            : {
+                id: "settle" as const,
+                label: resolve(msg("Mark Task finished")),
+                icon: "circle-check",
+              },
         ]
       : []),
     ...(state.supports.snooze

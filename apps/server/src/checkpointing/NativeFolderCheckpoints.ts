@@ -217,7 +217,15 @@ export const make = (stateDir: string) =>
       captureHeadCheckpoint: (input) => {
         return ops.captureCheckpoint(input).pipe(Effect.asVoid);
       },
-      copyCheckpointRef: () => Effect.succeed(false),
+      copyCheckpointRef: (input) =>
+        run(input.cwd, async (_root, directory) => {
+          const source = await read(directory, input.fromCheckpointRef);
+          if (source === null) return false;
+          if ((await read(directory, input.toCheckpointRef)) === null) {
+            await atomic(refPath(directory, input.toCheckpointRef), encode(source));
+          }
+          return true;
+        }),
       copyCheckpointRefIfUnchanged: () => Effect.succeed(false),
       hasCheckpointRef: (input) =>
         run(

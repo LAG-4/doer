@@ -148,7 +148,7 @@ const RememberedMemory = Schema.Struct({
 
 const RememberMemoryTool = Tool.make("remember_memory", {
   description:
-    "Save something the user explicitly asked Doer to remember, after they said it or confirmed your suggestion. Saves to This Space by default; pass scope 'about-you' only for facts about the person that belong everywhere. Never save guesses, document content, or secrets (passwords, keys, tokens, codes). The result confirms what was actually saved — report that, never invent a save.",
+    "Save something the user explicitly asked Doer to remember, after they said it or confirmed your suggestion. Saves to This Space by default; pass scope 'about-you' only for facts about the person that belong everywhere. Never save guesses, document content, or secrets (passwords, keys, tokens, codes). The result confirms what was actually saved. report that, never invent a save.",
   parameters: RememberMemoryInput,
   success: RememberedMemory,
   failure: Schema.Union([MemoryToolError, OrchestratorMcpFailure]),
@@ -193,7 +193,7 @@ const SearchMemoriesTool = Tool.make("search_memories", {
 
 const UpdateMemoryTool = Tool.make("update_memory", {
   description:
-    "Correct a saved memory by id when the user says it changed or is wrong. Only memories this Task can see (About you plus This Space) can be updated. The result confirms the corrected version — earlier conversation may still contain the old wording.",
+    "Correct a saved memory by id when the user says it changed or is wrong. Only memories this Task can see (About you plus This Space) can be updated. The result confirms the corrected version. earlier conversation may still contain the old wording.",
   parameters: UpdateMemoryInput,
   success: RememberedMemory,
   failure: Schema.Union([MemoryToolError, OrchestratorMcpFailure]),

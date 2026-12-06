@@ -1,4 +1,4 @@
-import { T, useGT, useMessages, plural, part } from "gt-react";
+import { useGT, useMessages, plural, part } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import type { ServerUpdateState } from "@t3tools/client-runtime/state/server";
 import { useState } from "react";
@@ -136,7 +136,9 @@ export function useAutoBalanceUpdateBanner(
                 ) : !machine.remoteUpdate ? (
                   <>
                     <div className="text-muted-foreground">
-                      {simpleMode ? gt`Advanced settings has the update steps` : gt`Manual update required`}
+                      {simpleMode
+                        ? gt`Advanced settings has the update steps`
+                        : gt`Manual update required`}
                     </div>
                     <ServerUpdateAction {...machine} />
                   </>

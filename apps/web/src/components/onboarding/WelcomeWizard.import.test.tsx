@@ -56,7 +56,7 @@ vi.mock("../../hooks/useCopyToClipboard", () => ({
 vi.mock("../../cloud/publicConfig", () => ({ hasCloudPublicConfig: () => false }));
 vi.mock("../clerk/useT3ConnectAuthPrompt", () => ({ useT3ConnectAuthPrompt: vi.fn() }));
 vi.mock("../../onboarding/firstRun", () => ({
-  useCompleteOnboarding: () => state.completeOnboarding,
+  completeSimpleOnboarding: state.completeOnboarding,
 }));
 vi.mock("../../env", () => ({ isElectron: false }));
 vi.mock("../../state/environments", () => {
@@ -181,7 +181,7 @@ function candidate(path: string): AgentSessionProjectCandidate {
     title: path.split("/").at(-1)!,
     sources: ["codex"],
     threadCount: 10,
-    lastActiveAt: new Date(Date.now() - 60_000).toISOString(),
+    lastActiveAt: "2026-09-30T00:00:00.000Z",
     alreadyImported: false,
   };
 }
@@ -233,6 +233,7 @@ async function mountImport(remote = false) {
 }
 
 beforeEach(() => {
+  // oxlint-disable-next-line t3code/require-disposable-render -- The non-DOM React test renderer uses this flag for act.
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("document", { activeElement: null, body: {}, getElementById: () => null });
   state.registry = AtomRegistry.make();

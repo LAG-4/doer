@@ -268,7 +268,7 @@ export function stripAnsiErrorText(message: string): string {
 
 /** Short plain-language copy shown in simple mode for technical health failures. */
 export const TECHNICAL_HEALTH_FRIENDLY_DETAIL =
-  "The AI service couldn't start. Open setup to try again — technical details are under Advanced.";
+  "The AI service couldn't start. Open setup to try again. technical details are under Advanced.";
 // npm can install a launcher without its platform package; the launcher then reports this.
 const MISSING_PLATFORM_PACKAGE = "Missing optional dependency";
 

@@ -1192,7 +1192,6 @@ export function GeneralSettingsPanel() {
             />
           }
         />
-
       </SettingsSection>
 
       <SettingsSection id="display" title={gt`Display`}>

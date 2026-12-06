@@ -3,6 +3,7 @@ import { DoerMemoryStore } from "../persistence/Services/DoerMemoryStore.ts";
 import { DoerTaskContext } from "../memory/DoerTaskContext.ts";
 import { ExperimentalConnections } from "../integrations/ExperimentalConnections.ts";
 import { GmailConnection } from "../integrations/GmailConnection.ts";
+import { MicrosoftAccount } from "../connectedApps/MicrosoftAccount.ts";
 import { MicrosoftConnection } from "../connectedApps/MicrosoftConnection.ts";
 import { WorkspaceFileSystem } from "../workspace/WorkspaceFileSystem.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -78,7 +79,18 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(DoerTaskContext)({}),
   Layer.mock(ExperimentalConnections)({}),
   Layer.mock(GmailConnection)({}),
-  Layer.mock(MicrosoftConnection)({}),
+  Layer.succeed(
+    MicrosoftConnection,
+    new MicrosoftAccount({
+      clientId: "",
+      fetch,
+      storage: {
+        get: async () => null,
+        set: async () => {},
+        remove: async () => {},
+      },
+    }),
+  ),
   Layer.mock(WorkspaceFileSystem)({}),
 
   Layer.mock(AnalyticsService)({}),

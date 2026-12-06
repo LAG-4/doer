@@ -30,28 +30,30 @@ export function useCommandPaletteSettingsItems(
   const simpleMode = useClientSettings((settings) => settings.simpleModeEnabled);
   if (!searching) return NO_SETTINGS_ITEMS;
   return settingsForThisPlatform(availableSettingsSearchItems)
-    .filter((item) => !simpleMode || (!isAdvancedSettingsPath(item.to) && !isAdvancedSettingId(item.id)))
+    .filter(
+      (item) => !simpleMode || (!isAdvancedSettingsPath(item.to) && !isAdvancedSettingId(item.id)),
+    )
     .map((item) => ({
-    kind: "action",
-    value: `setting:${item.id}`,
-    // Matches the English and the displayed language, like the settings search.
-    searchTerms: [
-      item.title,
-      SETTINGS_SECTION_LABELS[item.to],
-      SETTINGS_NAV_LABELS[item.to],
-      ...(item.searchTerms ?? []),
-    ].flatMap((term) => [messages(term), mFallback(term)]),
-    title: messages(item.title),
-    description: gt`Settings · ${{ section: messages(SETTINGS_SECTION_LABELS[item.to]) }}`,
-    ...(item.secondary ? { secondary: true } : {}),
-    icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
-    run: async () => {
-      await navigate({
-        to: item.to,
-        hash: item.targetId ?? item.id,
-        replace: pathname === item.to,
-        hashScrollIntoView: false,
-      });
-    },
-  }));
+      kind: "action",
+      value: `setting:${item.id}`,
+      // Matches the English and the displayed language, like the settings search.
+      searchTerms: [
+        item.title,
+        SETTINGS_SECTION_LABELS[item.to],
+        SETTINGS_NAV_LABELS[item.to],
+        ...(item.searchTerms ?? []),
+      ].flatMap((term) => [messages(term), mFallback(term)]),
+      title: messages(item.title),
+      description: gt`Settings · ${{ section: messages(SETTINGS_SECTION_LABELS[item.to]) }}`,
+      ...(item.secondary ? { secondary: true } : {}),
+      icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({
+          to: item.to,
+          hash: item.targetId ?? item.id,
+          replace: pathname === item.to,
+          hashScrollIntoView: false,
+        });
+      },
+    }));
 }

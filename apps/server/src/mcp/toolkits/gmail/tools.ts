@@ -101,10 +101,7 @@ const ModifyMailTool = Tool.make("gmail_modify_message", {
   }),
   success: McpSchema.Struct({ id: McpSchema.String, labelIds: McpSchema.Array(McpSchema.String) }),
   failure: McpSchema.Union([GmailToolError, OrchestratorMcpFailure]),
-  dependencies: [
-    ThreadManagementService.ThreadManagementService,
-    ...mailboxDependencies,
-  ],
+  dependencies: [ThreadManagementService.ThreadManagementService, ...mailboxDependencies],
 })
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, true)

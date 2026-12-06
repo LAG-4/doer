@@ -1,3 +1,5 @@
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import { useRef, useState } from "react";
 import { useClientSettings } from "~/hooks/useSettings";
 import { create } from "zustand";
@@ -167,12 +169,18 @@ export function DraftHeroSuggestions({
         setSelected(null);
       } else {
         setError(
-          "Your Task could not start. Your answers and files are kept. Check the message below or the connection, then try again.",
+          resolveDoerMessage(
+            doerMessage(
+              "Your Task could not start. Your answers and files are kept. Check the message below or the connection, then try again.",
+            ),
+          ),
         );
       }
     } catch (failure) {
       setError(
-        failure instanceof Error ? failure.message : "Your Task could not start. Please try again.",
+        failure instanceof Error
+          ? failure.message
+          : resolveDoerMessage(doerMessage("Your Task could not start. Please try again.")),
       );
     } finally {
       startingRef.current = false;
@@ -185,7 +193,7 @@ export function DraftHeroSuggestions({
       {visible && simpleMode ? (
         <div className="pointer-events-auto mx-auto w-full max-w-3xl pt-4">
           <p className="mb-3 text-center text-sm text-muted-foreground">
-            Choose a guided Task, or type your own above.
+            <T>Choose a guided Task, or type your own above.</T>
           </p>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {suggestions.map((suggestion) => (
@@ -214,7 +222,9 @@ export function DraftHeroSuggestions({
                 size="sm"
                 onClick={() => setShowMoreTasks((value) => !value)}
               >
-                {showMoreTasks ? "Show fewer tasks" : "More tasks"}
+                {showMoreTasks
+                  ? resolveDoerMessage(doerMessage("Show fewer tasks"))
+                  : resolveDoerMessage(doerMessage("More tasks"))}
               </Button>
             </div>
           ) : null}
@@ -233,7 +243,11 @@ export function DraftHeroSuggestions({
             </DialogTitle>
             <DialogDescription>
               {session.reviewing
-                ? "Review your Task before starting. You can edit the summary or go back to your answers."
+                ? resolveDoerMessage(
+                    doerMessage(
+                      "Review your Task before starting. You can edit the summary or go back to your answers.",
+                    ),
+                  )
                 : task?.description}
             </DialogDescription>
           </DialogHeader>
@@ -241,7 +255,7 @@ export function DraftHeroSuggestions({
             {session.reviewing ? (
               <div className="space-y-2">
                 <label htmlFor="starter-summary" className="text-sm font-medium">
-                  Doer will…
+                  <T>Doer will…</T>
                 </label>
                 <Textarea
                   id="starter-summary"
@@ -250,14 +264,16 @@ export function DraftHeroSuggestions({
                   onChange={(event) => updateSession({ summary: event.target.value })}
                 />
                 <p className="text-xs text-muted-foreground">
-                  The work continues in your regular conversation. Sending, submitting or buying
-                  needs a separate review.
+                  <T>
+                    The work continues in your regular conversation. Sending, submitting or buying
+                    needs a separate review.
+                  </T>
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
                 <p className="text-xs text-muted-foreground">
-                  Share what you know. You can leave a detail blank or choose “I'm not sure”.
+                  <T>Share what you know. You can leave a detail blank or choose “I'm not sure”.</T>
                 </p>
                 {task?.questions.map((question) => (
                   <div key={question.id} className="space-y-2">
@@ -321,27 +337,31 @@ export function DraftHeroSuggestions({
                         void onAddFiles(files)
                           .catch((failure: unknown) =>
                             setError(
-                              failure instanceof Error ? failure.message : "Could not add files.",
+                              failure instanceof Error
+                                ? failure.message
+                                : resolveDoerMessage(doerMessage("Could not add files.")),
                             ),
                           )
                           .finally(() => setPreparingFiles(false));
                       }}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Need a file from email or cloud storage?{" "}
+                      <T>Need a file from email or cloud storage?</T>{" "}
                       <Link
                         to="/settings/integrations"
                         search={{ machine: environmentId }}
                         className="underline"
                       >
-                        Connect Microsoft
+                        <T>Connect Microsoft</T>
                       </Link>
-                      . Your answers are kept when you return to this Task.
+                      <T>. Your answers are kept when you return to this Task.</T>
                     </p>
                     {!supportsAttachmentUploads ? (
                       <p className="text-xs text-muted-foreground">
-                        Files are unavailable on this computer right now. You can still describe
-                        what you need.
+                        <T>
+                          Files are unavailable on this computer right now. You can still describe
+                          what you need.
+                        </T>
                       </p>
                     ) : null}
                   </div>
@@ -350,7 +370,9 @@ export function DraftHeroSuggestions({
             )}
             {attachments.length ? (
               <div className="space-y-2">
-                <p className="text-sm font-medium">Files included in this Task</p>
+                <p className="text-sm font-medium">
+                  <T>Files included in this Task</T>
+                </p>
                 {attachments.map((file) => {
                   const upload = uploads[file.id];
                   return (
@@ -358,9 +380,9 @@ export function DraftHeroSuggestions({
                       <span className="min-w-0 flex-1 break-words">
                         {file.name}{" "}
                         {upload?.status === "uploading"
-                          ? "· Uploading…"
+                          ? resolveDoerMessage(doerMessage("· Uploading…"))
                           : upload?.status === "failed"
-                            ? "· Upload failed"
+                            ? resolveDoerMessage(doerMessage("· Upload failed"))
                             : ""}
                       </span>
                       {upload?.status === "failed" ? (
@@ -372,20 +394,22 @@ export function DraftHeroSuggestions({
                           }
                           disabled={busy}
                         >
-                          Retry
+                          <T>Retry</T>
                         </Button>
                       ) : null}
                       <Button
                         size="xs"
                         variant="ghost"
-                        aria-label={`Remove ${file.name}`}
+                        aria-label={resolveDoerMessage(
+                          doerMessage`Remove ${{ value0: file.name }}`,
+                        )}
                         disabled={busy}
                         onClick={() => {
                           onRemoveAttachment(file.id);
                           updateSession({ summary: null });
                         }}
                       >
-                        Remove
+                        <T>Remove</T>
                       </Button>
                     </div>
                   );
@@ -395,7 +419,7 @@ export function DraftHeroSuggestions({
             {existingNotes ? (
               <div className="space-y-1">
                 <p className="text-sm font-medium">
-                  Your existing draft is included as additional notes.
+                  <T>Your existing draft is included as additional notes.</T>
                 </p>
                 <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground">
                   {existingNotes}
@@ -403,7 +427,7 @@ export function DraftHeroSuggestions({
               </div>
             ) : null}
             <p className="text-xs text-muted-foreground">
-              Cancel keeps your answers and files so you can return later.
+              <T>Cancel keeps your answers and files so you can return later.</T>
             </p>
             {blockReason ? (
               <p role="status" className="text-sm text-muted-foreground">
@@ -422,7 +446,7 @@ export function DraftHeroSuggestions({
               disabled={busy || preparingFiles}
               onClick={() => setSelected(null)}
             >
-              Cancel
+              <T>Cancel</T>
             </Button>
             {session.reviewing ? (
               <Button
@@ -433,7 +457,7 @@ export function DraftHeroSuggestions({
                   titleRef.current?.focus();
                 }}
               >
-                Back
+                <T>Back</T>
               </Button>
             ) : null}
             <Button
@@ -451,7 +475,11 @@ export function DraftHeroSuggestions({
                 }
               }}
             >
-              {busy ? "Starting…" : session.reviewing ? task?.startLabel : "Review Task"}
+              {busy
+                ? resolveDoerMessage(doerMessage("Starting…"))
+                : session.reviewing
+                  ? task?.startLabel
+                  : resolveDoerMessage(doerMessage("Review Task"))}
             </Button>
           </DialogFooter>
         </DialogPopup>

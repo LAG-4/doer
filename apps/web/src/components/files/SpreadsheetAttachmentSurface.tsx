@@ -1,10 +1,12 @@
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import type { ChatFileAttachment, EnvironmentId } from "@t3tools/contracts";
 import {
   isSpreadsheetRuntimeSupported,
   parseSpreadsheet,
   type ParsedSpreadsheet,
 } from "@t3tools/shared/spreadsheetWorkbook";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAssetUrlState } from "~/assets/assetUrls";
 import { Spinner } from "~/components/ui/spinner";
 
@@ -22,16 +24,13 @@ export function SpreadsheetAttachmentSurface({
   readonly environmentId: EnvironmentId;
   readonly attachment: ChatFileAttachment;
 }) {
-  const resource = useMemo(
-    () => ({
-      _tag: "attachment" as const,
-      attachmentId: attachment.id,
-      fileName: attachment.name,
-      mimeType: attachment.mimeType,
-      disposition: "inline" as const,
-    }),
-    [attachment.id, attachment.mimeType, attachment.name],
-  );
+  const resource = {
+    _tag: "attachment" as const,
+    attachmentId: attachment.id,
+    fileName: attachment.name,
+    mimeType: attachment.mimeType,
+    disposition: "inline" as const,
+  };
   const assetUrl = useAssetUrlState(environmentId, resource);
   const currentUrl = assetUrl._tag === "Success" ? assetUrl.url : null;
   const [sheetIndex, setSheetIndex] = useState(0);
@@ -42,6 +41,7 @@ export function SpreadsheetAttachmentSurface({
     error: string | null;
   } | null>(null);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Fetch the spreadsheet when its download URL changes and discard retired requests.
   useEffect(() => {
     if (currentUrl === null) return;
     const url = currentUrl;
@@ -59,7 +59,7 @@ export function SpreadsheetAttachmentSurface({
             url,
             bytes: null,
             parsed: null,
-            error: "This spreadsheet couldn't be opened.",
+            error: resolveDoerMessage(doerMessage("This spreadsheet couldn't be opened.")),
           });
         }
       }
@@ -74,14 +74,14 @@ export function SpreadsheetAttachmentSurface({
   if (!isSpreadsheetRuntimeSupported()) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-xs leading-relaxed text-muted-foreground">
-        Sheets need a newer browser runtime with compression support.
+        <T>Sheets need a newer browser runtime with compression support.</T>
       </div>
     );
   }
   if (assetUrl._tag === "Failure" || visible?.error) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-xs leading-relaxed text-destructive">
-        {visible?.error ?? "Unable to load attachment preview."}
+        {visible?.error ?? resolveDoerMessage(doerMessage("Unable to load attachment preview."))}
       </div>
     );
   }
@@ -95,9 +95,11 @@ export function SpreadsheetAttachmentSurface({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex h-9 min-h-9 shrink-0 items-center gap-2 border-b border-border/60 px-3">
-        <span className="rounded-sm bg-accent px-1.5 py-0.5 text-2xs font-medium">Sheet</span>
+        <span className="rounded-sm bg-accent px-1.5 py-0.5 text-2xs font-medium">
+          <T>Sheet</T>
+        </span>
         <select
-          aria-label="Worksheet"
+          aria-label={resolveDoerMessage(doerMessage("Worksheet"))}
           value={sheetIndex}
           onChange={(event) => setSheetIndex(Number(event.target.value))}
           className="rounded border border-input bg-background text-xs"
@@ -108,7 +110,9 @@ export function SpreadsheetAttachmentSurface({
             </option>
           ))}
         </select>
-        <span className="truncate text-xs text-muted-foreground">Previewing saved values</span>
+        <span className="truncate text-xs text-muted-foreground">
+          <T>Previewing saved values</T>
+        </span>
       </div>
       <SpreadsheetGridEditor key={sheetIndex} grid={visible.parsed.cachedRows} readOnly />
     </div>

@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   readFirstTaskRecord,
@@ -21,22 +20,29 @@ function pending(): FirstTaskRecord {
   };
 }
 
-afterEach(() => {
+function isolatedStorage() {
   window.localStorage.removeItem(KEY);
-});
+  return { [Symbol.dispose]: () => window.localStorage.removeItem(KEY) };
+}
 
 describe("firstTaskRecord", () => {
   it("returns null when nothing was recorded", () => {
+    using storage = isolatedStorage();
+    void storage;
     expect(readFirstTaskRecord()).toBeNull();
   });
 
   it("round-trips a pending record with a stable snapshot", () => {
+    using storage = isolatedStorage();
+    void storage;
     writeFirstTaskRecord(pending());
     expect(readFirstTaskRecord()).toEqual(pending());
     expect(readFirstTaskRecord()).toBe(readFirstTaskRecord());
   });
 
   it("records skips without a thread pointer", () => {
+    using storage = isolatedStorage();
+    void storage;
     const now = "2026-09-30T00:00:00.000Z";
     writeFirstTaskRecord({
       status: "skipped",
@@ -50,6 +56,8 @@ describe("firstTaskRecord", () => {
   });
 
   it("rejects malformed payloads", () => {
+    using storage = isolatedStorage();
+    void storage;
     window.localStorage.setItem(KEY, JSON.stringify({ status: "pending" }));
     expect(readFirstTaskRecord()).toBeNull();
     window.localStorage.setItem(KEY, "not json");
@@ -57,6 +65,8 @@ describe("firstTaskRecord", () => {
   });
 
   it("applies updates and skips no-op writes", () => {
+    using storage = isolatedStorage();
+    void storage;
     writeFirstTaskRecord(pending());
     const before = readFirstTaskRecord();
     updateFirstTaskRecord((current) => current);

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { act, render } from "../../../test/render";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
-import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
   importThreads: vi.fn(),
@@ -28,7 +26,7 @@ vi.mock("../../state/use-atom-command", () => ({
         ? mocks.createProject
         : mocks.refresh,
 }));
-vi.mock("../../onboarding/firstRun", () => ({ useCompleteOnboarding: () => mocks.complete }));
+vi.mock("../../onboarding/firstRun", () => ({ completeSimpleOnboarding: mocks.complete }));
 vi.mock("../../state/entities", () => ({
   useProjects: () => mocks.projects,
   readProjects: () => mocks.projects,
@@ -95,23 +93,9 @@ vi.mock("../ui/toast", () => ({
 
 import { WelcomeWizard } from "./WelcomeWizard";
 
-let root: Root;
-let container: HTMLDivElement;
 
-beforeEach(() => {
+function resetSetup() {
   vi.clearAllMocks();
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-  Object.defineProperty(Element.prototype, "getAnimations", {
-    configurable: true,
-    value: () => [],
-  });
   mocks.projects = [{ id: "test-project", environmentId: "test-env", workspaceRoot: "/project" }];
   mocks.complete.mockResolvedValue(undefined);
   mocks.refresh.mockResolvedValue(undefined);
@@ -119,15 +103,7 @@ beforeEach(() => {
     _tag: "Success",
     value: { importedCount: 28, skippedCount: 1 },
   });
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
-});
-afterEach(async () => {
-  await act(async () => root.unmount());
-  container.remove();
-});
+}
 
 async function click(label: string) {
   const button = [...document.querySelectorAll("button")].find(
@@ -143,7 +119,9 @@ it("enters the workspace after a partial import and warns after navigation finis
     finishNavigation = resolve;
   });
   const onDone = vi.fn(() => navigation);
-  await act(async () => root.render(<WelcomeWizard localAvailable onDone={onDone} />));
+  resetSetup();
+  await using screen = await render(<WelcomeWizard localAvailable onDone={onDone} />);
+  expect(screen.container.isConnected).toBe(true);
   await click("Continue");
   await click("Continue");
   await click("Import 1 project");
@@ -178,7 +156,9 @@ it.each([
       value: { importedCount, skippedCount },
     });
     const onDone = vi.fn();
-    await act(async () => root.render(<WelcomeWizard localAvailable onDone={onDone} />));
+    resetSetup();
+  await using screen = await render(<WelcomeWizard localAvailable onDone={onDone} />);
+  expect(screen.container.isConnected).toBe(true);
     await click("Continue");
     await click("Continue");
     await click("Import 1 project");
@@ -201,7 +181,9 @@ it.each([
 it("keeps setup open when saving completion fails and preserves the import warning on retry", async () => {
   mocks.complete.mockRejectedValueOnce(new Error("settings unavailable"));
   const onDone = vi.fn();
-  await act(async () => root.render(<WelcomeWizard localAvailable onDone={onDone} />));
+  resetSetup();
+  await using screen = await render(<WelcomeWizard localAvailable onDone={onDone} />);
+  expect(screen.container.isConnected).toBe(true);
   await click("Continue");
   await click("Continue");
   await click("Import 1 project");

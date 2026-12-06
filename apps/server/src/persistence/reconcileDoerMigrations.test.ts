@@ -50,7 +50,9 @@ describe("Doer upgrade", () => {
       expect(executed).toEqual(migrationManifest.filter(([id]) => id >= 55));
       // The canonical return carries no fork entry: the import tracks itself
       // in doer_schema_migrations.
-      expect(executed.every(([id]) => migrationManifest.some(([canonical]) => canonical === id))).toBe(true);
+      expect(
+        executed.every(([id]) => migrationManifest.some(([canonical]) => canonical === id)),
+      ).toBe(true);
       expect(yield* runMigrations()).toEqual([]);
       const rows = yield* sql<{
         task_id: string;
@@ -65,7 +67,10 @@ describe("Doer upgrade", () => {
         timezone: "Asia/Kolkata",
       });
       expect(rows[1]).toMatchObject({ task_id: "once", enabled: 0 });
-      expect(JSON.parse(rows[1]!.schedule_json)).toEqual({ type: "once", runAt: "2026-10-12T00:00:00.000Z" });
+      expect(JSON.parse(rows[1]!.schedule_json)).toEqual({
+        type: "once",
+        runAt: "2026-10-12T00:00:00.000Z",
+      });
       expect(yield* sql`SELECT * FROM doer_memories`).toHaveLength(1);
       expect(yield* sql`SELECT migration_id, name FROM doer_schema_migrations`).toEqual([
         { migration_id: 1, name: "LegacySchedules" },
@@ -104,8 +109,16 @@ describe("Doer upgrade", () => {
       // The completed import transferred to the fork ledger instead of
       // re-running: the one task and the one memory are exactly what the Doer
       // release had written.
-      expect(yield* sql`SELECT task_id, enabled, schedule_json, next_run_at, thread_mode FROM scheduled_tasks`).toEqual([
-        { task_id: "daily", enabled: 1, schedule_json: '{"type":"once","runAt":"2026-10-12T00:00:00.000Z"}', next_run_at: "2026-10-12T00:00:00.000Z", thread_mode: "continue" },
+      expect(
+        yield* sql`SELECT task_id, enabled, schedule_json, next_run_at, thread_mode FROM scheduled_tasks`,
+      ).toEqual([
+        {
+          task_id: "daily",
+          enabled: 1,
+          schedule_json: '{"type":"once","runAt":"2026-10-12T00:00:00.000Z"}',
+          next_run_at: "2026-10-12T00:00:00.000Z",
+          thread_mode: "continue",
+        },
       ]);
       expect(yield* sql`SELECT * FROM doer_memories`).toHaveLength(1);
       expect(
@@ -115,7 +128,9 @@ describe("Doer upgrade", () => {
         migration_id: number;
         name: string;
       }>`SELECT migration_id, name FROM effect_sql_migrations WHERE migration_id >= 61 ORDER BY migration_id`;
-      expect(history.map((row) => [row.migration_id, row.name])).toEqual(migrationManifest.filter(([id]) => id > 60));
+      expect(history.map((row) => [row.migration_id, row.name])).toEqual(
+        migrationManifest.filter(([id]) => id > 60),
+      );
       expect(yield* sql`SELECT migration_id, name FROM doer_schema_migrations`).toEqual([
         { migration_id: 1, name: "LegacySchedules" },
         { migration_id: 2, name: "NativeOneTimeSchedules" },

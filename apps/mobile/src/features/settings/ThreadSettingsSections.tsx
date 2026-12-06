@@ -236,7 +236,9 @@ export function WorkingSectionSettings() {
         <SettingsSwitchRow
           icon="bolt.circle"
           label={gt`Simple Mode`}
-          value={!AsyncResult.isSuccess(preferences) || preferences.value.simpleModeEnabled !== false}
+          value={
+            !AsyncResult.isSuccess(preferences) || preferences.value.simpleModeEnabled !== false
+          }
           onValueChange={(value) => void savePreferences({ simpleModeEnabled: value })}
         />
       </SettingsSection>

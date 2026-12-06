@@ -813,7 +813,9 @@ export const layerWithOptions = (
                     resolved.thread.providerInstanceId === providerInstanceId &&
                     resolved.capabilities.has("preview") === browserToolsAvailable &&
                     resolved.capabilities.has("device") === deviceToolsAvailable &&
-                    requiredCapabilities.every((capability) => resolved.capabilities.has(capability)) &&
+                    requiredCapabilities.every((capability) =>
+                      resolved.capabilities.has(capability),
+                    ) &&
                     // A failed capability read cannot tell that the live credential is wrong.
                     (Option.isNone(backgroundWait) ||
                       resolved.capabilities.has("background-wait") === backgroundWait.value) &&

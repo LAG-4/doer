@@ -36,7 +36,7 @@ export function SettingsRow(props: {
   };
   const onPress = () => {
     if (props.target) {
-      if (inList) openSettings(navigation, props.target);
+      if (inList || props.target === "SettingsMemories") openSettings(navigation, props.target);
       else navigation.navigate(props.target);
     } else if (props.fullScreenTarget) {
       navigation.navigate(props.fullScreenTarget);

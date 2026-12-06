@@ -696,8 +696,8 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
           activeVersion: "1.2.4",
         });
         expect(yield* fs.readFileString(plan.unitPath)).toContain(
-        "versions/1.2.4/node_modules/@lag4/doer-cli/dist/bin.mjs",
-      );
+          "versions/1.2.4/node_modules/@lag4/doer-cli/dist/bin.mjs",
+        );
         expect(
           commands.filter(
             (command) =>

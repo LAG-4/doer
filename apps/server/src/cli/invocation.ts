@@ -15,7 +15,8 @@ import {
   resolveLauncherPath,
 } from "../cloud/pinnedRuntime.ts";
 
-const PINNED_RUNTIME_ENTRY = /^(.*)\/runtime\/versions\/[^/]+\/node_modules\/@lag4\/doer-cli\/dist\/bin\.mjs$/;
+const PINNED_RUNTIME_ENTRY =
+  /^(.*)\/runtime\/versions\/[^/]+\/node_modules\/@lag4\/doer-cli\/dist\/bin\.mjs$/;
 
 export type CliRunner = "npx" | "pnpm dlx" | "bunx";
 
@@ -100,7 +101,8 @@ export const resolveServerInstallation = Effect.gen(function* () {
       baseDir: linked[1] || "/",
     } satisfies ServerInstallation;
   }
-  const match = /^(.*)\/lib\/node_modules\/@lag4\/doer-cli\/(?:dist\/bin\.mjs|bin\/doer\.mjs)$/.exec(entry);
+  const match =
+    /^(.*)\/lib\/node_modules\/@lag4\/doer-cli\/(?:dist\/bin\.mjs|bin\/doer\.mjs)$/.exec(entry);
   if (!match) {
     const runner = detectCliRunner(entry);
     return runner === null

@@ -172,7 +172,10 @@ const client = McpSchema.McpServerClient.of({
 const layerEnabledProviders = ServerSettings.layerTest({
   providerInstances: {
     [codexInstanceId]: { driver: ProviderDriverKind.make("codex"), enabled: true },
-    [ProviderInstanceId.make("claudeAgent")]: { driver: ProviderDriverKind.make("claudeAgent"), enabled: true },
+    [ProviderInstanceId.make("claudeAgent")]: {
+      driver: ProviderDriverKind.make("claudeAgent"),
+      enabled: true,
+    },
   },
 });
 const layerMemorySecretStore = Layer.sync(ServerSecretStore.ServerSecretStore, () => {

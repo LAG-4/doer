@@ -53,7 +53,7 @@ export function ThreadCommandSubtitle(props: {
 
   const projectLabel = props.projectTitle?.trim() || null;
   const environmentLabel = props.environmentLabel?.trim() || null;
-  const branchLabel = props.branch?.trim() || null;
+  const branchLabel = simple ? null : props.branch?.trim() || null;
 
   if (!projectLabel && !environmentLabel && !branchLabel && !props.isCurrent && !showHarness) {
     return null;

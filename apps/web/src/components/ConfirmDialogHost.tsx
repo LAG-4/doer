@@ -1,5 +1,5 @@
 import { msg, T, useMessages } from "gt-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import {
   completeConfirmDialogClose,
@@ -72,11 +72,11 @@ export function ConfirmDialogHost() {
   const dontAskAgainLabel = state.status === "idle" ? null : state.dontAskAgainLabel;
 
   const [dontAskAgainChecked, setDontAskAgainChecked] = useState(false);
-  useEffect(() => {
-    if (state.status === "confirming") {
-      setDontAskAgainChecked(false);
-    }
-  }, [state.status, activeMessage]);
+  const [currentConfirmation, setCurrentConfirmation] = useState(state);
+  if (state.status === "confirming" && state !== currentConfirmation) {
+    setCurrentConfirmation(state);
+    setDontAskAgainChecked(false);
+  }
 
   const onCancel = () => respondToConfirmDialog(false);
   const onConfirm = () => respondToConfirmDialog(true, dontAskAgainChecked);

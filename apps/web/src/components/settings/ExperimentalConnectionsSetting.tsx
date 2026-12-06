@@ -1,3 +1,5 @@
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import { EXPERIMENTAL_CONNECTIONS_COPY } from "@t3tools/shared/experimentalConnections";
 
 import { useExperimentalConnections } from "./useExperimentalConnections";
@@ -19,7 +21,10 @@ export function ExperimentalConnectionsSetting() {
     useExperimentalConnections(environmentId);
   const searchableSetting = useSearchableSetting();
   return (
-    <SettingsSection id="experimental-connections" title="Experimental connections">
+    <SettingsSection
+      id="experimental-connections"
+      title={resolveDoerMessage(doerMessage("Experimental connections"))}
+    >
       <SettingsRow
         serverScoped
         {...searchableSetting("experimental-connections")}
@@ -30,7 +35,11 @@ export function ExperimentalConnectionsSetting() {
           error !== null ? (
             <span className="flex max-w-prose flex-wrap items-center gap-2">
               <span role="alert" className="min-w-0 flex-1 text-destructive">
-                {errorKind === "load" ? error : `${error} Your change was not saved.`}
+                {errorKind === "load"
+                  ? error
+                  : resolveDoerMessage(
+                      doerMessage`${{ value0: error }} Your change was not saved.`,
+                    )}
               </span>
               <Button
                 size="sm"
@@ -38,13 +47,13 @@ export function ExperimentalConnectionsSetting() {
                 disabled={environmentId === null}
                 onClick={() => refresh()}
               >
-                Retry
+                <T>Retry</T>
               </Button>
             </span>
           ) : enabled === false ? (
             <span className="max-w-prose">
-              {EXPERIMENTAL_CONNECTIONS_COPY.offHint} Disconnecting a connected account below still
-              works while this is off.
+              {EXPERIMENTAL_CONNECTIONS_COPY.offHint}
+              <T> Disconnecting a connected account below still works while this is off.</T>
             </span>
           ) : null
         }

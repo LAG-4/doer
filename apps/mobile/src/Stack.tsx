@@ -292,7 +292,8 @@ const SETTINGS_SCREENS = {
   }),
   SettingsMemories: createNativeStackScreen({
     screen: SettingsMemoriesRouteScreen,
-    linking: "memories",
+    linking: "settings/memories",
+    options: settingsPage(),
   }),
   SettingsLabs: createNativeStackScreen({
     screen: SettingsLabsRouteScreen,

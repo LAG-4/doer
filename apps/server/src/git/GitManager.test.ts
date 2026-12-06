@@ -36,7 +36,6 @@ import type {
 } from "@t3tools/contracts";
 
 import {
-  DEFAULT_TEXT_GENERATION_MODEL,
   EventId,
   GitCommandError,
   MessageId,

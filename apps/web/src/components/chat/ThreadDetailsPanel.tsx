@@ -190,8 +190,13 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
         // Section flags follow the rows that will render, so no empty section steals the divider rule.
         const show = {
           environment: !simpleModeEnabled && density === "full" && visible.environment,
-          openIn: !simpleModeEnabled && density !== "essential" && visible.openIn && props.showOpenInPicker,
-          scripts: !simpleModeEnabled && visible.scripts && props.activeProjectScripts !== undefined,
+          openIn:
+            !simpleModeEnabled &&
+            density !== "essential" &&
+            visible.openIn &&
+            props.showOpenInPicker,
+          scripts:
+            !simpleModeEnabled && visible.scripts && props.activeProjectScripts !== undefined,
           branch: !simpleModeEnabled && offersGit && folderIsRepo && visible.branch,
           // Without a branch selector, linked pull requests still need somewhere to show.
           pullRequests: !simpleModeEnabled && !(offersGit && folderIsRepo) && visible.branch,
@@ -203,7 +208,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             (folderIsRepo || (!tracksFolders && taskFolder === null)) &&
             (visible.gitActions || (visible.changes && folderIsRepo)),
           // Also for a project that tracks nothing: a thread can change a submodule.
-          repositories: !simpleModeEnabled && offersGit && density !== "essential" && visible.gitActions,
+          repositories:
+            !simpleModeEnabled && offersGit && density !== "essential" && visible.gitActions,
         };
         const blocks: Record<ThreadDetailsBlockId, ReactNode> = {
           environment: show.environment ? (

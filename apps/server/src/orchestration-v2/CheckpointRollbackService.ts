@@ -475,7 +475,10 @@ export const layer: Layer.Layer<
           }
           return {
             ...target,
-            expectedPaths: [...expectedPaths].map(([path, checkpointRef]) => ({ path, checkpointRef })),
+            expectedPaths: [...expectedPaths].map(([path, checkpointRef]) => ({
+              path,
+              checkpointRef,
+            })),
           };
         });
         yield* checkpoints.restore({ targets, scopes: [scope, ...repositories] });

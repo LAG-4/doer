@@ -1,14 +1,6 @@
 /**
- * ExperimentalConnectionsRoutes - Authenticated host setting for the
- * experimental-connections master switch.
- *
- * `GET|POST /api/doer-experimental-connections` backs the single toggle in
- * Settings → Tools (web, desktop, paired clients) without touching the typed
- * wire contracts: raw routes with a fork-owned schema from
- * `@t3tools/shared/experimentalConnections` and the standard environment auth
- * scopes (read for status, operate for changes).
- *
- * @module ExperimentalConnectionsRoutes
+ * ExperimentalConnectionsRoutes - Authenticated host setting for the experimental-connections master
+ * switch.
  */
 import { AuthAccessWriteScope, AuthOrchestrationReadScope } from "@t3tools/contracts";
 import {
@@ -18,6 +10,7 @@ import {
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import * as Option from "effect/Option";
 import {
   HttpRouter,
   HttpServerRequest,
@@ -43,7 +36,7 @@ const serverError = (message: string) =>
     { status: 500, headers: { "cache-control": "no-store" } },
   );
 
-const decodeUpdate = Schema.decodeUnknownSync(ExperimentalConnectionsUpdate);
+const decodeUpdate = Schema.decodeUnknownOption(ExperimentalConnectionsUpdate);
 
 const authErrorResponses = {
   EnvironmentAuthInvalidError: HttpServerRespondable.toResponse,
@@ -60,10 +53,7 @@ const statusRoute = Effect.gen(function* () {
   yield* authenticateRawRouteWithScope(AuthOrchestrationReadScope);
   const service = yield* ExperimentalConnections;
   return privateJson({ enabled: yield* service.get });
-}).pipe(
-  Effect.catchTags(authErrorResponses),
-  Effect.catch(withRouteErrors("Could not load the experimental-connections setting.")),
-);
+}).pipe(Effect.catchTags(authErrorResponses));
 
 const updateRoute = Effect.gen(function* () {
   // Flipping connection availability is access management: it needs
@@ -72,14 +62,12 @@ const updateRoute = Effect.gen(function* () {
   yield* authenticateRawRouteWithScope(AuthAccessWriteScope);
   const request = yield* HttpServerRequest.HttpServerRequest;
   const body: unknown = yield* request.json.pipe(Effect.orElseSucceed(() => null));
-  let enabled: boolean;
-  try {
-    enabled = decodeUpdate(body).enabled;
-  } catch {
+  const update = decodeUpdate(body);
+  if (Option.isNone(update)) {
     return badRequest("Send whether experimental connections are on or off.");
   }
   const service = yield* ExperimentalConnections;
-  yield* service.setEnabled(enabled);
+  yield* service.setEnabled(update.value.enabled);
   return privateJson({ enabled: yield* service.get });
 }).pipe(
   Effect.catchTags(authErrorResponses),

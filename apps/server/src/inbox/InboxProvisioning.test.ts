@@ -28,7 +28,8 @@ it.effect.each([true, false])("provisions the inbox, existing=%s", (exists) =>
       deletedAt: null,
     };
     let created = false;
-    const result = yield* resolveInboxWelcomeTargets.pipe(Effect.provide(SecureRandom.layerWebCrypto)).pipe(
+    const result = yield* resolveInboxWelcomeTargets.pipe(
+      Effect.provide(SecureRandom.layerWebCrypto),
       Effect.provide(
         Layer.mock(ProjectService.ProjectService)({
           getByWorkspaceRoot: () => Effect.succeed(exists ? Option.some(project) : Option.none()),

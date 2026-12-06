@@ -1,3 +1,5 @@
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import { useRef, useState } from "react";
 import { Switch } from "../ui/switch";
 import { GmailConnectionControl } from "./GmailConnectionControl";
@@ -64,33 +66,35 @@ function ConnectedToolsControls({ connectionsVisible }: { connectionsVisible: bo
     );
   }
   return (
-    <SettingsSection id="connected-tools" title="Tools">
+    <SettingsSection id="connected-tools" title={resolveDoerMessage(doerMessage("Tools"))}>
       <SettingsRow
         serverScoped
         settingKeys={["enableGmailAccess"]}
         mixed={mixedGmail}
         id="gmail-access"
-        title="Gmail"
+        title={resolveDoerMessage(doerMessage("Gmail"))}
         description={
           <>
-            Search and read mail, organize existing labels, and send emails. Mail used in tasks may
-            be sent to your chosen AI provider. Review each send and mailbox change before
-            approving. One account is shared by your Spaces and trusted paired devices on this
-            computer. Switches are shared with chat. Switching off pauses access; Disconnect
-            switches Gmail off and removes Google access.{" "}
+            <T>
+              Search and read mail, organize existing labels, and send emails. Mail used in tasks
+              may be sent to your chosen AI provider. Review each send and mailbox change before
+              approving. One account is shared by your Spaces and trusted paired devices on this
+              computer. Switches are shared with chat. Switching off pauses access; Disconnect
+              switches Gmail off and removes Google access.
+            </T>{" "}
             <a
               className="underline"
               href="https://doer.lagaryan.click/privacy-policy"
               target="_blank"
               rel="noopener noreferrer"
             >
-              Privacy policy
+              <T>Privacy policy</T>
             </a>
           </>
         }
         control={
           <Switch
-            aria-label="Gmail"
+            aria-label={resolveDoerMessage(doerMessage("Gmail"))}
             disabled={saving}
             mixed={mixedGmail}
             checked={mixedGmail ? false : settings.enableGmailAccess}
@@ -113,11 +117,15 @@ function ConnectedToolsControls({ connectionsVisible }: { connectionsVisible: bo
         settingKeys={["enableLocalSpreadsheetAccess"]}
         mixed={mixedSpreadsheets}
         id="spreadsheet-access"
-        title="Spreadsheets"
-        description="Inspect .xlsx files and edit existing non-formula cells on the first sheet in this Space. Originals are backed up. File contents used in tasks may be sent to your chosen model."
+        title={resolveDoerMessage(doerMessage("Spreadsheets"))}
+        description={resolveDoerMessage(
+          doerMessage(
+            "Inspect .xlsx files and edit existing non-formula cells on the first sheet in this Space. Originals are backed up. File contents used in tasks may be sent to your chosen model.",
+          ),
+        )}
         control={
           <Switch
-            aria-label="Spreadsheets"
+            aria-label={resolveDoerMessage(doerMessage("Spreadsheets"))}
             disabled={saving}
             mixed={mixedSpreadsheets}
             checked={mixedSpreadsheets ? false : settings.enableLocalSpreadsheetAccess}
@@ -130,11 +138,15 @@ function ConnectedToolsControls({ connectionsVisible }: { connectionsVisible: bo
         settingKeys={["enableLocalPresentationAccess"]}
         mixed={mixedPresentations}
         id="presentation-access"
-        title="Presentations"
-        description="Inspect .pptx slides and replace exact text in this Space. Originals are backed up. File contents used in tasks may be sent to your chosen model."
+        title={resolveDoerMessage(doerMessage("Presentations"))}
+        description={resolveDoerMessage(
+          doerMessage(
+            "Inspect .pptx slides and replace exact text in this Space. Originals are backed up. File contents used in tasks may be sent to your chosen model.",
+          ),
+        )}
         control={
           <Switch
-            aria-label="Presentations"
+            aria-label={resolveDoerMessage(doerMessage("Presentations"))}
             disabled={saving}
             mixed={mixedPresentations}
             checked={mixedPresentations ? false : settings.enableLocalPresentationAccess}

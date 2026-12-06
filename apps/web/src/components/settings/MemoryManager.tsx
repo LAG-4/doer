@@ -1,3 +1,6 @@
+import { useCallback } from "react";
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { ThreadId as ThreadIdBrand } from "@t3tools/contracts";
 import {
@@ -18,7 +21,7 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import * as Option from "effect/Option";
 import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 import { usePreparedConnection } from "../../state/session";
 import { buildThreadRouteParams } from "../../threadRoutes";
@@ -30,7 +33,9 @@ import { SettingsSection, SettingsSectionBody } from "./settingsLayout";
 const MAX_ADD_CHARS = DOER_MEMORY_MAX_CONTENT_CHARS;
 
 function describeSourceSpark(sourceThreadId: string): string {
-  return sourceThreadId === "settings" ? "Added in Settings" : "Saved in a task";
+  return sourceThreadId === "settings"
+    ? resolveDoerMessage(doerMessage("Added in Settings"))
+    : resolveDoerMessage(doerMessage("Saved in a task"));
 }
 
 function MemoryRow(props: {
@@ -50,19 +55,21 @@ function MemoryRow(props: {
 }) {
   const router = useRouter();
   const { entry } = props;
-  const openSourceTask = useCallback(() => {
+  const openSourceTask = () => {
     void router.navigate({
       to: "/$environmentId/$threadId",
       params: buildThreadRouteParams(
         scopeThreadRef(props.environmentId, ThreadIdBrand.make(entry.sourceThreadId) as ThreadId),
       ),
     });
-  }, [router, props.environmentId, entry.sourceThreadId]);
+  };
   return (
     <li className="flex flex-col gap-1.5 rounded-md border border-border px-3 py-2">
       {props.editing ? (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`memory-edit-${entry.id}`}>Correct this memory</Label>
+          <Label htmlFor={`memory-edit-${entry.id}`}>
+            <T>Correct this memory</T>
+          </Label>
           <Textarea
             id={`memory-edit-${entry.id}`}
             value={props.editDraft}
@@ -73,10 +80,10 @@ function MemoryRow(props: {
           />
           <div className="flex gap-2">
             <Button size="sm" disabled={props.busy} onClick={props.onSaveEdit}>
-              {props.busy ? "Saving…" : "Save correction"}
+              {props.busy ? resolveDoerMessage(doerMessage("Saving…")) : "Save correction"}
             </Button>
             <Button size="sm" variant="ghost" disabled={props.busy} onClick={props.onCancelEdit}>
-              Discard
+              <T>Discard</T>
             </Button>
           </div>
         </div>
@@ -96,14 +103,17 @@ function MemoryRow(props: {
                   {describeSourceSpark(entry.sourceThreadId)}
                 </button>
               )}{" "}
-              · Updated {new Date(entry.updatedAt).toLocaleDateString()}
+              <T>· Updated </T>
+              {new Date(entry.updatedAt).toLocaleDateString()}
             </p>
           </div>
           <div className="flex shrink-0 gap-1">
             <Button
               size="sm"
               variant="ghost"
-              aria-label={`Correct ${entry.content.slice(0, 40)}`}
+              aria-label={resolveDoerMessage(
+                doerMessage`Correct ${{ value0: entry.content.slice(0, 40) }}`,
+              )}
               disabled={props.busy}
               onClick={props.onStartEdit}
             >
@@ -116,13 +126,15 @@ function MemoryRow(props: {
                 disabled={props.busy}
                 onClick={props.onConfirmForget}
               >
-                {props.busy ? "Forgetting…" : "Confirm forget"}
+                {props.busy ? resolveDoerMessage(doerMessage("Forgetting…")) : "Confirm forget"}
               </Button>
             ) : (
               <Button
                 size="sm"
                 variant="ghost"
-                aria-label={`Forget ${entry.content.slice(0, 40)}`}
+                aria-label={resolveDoerMessage(
+                  doerMessage`Forget ${{ value0: entry.content.slice(0, 40) }}`,
+                )}
                 disabled={props.busy}
                 onClick={props.onAskForget}
               >
@@ -136,7 +148,7 @@ function MemoryRow(props: {
                 disabled={props.busy}
                 onClick={props.onCancelForget}
               >
-                Keep
+                <T>Keep</T>
               </Button>
             ) : null}
           </div>
@@ -158,7 +170,7 @@ export function MemoryManager(props: {
   description: string;
 }) {
   const prepared = usePreparedConnection(props.environmentId);
-  const connection = useMemo(() => {
+  const connection = (() => {
     if (Option.isNone(prepared)) return null;
     const authorization = prepared.value.httpAuthorization;
     if (authorization !== null && authorization._tag !== "Bearer") return { relay: true as const };
@@ -172,13 +184,13 @@ export function MemoryManager(props: {
         ...(authorization !== null ? { authHeader: `Bearer ${authorization.token}` } : {}),
       } satisfies DoerMemoryTransport,
     };
-  }, [prepared]);
+  })();
   if (connection === null) {
     return (
       <SettingsSection id={props.sectionId} title={props.title}>
         <SettingsSectionBody>
           <p role="status" className="max-w-prose text-sm text-muted-foreground">
-            Connecting…
+            <T>Connecting…</T>
           </p>
         </SettingsSectionBody>
       </SettingsSection>
@@ -189,8 +201,10 @@ export function MemoryManager(props: {
       <SettingsSection id={props.sectionId} title={props.title}>
         <SettingsSectionBody>
           <p className="max-w-prose text-sm text-muted-foreground">
-            Memory settings are not available over this relay connection yet. Ask Doer in chat to
-            remember, change, or forget things instead.
+            <T>
+              Memory settings are not available over this relay connection yet. Ask Doer in chat to
+              remember, change, or forget things instead.
+            </T>
           </p>
         </SettingsSectionBody>
       </SettingsSection>
@@ -221,14 +235,6 @@ function MemoryManagerLoaded(props: {
 }) {
   const transport = props.transport;
   const writeProjectId = props.scope === "about-you" ? undefined : props.projectId;
-  const query: { scope: DoerMemoryScope } | { scope: "space"; projectId: string | undefined } =
-    useMemo(
-      () =>
-        props.scope === "about-you"
-          ? { scope: props.scope }
-          : { scope: "space" as const, projectId: props.projectId },
-      [props.scope, props.projectId],
-    );
   const [entries, setEntries] = useState<ReadonlyArray<DoerMemory> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -240,15 +246,17 @@ function MemoryManagerLoaded(props: {
   // Guards slow responses: only the latest load may populate the list.
   const loadGeneration = useRef(0);
 
+  // oxlint-disable-next-line t3code/no-manual-memo -- Keep the external request stable even when the compiler skips this component.
   const load = useCallback(async () => {
-    if ("projectId" in query) {
-      if (query.projectId === undefined) return [];
+    if (props.scope === "space") {
+      if (props.projectId === undefined) return [];
       // Always request scope=space so About-you entries never mix into This Space.
-      return listDoerMemories(transport, { scope: "space", projectId: query.projectId });
+      return listDoerMemories(transport, { scope: "space", projectId: props.projectId });
     }
-    return listDoerMemories(transport, { scope: query.scope });
-  }, [transport, query]);
+    return listDoerMemories(transport, { scope: props.scope });
+  }, [props.scope, props.projectId, transport]);
 
+  // oxlint-disable-next-line t3code/no-manual-memo -- Refetch only when the destination or scope changes.
   const refresh = useCallback(async () => {
     const generation = (loadGeneration.current += 1);
     setError(null);
@@ -263,56 +271,72 @@ function MemoryManagerLoaded(props: {
       setError(
         cause instanceof DoerMemoryRequestError
           ? cause.message
-          : "Could not load memories. Check the connection and try again.",
+          : resolveDoerMessage(
+              doerMessage("Could not load memories. Check the connection and try again."),
+            ),
       );
     }
   }, [load]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Load memories from the selected computer when this keyed view mounts.
   useEffect(() => {
-    setEntries(null);
-    void refresh();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void refresh();
+    });
+    return () => {
+      active = false;
+      loadGeneration.current += 1;
+    };
   }, [refresh]);
 
-  const mutate = useCallback(
-    async (work: () => Promise<unknown>, done: string) => {
-      if (busy) return;
-      setBusy(true);
-      setError(null);
-      setNotice(null);
-      try {
-        await work();
-      } catch (cause) {
-        setError(
-          cause instanceof DoerMemoryRequestError
-            ? cause.message
-            : "Could not confirm the change. Refresh the list before trying again.",
-        );
-        setBusy(false);
-        return;
-      }
-      setNotice(done);
-      try {
-        const generation = (loadGeneration.current += 1);
-        const loaded = await load();
-        if (loadGeneration.current === generation) setEntries(loaded);
-      } catch {
-        // The save succeeded; only the refresh failed.
-        setError("Saved, but the list could not be refreshed. Reopen Settings to see it.");
-      } finally {
-        setBusy(false);
-      }
-    },
-    [busy, load],
-  );
+  const mutate = async (work: () => Promise<unknown>, done: string) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await work();
+    } catch (cause) {
+      setError(
+        cause instanceof DoerMemoryRequestError
+          ? cause.message
+          : resolveDoerMessage(
+              doerMessage("Could not confirm the change. Refresh the list before trying again."),
+            ),
+      );
+      setBusy(false);
+      return;
+    }
+    setNotice(done);
+    try {
+      const generation = (loadGeneration.current += 1);
+      const loaded = await load();
+      if (loadGeneration.current === generation) setEntries(loaded);
+    } catch {
+      // The save succeeded; only the refresh failed.
+      setError(
+        resolveDoerMessage(
+          doerMessage("Saved, but the list could not be refreshed. Reopen Settings to see it."),
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
 
-  const add = useCallback(() => {
+  const add = () => {
     const content = draft.trim();
     if (content === "") {
-      setError("Write the memory first.");
+      setError(resolveDoerMessage(doerMessage("Write the memory first.")));
       return;
     }
     if (props.scope !== "about-you" && writeProjectId === undefined) {
-      setError("This Space is not available right now. Reconnect and try again.");
+      setError(
+        resolveDoerMessage(
+          doerMessage("This Space is not available right now. Reconnect and try again."),
+        ),
+      );
       return;
     }
     void mutate(
@@ -326,36 +350,32 @@ function MemoryManagerLoaded(props: {
         ? "Saved to About you. Available starting next message."
         : "Saved to This Space. Available starting next message.",
     );
-  }, [draft, mutate, transport, props.scope, writeProjectId]);
+  };
 
-  const saveEdit = useCallback(
-    (entry: DoerMemory) =>
-      void mutate(
-        () =>
-          updateDoerMemory(transport, entry.id, {
-            content: editDraft,
-            ...(entry.projectId ? { projectId: entry.projectId } : {}),
-          }).then(() => {
-            setEditingId(null);
-          }),
-        "Updated. Available starting next message.",
-      ),
-    [editDraft, mutate, transport],
-  );
+  const saveEdit = (entry: DoerMemory) =>
+    void mutate(
+      () =>
+        updateDoerMemory(transport, entry.id, {
+          content: editDraft,
+          ...(entry.projectId ? { projectId: entry.projectId } : {}),
+        }).then(() => {
+          setEditingId(null);
+        }),
+      "Updated. Available starting next message.",
+    );
 
-  const confirmForget = useCallback(
-    (entry: DoerMemory) =>
-      void mutate(
-        () =>
-          forgetDoerMemory(transport, entry.id, {
-            ...(entry.projectId ? { projectId: entry.projectId } : {}),
-          }).then(() => {
-            setConfirmingId(null);
-          }),
-        "Forgotten. It will not appear in future messages.",
-      ),
-    [mutate, transport],
-  );
+  const confirmForget = (entry: DoerMemory) =>
+    void mutate(
+      () =>
+        forgetDoerMemory(
+          transport,
+          entry.id,
+          entry.projectId ? { projectId: entry.projectId } : {},
+        ).then(() => {
+          setConfirmingId(null);
+        }),
+      "Forgotten. It will not appear in future messages.",
+    );
 
   return (
     <SettingsSection id={props.sectionId} title={props.title}>
@@ -363,11 +383,11 @@ function MemoryManagerLoaded(props: {
         <p className="max-w-prose text-sm text-muted-foreground">{props.description}</p>
         {entries === null ? (
           <p role="status" className="text-sm text-muted-foreground">
-            Loading saved memories…
+            <T>Loading saved memories…</T>
           </p>
         ) : entries.length === 0 ? (
           <p className="max-w-prose text-sm text-muted-foreground">
-            Nothing saved here yet. Ask Doer to remember something in chat, or add one below.
+            <T>Nothing saved here yet. Ask Doer to remember something in chat, or add one below.</T>
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
@@ -401,8 +421,8 @@ function MemoryManagerLoaded(props: {
         <div className="flex max-w-prose flex-col gap-1.5">
           <Label htmlFor={`${props.sectionId}-add`}>
             {props.scope === "about-you"
-              ? "Remember something about you"
-              : "Remember something for this Space"}
+              ? resolveDoerMessage(doerMessage("Remember something about you"))
+              : resolveDoerMessage(doerMessage("Remember something for this Space"))}
           </Label>
           <Textarea
             id={`${props.sectionId}-add`}
@@ -412,20 +432,20 @@ function MemoryManagerLoaded(props: {
             disabled={busy}
             placeholder={
               props.scope === "about-you"
-                ? "Goes by Sam, prefers concise summaries…"
-                : "Garden renovation budget is 4000…"
+                ? resolveDoerMessage(doerMessage("Goes by Sam, prefers concise summaries…"))
+                : resolveDoerMessage(doerMessage("Garden renovation budget is 4000…"))
             }
             onChange={(event) => setDraft(event.target.value)}
           />
           <div>
             <Button size="sm" disabled={busy || draft.trim() === ""} onClick={add}>
               <PlusIcon />
-              {busy ? "Saving…" : "Remember this"}
+              {busy ? resolveDoerMessage(doerMessage("Saving…")) : "Remember this"}
             </Button>
           </div>
         </div>
         <p className="max-w-prose text-xs text-muted-foreground">
-          Memories cannot keep secrets safe — never store passwords, keys, or sign-in codes.{" "}
+          <T>Memories cannot keep secrets safe. never store passwords, keys, or sign-in codes.</T>{" "}
           {DOER_MEMORY_COPY.localDisclosure}
         </p>
         {notice ? (
@@ -439,7 +459,7 @@ function MemoryManagerLoaded(props: {
               {error}
             </p>
             <Button size="sm" variant="outline" disabled={busy} onClick={() => void refresh()}>
-              Retry
+              <T>Retry</T>
             </Button>
           </div>
         ) : null}

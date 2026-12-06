@@ -1,3 +1,4 @@
+import * as PlatformError from "effect/PlatformError";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
@@ -18,7 +19,12 @@ const noGit = Layer.mock(VcsProcess)({
         operation: input.operation,
         command: input.command,
         cwd: input.cwd,
-        cause: new Error("ENOENT: git is not installed"),
+        cause: PlatformError.systemError({
+          _tag: "NotFound",
+          module: "ChildProcess",
+          method: "spawn",
+          pathOrDescriptor: "git",
+        }),
       }),
     ),
 });

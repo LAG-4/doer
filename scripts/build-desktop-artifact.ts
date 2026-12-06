@@ -1673,12 +1673,9 @@ const BuildEnvConfig = Config.all({
   mockUpdates: Config.Boolean("T3CODE_DESKTOP_MOCK_UPDATES").pipe(Config.withDefault(false)),
   mockUpdateServerPort: Config.String("T3CODE_DESKTOP_MOCK_UPDATE_SERVER_PORT").pipe(Config.option),
   wslRuntime: Config.String("T3CODE_DESKTOP_WSL_RUNTIME").pipe(Config.option),
-  // Store AppX package identity. Read only when the target is appx; NSIS and
-  // other targets never see these values, so unrelated repo vars cannot leak
-  // into a direct-download build. The Store workflow sets them from explicit
-  // manual inputs (step env overrides repo vars). The trio alone only carries
-  // the submitted values; matching them to a Partner Center listing happens at
-  // upload/certification time, not here.
+  // Store AppX package identity. Read only when the target is appx; NSIS and other targets never see
+  // these values, so unrelated repo vars cannot leak into a direct-download build. The Store workflow
+  // sets them from explicit manual inputs (step env overrides repo vars).
   appxIdentityName: Config.String("T3CODE_DESKTOP_APPX_IDENTITY_NAME").pipe(Config.option),
   appxPublisher: Config.String("T3CODE_DESKTOP_APPX_PUBLISHER").pipe(Config.option),
   appxPublisherDisplayName: Config.String("T3CODE_DESKTOP_APPX_PUBLISHER_DISPLAY_NAME").pipe(
@@ -2851,13 +2848,9 @@ export function resolveDesktopProductName(version: string): string {
     : (desktopPackageJson.productName ?? "Doer");
 }
 
-// Microsoft Store packages are built with electron-builder's stable `appx`
-// target (v26; the v27 `msix` target is unreleased, so no upgrade). The
-// package is uploaded UNSIGNED: Microsoft signs it after certification, so no
-// CA certificate is required. Identity values are supplied explicitly (Store
-// workflow inputs); resolution fails closed on any missing value, and the
-// values are only checked for shape here — confirming they belong to a Partner
-// Center listing happens at upload/certification, not in this script.
+// Microsoft Store packages are built with electron-builder's stable `appx` target (v26; the v27
+// `msix` target is unreleased, so no upgrade). The package is uploaded UNSIGNED: Microsoft signs it
+// after certification, so no CA certificate is required.
 export interface StoreAppxIdentityInput {
   readonly identityName?: string | undefined;
   readonly publisher?: string | undefined;
@@ -2889,21 +2882,9 @@ export const STORE_APPX_MIN_VERSION = "10.0.19041.0";
 export const STORE_APPX_MANIFEST_HOOK_FILENAME = "store-appx-manifest-hook.cjs";
 
 /**
- * Render the appxManifestCreated hook electron-builder v26 runs after writing
- * AppxManifest.xml and before makeappx packs it (config accepts the hook as a
- * file path, which survives JSON serialization; a function would not). The
- * hook rewrites the package Identity Version to the mapped Store quad,
- * because AppInfo.getVersionInWeirdWindowsForm derives the manifest version
- * from the app version (0.0.56 -> invalid 0.0.56.0) and offers no Store-safe
- * override. It also rewrites Identity Name/Publisher, Properties
- * DisplayName/PublisherDisplayName, and the VisualElements DisplayName to the
- * validated Partner Center values with XML escaping, because v26
- * writeManifest injects displayName/publisherDisplayName/publisher raw — a
- * valid reserved name containing & would otherwise pack an invalid manifest.
- * The version mapping stays shared (resolveStoreAppxManifestVersion at the
- * call site): the hook only carries the already-mapped quad. Fails the build
- * if any required Identity/version node is absent, and CI re-validates the
- * unpacked manifest, so a silently skipped rewrite cannot ship.
+ * Render the appxManifestCreated hook electron-builder v26 runs after writing AppxManifest.xml and
+ * before makeappx packs it (config accepts the hook as a file path, which survives JSON
+ * serialization; a function would not).
  */
 export function renderStoreAppxManifestHook(
   manifestVersion: string,
@@ -3246,22 +3227,17 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       extendInfo: {
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
-        NSLocalNetworkUsageDescription:
-          "Doer connects to your other devices on the local network.",
-        NSCalendarsUsageDescription:
-          "Doer may need access to your calendars.",
+        NSLocalNetworkUsageDescription: "Doer connects to your other devices on the local network.",
+        NSCalendarsUsageDescription: "Doer may need access to your calendars.",
         NSCalendarsFullAccessUsageDescription:
           "Doer may need to read and write your calendar events.",
         NSCalendarsWriteOnlyAccessUsageDescription:
           "Doer may need to add events to your calendars.",
         NSScreenCaptureUsageDescription:
           "Doer captures the active window when you use the window capture shortcut.",
-        NSCameraUsageDescription:
-          "Doer lets approved assistants use the camera.",
-        NSMicrophoneUsageDescription:
-          "Doer lets approved assistants use the microphone.",
-        NSAppleEventsUsageDescription:
-          "Doer lets approved assistants control other apps.",
+        NSCameraUsageDescription: "Doer lets approved assistants use the camera.",
+        NSMicrophoneUsageDescription: "Doer lets approved assistants use the microphone.",
+        NSAppleEventsUsageDescription: "Doer lets approved assistants control other apps.",
         NSSpeechRecognitionUsageDescription:
           "Doer transcribes your dictation on this Mac when you choose Apple Speech.",
         // macOS lists an app under Default web browser only when it opens web
@@ -3290,8 +3266,12 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(macSigning
         ? {
             entitlements: macSigning.entitlementsPath,
-            ...(macSigning.inheritEntitlementsPath === undefined ? {} : { entitlementsInherit: macSigning.inheritEntitlementsPath }),
-            ...(macSigning.provisioningProfilePath === undefined ? {} : { provisioningProfile: macSigning.provisioningProfilePath }),
+            ...(macSigning.inheritEntitlementsPath === undefined
+              ? {}
+              : { entitlementsInherit: macSigning.inheritEntitlementsPath }),
+            ...(macSigning.provisioningProfilePath === undefined
+              ? {}
+              : { provisioningProfile: macSigning.provisioningProfilePath }),
           }
         : {}),
     };
@@ -3378,13 +3358,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       signAndEditExecutable: true,
     };
     if (isStoreAppxTarget(target) && storeAppx !== undefined) {
-      // Store identity comes only from the validated Partner Center values
-      // above. `runFullTrust` is auto-added by electron-builder (required for
-      // Electron apps); submission must justify it (local server sidecar,
-      // terminal pty, user-folder file access). Only the production `doer`
-      // scheme is registered: `doer-dev` stays a dev-only scheme and must not
-      // ship in the Store manifest. applicationId is explicit (never derived
-      // from Identity.Name); displayName is the reserved packaged app name.
+      // Store identity comes only from the validated Partner Center values above. `runFullTrust` is
+      // auto-added by electron-builder (required for Electron apps); submission must justify it
+      // (local server sidecar, terminal pty, user-folder file access).
       buildConfig.appx = {
         identityName: storeAppx.identityName,
         publisher: storeAppx.publisher,
@@ -3442,11 +3418,9 @@ const assertPlatformBuildResources = Effect.fn("assertPlatformBuildResources")(f
   }
 });
 
-// Render the Store tile/logo set from the Doer icon into the
-// buildResources-relative "appx" dir AppxTarget.computeUserAssets reads.
-// Rendering during the build (never committed binaries, never the builder's
-// vendored Electron samples) is what passes the required WACK branding
-// checks. Tests assert the asset spec (STORE_APPX_ASSETS), never image bytes.
+// Render the Store tile/logo set from the Doer icon into the buildResources-relative "appx" dir
+// AppxTarget.computeUserAssets reads. Rendering during the build (never committed binaries, never the
+// builder's vendored Electron samples) is what passes the required WACK branding checks.
 export const stageStoreAppxAssets = Effect.fn("stageStoreAppxAssets")(function* (
   stageResourcesDir: string,
   iconSourcePng: string,
@@ -4449,7 +4423,8 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   const stageProdResourcesDir = path.join(stageAppDir, "apps/desktop/prod-resources");
   yield* fs.copy(stageResourcesDir, stageProdResourcesDir);
 
-  const macSigningEnv = options.platform === "mac" && options.signed ? loadRepoEnv({ repoRoot }) : undefined;
+  const macSigningEnv =
+    options.platform === "mac" && options.signed ? loadRepoEnv({ repoRoot }) : undefined;
   // Developer ID signing is also used by Doer builds without hosted passkeys.
   const configuredMacPasskeySigning =
     macSigningEnv !== undefined &&
@@ -4513,11 +4488,9 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     workspacePatchedDependencies,
     stageDependencies,
   );
-  // Stage the manifest-rewrite hook before the stage package.json is written:
-  // createBuildConfig references it by absolute path (hook resolution must
-  // not depend on the builder's working directory). The hook carries the
-  // mapped Store quad plus the XML-escaped Partner Center identity, so the
-  // packed manifest matches what CI validates.
+  // Stage the manifest-rewrite hook before the stage package.json is written: createBuildConfig
+  // references it by absolute path (hook resolution must not depend on the builder's working
+  // directory).
   const storeAppxManifestHookPath =
     storeAppxManifestVersion !== undefined
       ? path.join(stageAppDir, STORE_APPX_MANIFEST_HOOK_FILENAME)

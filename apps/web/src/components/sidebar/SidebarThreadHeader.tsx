@@ -61,7 +61,9 @@ export function SidebarThreadHeader({
     ? simple
       ? gt`New Task (${{ shortcut: newThreadShortcutLabel }})`
       : gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
-    : simple ? gt`New Task` : gt`New thread`;
+    : simple
+      ? gt`New Task`
+      : gt`New thread`;
 
   return (
     <div className="flex items-center gap-1">

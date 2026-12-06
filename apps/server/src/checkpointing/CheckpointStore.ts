@@ -1,3 +1,4 @@
+import { isMissingExecutable } from "@t3tools/source-control-core/server/discovery";
 import { type CheckpointRef } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -148,7 +149,13 @@ export const make = Effect.gen(function* () {
   )(function* (cwd) {
     if ((yield* vcsRegistry.detect({ cwd, requestedKind: "git" })) !== null) return true;
     const git = yield* vcsRegistry.get("git");
-    return (yield* git.detectRepository(cwd)) !== null;
+    const repository = yield* git.detectRepository(cwd).pipe(
+      Effect.catchIf(
+        (error) => folders !== null && isMissingExecutable(error),
+        () => Effect.succeed(null),
+      ),
+    );
+    return repository !== null;
   });
 
   const captureCheckpoint: CheckpointStore["Service"]["captureCheckpoint"] = Effect.fn(

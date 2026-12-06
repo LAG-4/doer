@@ -102,7 +102,7 @@ vi.mock("../ui/wizard", () => ({
   ),
 }));
 vi.mock("../ui/scroll-area", () => ({ ScrollArea: "div" }));
-vi.mock("../../onboarding/firstRun", () => ({ useCompleteOnboarding: () => state.complete }));
+vi.mock("../../onboarding/firstRun", () => ({ completeSimpleOnboarding: state.complete }));
 vi.mock("../../hooks/useTheme", () => ({ mountOnboardingTheme: () => undefined }));
 vi.mock("../../hooks/useLocalStorage", () => ({ useLocalStorage: () => [false, vi.fn()] }));
 vi.mock("../../hooks/useCopyToClipboard", () => ({
@@ -245,6 +245,7 @@ async function enterRemoteAgents() {
 }
 
 beforeEach(() => {
+  // oxlint-disable-next-line t3code/require-disposable-render -- The non-DOM React test renderer uses this flag for act.
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("document", { activeElement: null, body: {}, getElementById: () => null });
   state.registry = AtomRegistry.make();

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
+import { act, render } from "../../../test/render";
 
-import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 import { EnvironmentId } from "@t3tools/contracts";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 
@@ -21,36 +19,15 @@ vi.mock("@tanstack/react-router", () => ({ Link: "a" }));
 
 import { DraftHeroSuggestions } from "./DraftHeroSuggestions";
 
-let root: Root;
 let container: HTMLDivElement;
 const onStart = vi.fn().mockResolvedValue(true);
 
-beforeEach(() => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-  Object.defineProperty(Element.prototype, "getAnimations", {
-    configurable: true,
-    value: () => [],
-  });
+function resetSetup() {
   onStart.mockClear();
+  mode.simple = true;
   container = document.createElement("div");
   document.body.append(container);
-  root = createRoot(container);
-});
-afterEach(async () => {
-  await act(async () => root.unmount());
-  container.remove();
-  Reflect.deleteProperty(Element.prototype, "getAnimations");
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
+}
 
 function getButton(text: string) {
   const button = [...document.querySelectorAll("button")].findLast(
@@ -62,10 +39,10 @@ function getButton(text: string) {
 }
 
 it("uses an accessible modal, focuses the review, and closes with Escape without sending", async () => {
+  resetSetup();
   const target = DraftId.make("guided-dom-focus");
   useComposerDraftStore.getState().setPrompt(target, "Keep my draft");
-  await act(async () =>
-    root.render(
+  await using screen = await render(
       <DraftHeroSuggestions
         draftTarget={target}
         environmentId={EnvironmentId.make("guided-dom")}
@@ -76,9 +53,9 @@ it("uses an accessible modal, focuses the review, and closes with Escape without
         onAddFiles={async () => true}
         onRemoveAttachment={() => {}}
         onStart={onStart}
-      />,
-    ),
+      />, { container },
   );
+  expect(screen.container.isConnected).toBe(true);
   await act(async () => getButton("More tasks").click());
   const trigger = getButton("Find jobs for me");
   trigger.focus();
@@ -104,9 +81,9 @@ it("uses an accessible modal, focuses the review, and closes with Escape without
 });
 
 it("shows compact guided tasks only while Simple Mode is on", async () => {
+  resetSetup();
   const target = DraftId.make("guided-mode-toggle");
-  const render = () =>
-    root.render(
+  const task = (
       <DraftHeroSuggestions
         draftTarget={target}
         environmentId={EnvironmentId.make("guided-mode")}
@@ -117,13 +94,13 @@ it("shows compact guided tasks only while Simple Mode is on", async () => {
         onAddFiles={async () => true}
         onRemoveAttachment={() => {}}
         onStart={onStart}
-      />,
+      />
     );
   mode.simple = true;
-  await act(async () => render());
+  await using screen = await render(task, { container });
   expect(container.textContent).toContain("Understand a document");
   mode.simple = false;
-  await act(async () => render());
+  await screen.rerender(task);
   expect(container.textContent).not.toContain("Understand a document");
   expect(container.querySelector("button")).toBeNull();
   mode.simple = true;

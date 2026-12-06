@@ -290,7 +290,13 @@ async function starRepository(environmentId: EnvironmentId) {
  * or once the environment's GitHub account starred the repo.
  */
 export async function recordPromptSent(environmentId: EnvironmentId): Promise<void> {
-  if (getClientSettings().simpleModeEnabled || shownThisSession || promptCheckInFlight || isDismissedAnywhere()) return;
+  if (
+    getClientSettings().simpleModeEnabled ||
+    shownThisSession ||
+    promptCheckInFlight ||
+    isDismissedAnywhere()
+  )
+    return;
   try {
     const sent = (getLocalStorageItem(SENT_KEY, Schema.Number) ?? 0) + 1;
     setLocalStorageItem(SENT_KEY, sent, Schema.Number);
@@ -302,7 +308,9 @@ export async function recordPromptSent(environmentId: EnvironmentId): Promise<vo
   promptCheckInFlight = true;
   try {
     const canAsk = () =>
-      !getClientSettings().simpleModeEnabled && !isDismissedAnywhere() && !isWaitingForServerSettings();
+      !getClientSettings().simpleModeEnabled &&
+      !isDismissedAnywhere() &&
+      !isWaitingForServerSettings();
     const hydrated = await ensureClientSettingsHydrated().then(
       () => true,
       () => false,

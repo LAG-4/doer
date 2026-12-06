@@ -269,15 +269,17 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
   const title = technicalDetail
     ? gt`AI service can’t start`
     : isUnauthenticated
-    ? gt`${{ provider: providerName }} is unauthenticated`
-    : incompatible
-      ? incompatible.status === "broken"
-        ? gt`${{ provider: providerName }} ${{ version: status.version ?? "" }} is known to be broken`
-        : gt`${{ provider: providerName }} ${{ version: status.version ?? "" }} is unsupported`
-      : gt`${{ provider: providerName }} provider status`;
+      ? gt`${{ provider: providerName }} is unauthenticated`
+      : incompatible
+        ? incompatible.status === "broken"
+          ? gt`${{ provider: providerName }} ${{ version: status.version ?? "" }} is known to be broken`
+          : gt`${{ provider: providerName }} ${{ version: status.version ?? "" }} is unsupported`
+        : gt`${{ provider: providerName }} provider status`;
   const message = technicalDetail
     ? TECHNICAL_HEALTH_FRIENDLY_DETAIL
-    : simpleMode ? stripAnsiErrorText(rawMessage) : rawMessage;
+    : simpleMode
+      ? stripAnsiErrorText(rawMessage)
+      : rawMessage;
   const isWarning =
     incompatible?.status !== "broken" && (status.status === "warning" || incompatible !== null);
 
@@ -297,18 +299,22 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
               <>
                 <div className="line-clamp-3">{message}</div>
                 <details>
-                  <summary className="cursor-pointer"><T>Advanced details</T></summary>
-                  <pre className="max-w-full overflow-x-auto whitespace-pre-wrap">{technicalDetail}</pre>
+                  <summary className="cursor-pointer">
+                    <T>Advanced details</T>
+                  </summary>
+                  <pre className="max-w-full overflow-x-auto whitespace-pre-wrap">
+                    {technicalDetail}
+                  </pre>
                 </details>
               </>
             ) : (
-            <SharedTooltipTrigger
-              render={<div className="line-clamp-3" />}
-              label={message}
-              className="whitespace-pre-wrap"
-            >
-              {message}
-            </SharedTooltipTrigger>
+              <SharedTooltipTrigger
+                render={<div className="line-clamp-3" />}
+                label={message}
+                className="whitespace-pre-wrap"
+              >
+                {message}
+              </SharedTooltipTrigger>
             )}
             <div className="flex flex-wrap items-center justify-end gap-3">
               {onOpenProviderSetup && hasProviderSetup(status) ? (

@@ -304,7 +304,9 @@ const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe
         const status = yield* service.status;
         const outcome = yield* service.restart;
         const onVersion =
-          status.installedVersion === undefined ? "" : ` on @lag4/doer-cli@${status.installedVersion}`;
+          status.installedVersion === undefined
+            ? ""
+            : ` on @lag4/doer-cli@${status.installedVersion}`;
         yield* Console.log(
           outcome === "restarted"
             ? `Restarted the Doer service${onVersion}.`

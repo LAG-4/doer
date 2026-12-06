@@ -9,6 +9,8 @@ import { EXPERIMENTAL_CONNECTIONS_COPY } from "@t3tools/shared/experimentalConne
 import { MicrosoftConnection } from "./MicrosoftConnection.ts";
 import { MicrosoftAccountError } from "./MicrosoftAccount.ts";
 
+const isMicrosoftAccountError = Schema.is(MicrosoftAccountError);
+
 export const routeLayer = HttpRouter.add(
   "POST",
   "/api/doer/microsoft",
@@ -48,11 +50,11 @@ export const routeLayer = HttpRouter.add(
         };
       },
       catch: (error) =>
-        new MicrosoftAccountError(
-          error instanceof MicrosoftAccountError
+        new MicrosoftAccountError({
+          message: isMicrosoftAccountError(error)
             ? error.message
             : "The Microsoft connection could not be updated. Check the connection and try again.",
-        ),
+        }),
     }).pipe(Effect.catch((error) => Effect.succeed({ kind: "error", message: error.message })));
     return HttpServerResponse.jsonUnsafe(result, { headers: { "cache-control": "no-store" } });
   }),

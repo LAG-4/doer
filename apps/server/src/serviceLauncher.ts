@@ -76,8 +76,6 @@ interface ManagedChild {
 
 const runtimePaths = (baseDir: string, version: string) => {
   const versionDir = NodePath.join(baseDir, "runtime", "versions", version);
-  // oxlint-disable-next-line t3code/no-global-process-runtime -- Standalone launcher has no Effect runtime.
-  const executableName = process.platform === "win32" ? "t3.exe" : "t3";
   return {
     versionDir,
     entryPath: NodePath.join(versionDir, "node_modules", "@lag4/doer-cli", "dist", "bin.mjs"),
@@ -1671,7 +1669,8 @@ export interface LauncherOptions {
 }
 
 export async function main(options: LauncherOptions = {}): Promise<void> {
-  const baseDir = options.baseDir ?? (process.env.DOER_HOME?.trim() || process.env.T3CODE_HOME?.trim());
+  const baseDir =
+    options.baseDir ?? (process.env.DOER_HOME?.trim() || process.env.T3CODE_HOME?.trim());
   if (baseDir === undefined || baseDir.trim() === "") {
     throw new Error("DOER_HOME (or T3CODE_HOME) is required by the Doer service launcher.");
   }

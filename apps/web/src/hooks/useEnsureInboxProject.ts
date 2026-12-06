@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { CommandId, type ProjectId, type ScopedProjectRef } from "@t3tools/contracts";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { findInboxProjectRef } from "../inboxProject.logic";
 import { markInboxProvisioning, unmarkInboxProvisioning } from "../inboxProvisioning";
@@ -31,14 +31,9 @@ export interface PreparedInboxProject {
 }
 
 /**
- * One-click recovery for the no-folder path.
- *
- * Opening a chat never waits for creation: `prepareInboxProject` returns the
- * existing inbox ref, or mints an id, marks it provisioning, and returns it
- * synchronously so the caller can navigate instantly. `settleInboxProject`
- * then creates the project in the background; the draft shows a setup state
- * until the row lands in the store. Servers too old to describe the inbox
- * in the welcome payload are not capable and keep the old add-project flow.
+ * One-click recovery for the no-folder path. Opening a chat never waits for creation:
+ * `prepareInboxProject` returns the existing inbox ref, or mints an id, marks it provisioning, and
+ * returns it synchronously so the caller can navigate instantly.
  */
 export function useEnsureInboxProject() {
   const serverWelcome = useAtomValue(primaryServerWelcomeAtom);
@@ -47,6 +42,7 @@ export function useEnsureInboxProject() {
   const [isEnsuring, setIsEnsuring] = useState(false);
   const mountedRef = useRef(true);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Ignore an inbox bootstrap response after the requesting view closes.
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -59,7 +55,7 @@ export function useEnsureInboxProject() {
   const primaryEnvironmentId = primaryEnvironment?.environmentId ?? null;
   const isInboxCapable = inboxWorkspaceRoot !== undefined && primaryEnvironmentId !== null;
 
-  const prepareInboxProject = useCallback((): PreparedInboxProject | null => {
+  const prepareInboxProject = (): PreparedInboxProject | null => {
     const known = findInboxProjectRef(readProjects(), { inboxProjectId, inboxWorkspaceRoot });
     if (known !== null) {
       return { ref: known, projectId: known.projectId, isNew: false };
@@ -74,65 +70,62 @@ export function useEnsureInboxProject() {
       projectId,
       isNew: true,
     };
-  }, [inboxProjectId, inboxWorkspaceRoot, primaryEnvironmentId]);
+  };
 
-  const settleInboxProject = useCallback(
-    async (projectId: ProjectId): Promise<ScopedProjectRef | null> => {
-      if (primaryEnvironmentId === null || inboxWorkspaceRoot === undefined) {
-        unmarkInboxProvisioning(projectId);
-        return null;
-      }
-      if (mountedRef.current) {
-        setIsEnsuring(true);
-      }
-      try {
-        // The store snapshot can land just after prepare ran (e.g. a slow
-        // first sync racing a startup-provisioned inbox). Prefer it over a
-        // doomed duplicate create.
-        for (let attempt = 0; attempt < 10; attempt += 1) {
-          const existing = findInboxProjectRef(readProjects(), {
-            inboxProjectId,
-            inboxWorkspaceRoot,
-          });
-          if (existing !== null) {
-            return existing;
-          }
-          await new Promise((resolve) => setTimeout(resolve, ENSURE_INBOX_STORE_POLL_MS));
-        }
-        // A concurrent create from another client fails here with a
-        // duplicate root while its row lands the same way, so both paths
-        // converge on the store reads below.
-        await createProject({
-          environmentId: primaryEnvironmentId,
-          input: {
-            projectId,
-            commandId: CommandId.make(`inbox:project:create:${projectId}`),
-            title: INBOX_PROJECT_TITLE,
-            workspaceRoot: inboxWorkspaceRoot,
-            createWorkspaceRootIfMissing: true,
-            defaultModelSelection: null,
-          },
+  const settleInboxProject = async (projectId: ProjectId): Promise<ScopedProjectRef | null> => {
+    if (primaryEnvironmentId === null || inboxWorkspaceRoot === undefined) {
+      unmarkInboxProvisioning(projectId);
+      return null;
+    }
+    if (mountedRef.current) {
+      setIsEnsuring(true);
+    }
+    try {
+      // The store snapshot can land just after prepare ran (e.g. a slow
+      // first sync racing a startup-provisioned inbox). Prefer it over a
+      // doomed duplicate create.
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const existing = findInboxProjectRef(readProjects(), {
+          inboxProjectId,
+          inboxWorkspaceRoot,
         });
-        for (let attempt = 0; attempt < ENSURE_INBOX_STORE_ATTEMPTS; attempt += 1) {
-          const found = findInboxProjectRef(readProjects(), {
-            inboxProjectId: projectId,
-            inboxWorkspaceRoot,
-          });
-          if (found !== null) {
-            return found;
-          }
-          await new Promise((resolve) => setTimeout(resolve, ENSURE_INBOX_STORE_POLL_MS));
+        if (existing !== null) {
+          return existing;
         }
-        return findInboxProjectRef(readProjects(), { inboxProjectId, inboxWorkspaceRoot });
-      } finally {
-        unmarkInboxProvisioning(projectId);
-        if (mountedRef.current) {
-          setIsEnsuring(false);
-        }
+        await new Promise((resolve) => setTimeout(resolve, ENSURE_INBOX_STORE_POLL_MS));
       }
-    },
-    [createProject, inboxProjectId, inboxWorkspaceRoot, primaryEnvironmentId],
-  );
+      // A concurrent create from another client fails here with a
+      // duplicate root while its row lands the same way, so both paths
+      // converge on the store reads below.
+      await createProject({
+        environmentId: primaryEnvironmentId,
+        input: {
+          projectId,
+          commandId: CommandId.make(`inbox:project:create:${projectId}`),
+          title: INBOX_PROJECT_TITLE,
+          workspaceRoot: inboxWorkspaceRoot,
+          createWorkspaceRootIfMissing: true,
+          defaultModelSelection: null,
+        },
+      });
+      for (let attempt = 0; attempt < ENSURE_INBOX_STORE_ATTEMPTS; attempt += 1) {
+        const found = findInboxProjectRef(readProjects(), {
+          inboxProjectId: projectId,
+          inboxWorkspaceRoot,
+        });
+        if (found !== null) {
+          return found;
+        }
+        await new Promise((resolve) => setTimeout(resolve, ENSURE_INBOX_STORE_POLL_MS));
+      }
+      return findInboxProjectRef(readProjects(), { inboxProjectId, inboxWorkspaceRoot });
+    } finally {
+      unmarkInboxProvisioning(projectId);
+      if (mountedRef.current) {
+        setIsEnsuring(false);
+      }
+    }
+  };
 
   return { prepareInboxProject, settleInboxProject, isInboxCapable, isEnsuring };
 }

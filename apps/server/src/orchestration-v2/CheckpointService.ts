@@ -502,7 +502,10 @@ export const layer: Layer.Layer<
       withWorkspaceLock(
         input.scope.cwd,
         Effect.gen(function* () {
-          if (checkpointStore.supportsOrdinaryFolders !== true && !(yield* checkpointStore.isGitRepository(input.scope.cwd))) {
+          if (
+            checkpointStore.supportsOrdinaryFolders !== true &&
+            !(yield* checkpointStore.isGitRepository(input.scope.cwd))
+          ) {
             return;
           }
 
@@ -904,11 +907,13 @@ export const layer: Layer.Layer<
           if (
             target.expectedPaths === undefined &&
             checkpointStore.supportsOrdinaryFolders === true &&
-            !(yield* checkpointStore.isGitRepository(target.scope.cwd).pipe(
-              Effect.catch((cause) => Effect.flip(failed(target, cause))),
-            ))
+            !(yield* checkpointStore
+              .isGitRepository(target.scope.cwd)
+              .pipe(Effect.catch((cause) => Effect.flip(failed(target, cause)))))
           ) {
-            return yield* Effect.flip(failed(target, "Folder restore requires the Task's changed file list."));
+            return yield* Effect.flip(
+              failed(target, "Folder restore requires the Task's changed file list."),
+            );
           }
           const exists = yield* checkpointStore
             .hasCheckpointRef({ cwd: target.scope.cwd, checkpointRef: target.checkpoint.ref })
@@ -951,7 +956,9 @@ export const layer: Layer.Layer<
                   ...folder,
                   checkpointRef: target.checkpoint.ref,
                   fallbackToHead: false,
-                  ...(target.expectedPaths === undefined ? {} : { expectedPaths: target.expectedPaths }),
+                  ...(target.expectedPaths === undefined
+                    ? {}
+                    : { expectedPaths: target.expectedPaths }),
                 });
                 if (!restored) return yield* Effect.fail("Checkpoint ref is unavailable.");
               }),

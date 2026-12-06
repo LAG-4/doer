@@ -20,25 +20,9 @@ export class ExperimentalConnectionsStoreError extends Schema.TaggedError<Experi
 ) {}
 
 /**
- * ExperimentalConnections - Host-scoped master switch for Google, Microsoft,
- * and local Office plugin connections.
- *
- * Off by default for new and existing installations. Persisted as a tiny JSON
- * file next to `settings.json`, so the value survives restarts and is shared
- * by web, desktop, and paired clients of this computer. Credentials are
- * preserved while the switch is off: gating denies new connect/auth/tool
- * calls, never deletes tokens.
- *
- * Durability contract: writes serialize, the file is persisted before the
- * in-memory value commits, and a storage failure is reported to the caller
- * (the Settings toggle shows an error, never a false success). On failure
- * the in-memory value fails closed to off.
- *
- * Transports stay thin: HTTP routes and MCP handlers consult this service and
- * deny with plain-language guidance. Disconnect/revoke paths never consult
- * it, so they stay available while the switch is off.
- *
- * @module ExperimentalConnections
+ * ExperimentalConnections - Host-scoped master switch for Google, Microsoft, and local Office plugin
+ * connections. Off by default for new and existing installations. Credentials are preserved while the
+ * switch is off: gating denies new connect/auth/tool calls, never deletes tokens.
  */
 export class ExperimentalConnections extends Context.Service<
   ExperimentalConnections,
@@ -84,8 +68,8 @@ export const layer = Layer.effect(
     const writeLock = yield* Semaphore.make(1);
     return ExperimentalConnections.of({
       get: Ref.get(current),
-      setEnabled: (enabled) =>
-        writeLock.withPermits(1)(
+      setEnabled: Effect.fn("ExperimentalConnections.setEnabled")(function (enabled) {
+        return writeLock.withPermits(1)(
           Effect.gen(function* () {
             // The service methods run long after the layer builds, with only
             // this service in context. Provide the captured filesystem
@@ -113,7 +97,8 @@ export const layer = Layer.effect(
             }
             yield* Ref.set(current, enabled);
           }),
-        ),
+        );
+      }),
     });
   }),
 );
@@ -138,7 +123,9 @@ export const layerTest = (enabled: boolean) =>
       const current = yield* Ref.make(enabled);
       return ExperimentalConnections.of({
         get: Ref.get(current),
-        setEnabled: (next) => Ref.set(current, next),
+        setEnabled: Effect.fn("ExperimentalConnections.setEnabled")(function (next) {
+          return Ref.set(current, next);
+        }),
       });
     }),
   );

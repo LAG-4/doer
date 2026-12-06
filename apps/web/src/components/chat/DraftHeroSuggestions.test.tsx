@@ -1,5 +1,5 @@
-import { act, type ReactNode } from "react";
-import { create, type ReactTestRenderer } from "react-test-renderer";
+import { type ReactNode } from "react";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { EnvironmentId } from "@t3tools/contracts";
 import { DraftId, useComposerDraftStore, type ComposerFileAttachment } from "~/composerDraftStore";
@@ -93,6 +93,7 @@ function file(id: string): ComposerFileAttachment {
 }
 
 beforeEach(() => {
+  // oxlint-disable-next-line t3code/require-disposable-render -- The non-DOM React test renderer uses this flag for act.
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   target = DraftId.make(`starter-test-${++counter}`);
   uploadState.uploadsByImageId = {};

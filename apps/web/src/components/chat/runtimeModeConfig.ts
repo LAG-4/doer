@@ -1,3 +1,4 @@
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import {
   managedRuntimeModeDenial,
   providerRuntimeModeLimitMessage,
@@ -156,23 +157,27 @@ export const doerRuntimeModeConfig: Record<
   { label: string; description: string; icon: LucideIcon }
 > = {
   "approval-required": {
-    label: "Supervised",
-    description: "Ask before actions and file changes.",
+    label: resolveDoerMessage(msg("Supervised")),
+    description: resolveDoerMessage(msg("Ask before actions and file changes.")),
     icon: LockIcon,
   },
   "auto-accept-edits": {
-    label: "Allow file edits",
-    description: "Auto-approve edits, ask before other actions.",
+    label: resolveDoerMessage(msg("Allow file edits")),
+    description: resolveDoerMessage(msg("Auto-approve edits, ask before other actions.")),
     icon: PenLineIcon,
   },
   auto: {
-    label: "Auto",
-    description: "Supported providers approve routine actions; others still ask.",
+    label: resolveDoerMessage(msg("Auto")),
+    description: resolveDoerMessage(
+      msg("Supported providers approve routine actions; others still ask."),
+    ),
     icon: ShieldCheckIcon,
   },
   "full-access": {
-    label: "Work independently",
-    description: "Allow actions and file changes without approval prompts.",
+    label: resolveDoerMessage(msg("Work independently")),
+    description: resolveDoerMessage(
+      msg("Allow actions and file changes without approval prompts."),
+    ),
     icon: ShieldOffIcon,
   },
 };

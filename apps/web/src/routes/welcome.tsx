@@ -63,7 +63,10 @@ function WelcomeRouteView() {
       <>
         <NoProjectsHero />
         {isWelcomeRoute && !dismissed ? (
-          <WelcomeWizard localAvailable={primaryEnvironmentId !== null} onDone={() => setDismissed(true)} />
+          <WelcomeWizard
+            localAvailable={primaryEnvironmentId !== null}
+            onDone={() => setDismissed(true)}
+          />
         ) : null}
       </>
     );

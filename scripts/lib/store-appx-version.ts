@@ -1,3 +1,4 @@
+// @effect-diagnostics extendsNativeError:off - This dependency-free helper also runs in standalone packaging checks.
 // Microsoft Store package version mapping (dependency-free, shared by the
 // desktop build script, the asset/manifest generators, and CI validation).
 //
@@ -70,11 +71,10 @@ function parseTriple(version: string): [number, number, number] {
 }
 
 /**
- * Map an app version to the Store package semver (without the reserved
- * trailing `.0`). 0.0.56 -> "1.0.56"; 1.0.0 -> "2.0.0". Rejects prereleases,
- * leading-zero components (not canonical semver), and out-of-range
- * components. App majors above 65534 cannot map (the Store
- * major would exceed 65535).
+ * Map an app version to the Store package semver (without the reserved trailing `.0`). 0.0.56 ->
+ * "1.0.56"; 1.0.0 -> "2.0.0". Rejects prereleases, leading-zero components (not canonical semver),
+ * and out-of-range components. App majors above 65534 cannot map (the Store major would exceed
+ * 65535).
  */
 export function resolveStoreAppxPackageVersion(appVersion: string): string {
   const [major, minor, patch] = parseTriple(appVersion);
@@ -141,12 +141,8 @@ function protocolSchemeNames(xml: string): ReadonlyArray<string> {
 }
 
 /**
- * Check an unpacked AppxManifest.xml against the expected Store values.
- * Returns a list of human-readable mismatches (empty means valid). Attribute
- * extraction accepts the v26 template's single-quoted Publisher as well as
- * double quotes, decodes XML entities so reserved names with & / Unicode
- * compare by value, and the protocol/runFullTrust checks read the real
- * manifest subtrees (production `doer` scheme only, `doer-dev` rejected).
+ * Check an unpacked AppxManifest.xml against the expected Store values. Returns a list of
+ * human-readable mismatches (empty means valid).
  */
 export function validateStoreAppxManifestXml(
   xml: string,

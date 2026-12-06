@@ -1,3 +1,4 @@
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -99,17 +100,18 @@ export const layer = Layer.effect(
     const secrets = yield* ServerSecretStore.ServerSecretStore;
     const httpServer = yield* HttpServer.HttpServer;
     const settings = yield* ServerSettingsService;
+    const environment = yield* HostProcess.Environment;
     const clientId =
-      process.env.DOER_GOOGLE_OAUTH_CLIENT_ID?.trim() ??
+      environment.DOER_GOOGLE_OAUTH_CLIENT_ID?.trim() ??
       (typeof __DOER_BUILD_GOOGLE_OAUTH_CLIENT_ID__ === "string"
         ? __DOER_BUILD_GOOGLE_OAUTH_CLIENT_ID__
         : "");
     const clientSecret =
-      process.env.DOER_GOOGLE_OAUTH_CLIENT_SECRET?.trim() ??
+      environment.DOER_GOOGLE_OAUTH_CLIENT_SECRET?.trim() ??
       (typeof __DOER_BUILD_GOOGLE_OAUTH_CLIENT_SECRET__ === "string"
         ? __DOER_BUILD_GOOGLE_OAUTH_CLIENT_SECRET__
         : "");
-    const encryptionKey = readEncryptionKey(process.env.DOER_GMAIL_ENCRYPTION_KEY);
+    const encryptionKey = readEncryptionKey(environment.DOER_GMAIL_ENCRYPTION_KEY);
     const mutex = yield* Semaphore.make(1);
     const address = httpServer.address;
     const redirectUri =
@@ -119,26 +121,24 @@ export const layer = Layer.effect(
     const pending = new Map<string, { verifier: string; createdAt: number }>();
     const decoder = new TextDecoder();
 
-    const save = (connection: StoredConnection) =>
-      Effect.gen(function* () {
-        if (!encryptionKey)
-          return yield* new GmailConnectionError({
-            message: "Secure Gmail storage is unavailable on this computer.",
-          });
-        const encrypted = yield* Effect.try({
-          try: () => encryptTokens(encodeStoredConnection(connection), encryptionKey),
-          catch: () =>
-            new GmailConnectionError({ message: "Could not protect Gmail credentials." }),
+    const save = Effect.fn("save")(function* (connection: StoredConnection) {
+      if (!encryptionKey)
+        return yield* new GmailConnectionError({
+          message: "Secure Gmail storage is unavailable on this computer.",
         });
-        yield* secrets
-          .set(SECRET_NAME, encrypted)
-          .pipe(
-            Effect.mapError(
-              () =>
-                new GmailConnectionError({ message: "Could not save Gmail credentials securely." }),
-            ),
-          );
+      const encrypted = yield* Effect.try({
+        try: () => encryptTokens(encodeStoredConnection(connection), encryptionKey),
+        catch: () => new GmailConnectionError({ message: "Could not protect Gmail credentials." }),
       });
+      yield* secrets
+        .set(SECRET_NAME, encrypted)
+        .pipe(
+          Effect.mapError(
+            () =>
+              new GmailConnectionError({ message: "Could not save Gmail credentials securely." }),
+          ),
+        );
+    });
 
     const read = Effect.gen(function* () {
       const stored = yield* secrets.get(SECRET_NAME);
@@ -211,8 +211,8 @@ export const layer = Layer.effect(
       return attempt.authorizationUrl;
     }).pipe(mutex.withPermit);
 
-    const complete = (state: string, code: string) =>
-      Effect.gen(function* () {
+    const complete = Effect.fn("complete")(
+      function* (state: string, code: string) {
         if (!clientId || !clientSecret || !redirectUri || !encryptionKey)
           return yield* new GmailConnectionError({ message: "Gmail sign-in is not configured." });
         const attempt = pending.get(state);
@@ -285,7 +285,9 @@ export const layer = Layer.effect(
         );
         pending.clear();
         return email;
-      }).pipe(mutex.withPermit);
+      },
+      (_) => mutex.withPermit(_),
+    );
 
     const disconnect = Effect.gen(function* () {
       // Publish the same switch change to every client before revoking access.
@@ -328,13 +330,13 @@ export const layer = Layer.effect(
       );
     }).pipe(mutex.withPermit);
 
-    const withToken = <A>(
-      permission: "send" | "read" | "modify",
-      operation: (token: string) => Promise<A>,
-      failureMessage: string,
-      expectedEmail?: string,
-    ) =>
-      Effect.gen(function* () {
+    const withToken = Effect.fn("withToken")(
+      function* <A>(
+        permission: "send" | "read" | "modify",
+        operation: (token: string) => Promise<A>,
+        failureMessage: string,
+        expectedEmail?: string,
+      ) {
         if (!clientId || !clientSecret || !encryptionKey)
           return yield* new GmailConnectionError({ message: "Gmail is not configured." });
         let connection = yield* read;
@@ -392,7 +394,9 @@ export const layer = Layer.effect(
           try: () => operation(accessToken),
           catch: () => new GmailConnectionError({ message: failureMessage }),
         });
-      }).pipe(mutex.withPermit);
+      },
+      (_) => mutex.withPermit(_),
+    );
 
     const send = (message: GmailMessage, expectedEmail?: string) =>
       withToken(
@@ -409,18 +413,26 @@ export const layer = Layer.effect(
       complete,
       disconnect,
       send,
-      search: (input) =>
-        withToken("read", (token) => searchGmailMessages(token, input), readFailure),
-      readMessage: (id, expectedEmail) =>
-        withToken("read", (token) => readGmailMessage(token, id), readFailure, expectedEmail),
+      search: Effect.fn("GmailConnection.search")(function (input) {
+        return withToken("read", (token) => searchGmailMessages(token, input), readFailure);
+      }),
+      readMessage: Effect.fn("GmailConnection.readMessage")(function (id, expectedEmail) {
+        return withToken(
+          "read",
+          (token) => readGmailMessage(token, id),
+          readFailure,
+          expectedEmail,
+        );
+      }),
       listLabels: withToken("read", (token) => listGmailLabels(token), readFailure),
-      modify: (input, expectedEmail) =>
-        withToken(
+      modify: Effect.fn("GmailConnection.modify")(function (input, expectedEmail) {
+        return withToken(
           "modify",
           (token) => modifyGmailMessage(token, input),
           "Gmail did not confirm the change. Check the message in Gmail before retrying; Doer will not retry automatically.",
           expectedEmail,
-        ),
+        );
+      }),
     });
   }),
 );

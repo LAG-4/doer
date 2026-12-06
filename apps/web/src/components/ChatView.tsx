@@ -1,3 +1,5 @@
+import { msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import { downloadMedia } from "./media/mediaContent";
 import { isAdvancedPanel } from "~/simpleMode";
 import { buildStarterRequest, starterFileRequirement } from "./chat/guidedStarterTasks";
@@ -1818,7 +1820,10 @@ export default function ChatView(props: ChatViewProps) {
     if (activeThreadRef) {
       useRightPanelStore.getState().openAttachment(activeThreadRef, attachment);
     } else {
-      toastManager.add({ type: "error", title: gt`This Task is unavailable. Try downloading the file.` });
+      toastManager.add({
+        type: "error",
+        title: gt`This Task is unavailable. Try downloading the file.`,
+      });
     }
   };
   const openFileAttachmentStable = useStableCallback(openFileAttachment);
@@ -4414,46 +4419,50 @@ export default function ChatView(props: ChatViewProps) {
                           </div>
                         </div>
                       </ComposerSurface.Shell>
-                    {simpleModeEnabled ? (
-                      <DraftHeroSuggestions
-                        draftTarget={composerDraftTarget}
-                        environmentId={environmentId}
-                        visible={isDraftHeroState}
-                        supportsAttachmentUploads={supportsAttachmentUploads}
-                        disabledReason={
-                          isSendBusy || activeEnvironmentUnavailable
-                            ? "Please wait for the connection or current action."
-                            : null
-                        }
-                        submissionError={threadError}
-                        onAddFiles={async (files) =>
-                          (await composerRef.current?.addStarterFiles(files)) ?? false
-                        }
-                        onRemoveAttachment={(id) =>
-                          composerRef.current?.removeStarterAttachment(id)
-                        }
-                        onStart={async (submission) => {
-                          const context = composerRef.current?.getSendContext();
-                          if (!context?.providerAvailable)
-                            throw new Error("Choose an assistant before starting.");
-                          if (context.multipleModelSelections !== null)
-                            throw new Error("Choose one assistant before starting a guided Task.");
-                          if (composerRef.current?.hasPendingAttachments()) return false;
-                          const files = [...context.images, ...context.files];
-                          const missing = starterFileRequirement(submission.task, files.length);
-                          if (missing) throw new Error(missing);
-                          const request = buildStarterRequest({
-                            ...submission,
-                            existingPrompt: promptRef.current,
-                            fileNames: files.map((file) => file.name),
-                          });
-                          promptRef.current = request;
-                          setComposerDraftPrompt(composerDraftTarget, request);
-                          await onSend(undefined, "auto", "foreground");
-                          return promptRef.current === "";
-                        }}
-                      />
-                    ) : null}
+                      {simpleModeEnabled ? (
+                        <DraftHeroSuggestions
+                          draftTarget={composerDraftTarget}
+                          environmentId={environmentId}
+                          visible={isDraftHeroState}
+                          supportsAttachmentUploads={supportsAttachmentUploads}
+                          disabledReason={
+                            isSendBusy || activeEnvironmentUnavailable
+                              ? resolveDoerMessage(
+                                  doerMessage("Please wait for the connection or current action."),
+                                )
+                              : null
+                          }
+                          submissionError={threadError}
+                          onAddFiles={async (files) =>
+                            (await composerRef.current?.addStarterFiles(files)) ?? false
+                          }
+                          onRemoveAttachment={(id) =>
+                            composerRef.current?.removeStarterAttachment(id)
+                          }
+                          onStart={async (submission) => {
+                            const context = composerRef.current?.getSendContext();
+                            if (!context?.providerAvailable)
+                              throw new Error("Choose an assistant before starting.");
+                            if (context.multipleModelSelections !== null)
+                              throw new Error(
+                                "Choose one assistant before starting a guided Task.",
+                              );
+                            if (composerRef.current?.hasPendingAttachments()) return false;
+                            const files = [...context.images, ...context.files];
+                            const missing = starterFileRequirement(submission.task, files.length);
+                            if (missing) throw new Error(missing);
+                            const request = buildStarterRequest({
+                              ...submission,
+                              existingPrompt: promptRef.current,
+                              fileNames: files.map((file) => file.name),
+                            });
+                            promptRef.current = request;
+                            setComposerDraftPrompt(composerDraftTarget, request);
+                            await onSend(undefined, "auto", "foreground");
+                            return promptRef.current === "";
+                          }}
+                        />
+                      ) : null}
                       {isDraftHeroState && composerBannerItems.length > 0 ? (
                         // Out of flow, like the headline, so a notice never moves the centered composer.
                         // Short windows keep the notice in flow so it can use the space above.

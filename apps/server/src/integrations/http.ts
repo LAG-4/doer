@@ -85,7 +85,7 @@ export const gmailCallbackRouteLayer = HttpRouter.add(
     let completed = false;
     if (yield* isExperimentalEnabled) {
       completed = yield* gmail.complete(state, code).pipe(
-        Effect.map(() => true),
+        Effect.as(true),
         Effect.tapError((error) =>
           Effect.logWarning("Gmail OAuth callback failed", { reason: error.message }),
         ),

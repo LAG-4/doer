@@ -1,3 +1,5 @@
+import { msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
@@ -68,8 +70,10 @@ export function CodexSetupSection(props: CodexSetupSectionProps) {
     props.mode === "existing" ? (
       !props.provider?.installed ? (
         <SettingsRow
-          title="ChatGPT setup"
-          description="Doer can install Codex and connect your ChatGPT account."
+          title={resolveDoerMessage(doerMessage("ChatGPT setup"))}
+          description={resolveDoerMessage(
+            doerMessage("Doer can install Codex and connect your ChatGPT account."),
+          )}
           control={
             <ChatGptConnectionButton
               size="sm"
@@ -78,7 +82,7 @@ export function CodexSetupSection(props: CodexSetupSectionProps) {
                 props.onModeChange("managed");
               }}
             >
-              Set up with ChatGPT
+              <T>Set up with ChatGPT</T>
             </ChatGptConnectionButton>
           }
         />

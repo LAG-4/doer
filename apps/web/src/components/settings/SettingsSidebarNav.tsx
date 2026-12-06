@@ -159,7 +159,9 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
     useHasSecretProvidersEnvironment(),
     useHasMcpGatewayEnvironment(),
   ).flatMap((group) => {
-    const paths = simple ? group.paths.filter((path) => !isAdvancedSettingsPath(path)) : group.paths;
+    const paths = simple
+      ? group.paths.filter((path) => !isAdvancedSettingsPath(path))
+      : group.paths;
     return paths.length > 0 ? [{ ...group, paths }] : [];
   });
   const results = searchSettings(query, searchableItems, m);

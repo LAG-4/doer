@@ -29,11 +29,9 @@ const dependencies = [
 ];
 
 /**
- * Deliberately a small surface: status, consent, and one image-returning
- * verb. Driving the desktop (click, type, keys, scroll) happens through the
- * preconfigured `computer-use` CLI, which speaks the upstream tool surface
- * directly and stays current with its own releases. Wrapping its commands
- * here would only lag behind it.
+ * Deliberately a small surface: status, consent, and one image-returning verb. Driving the desktop
+ * (click, type, keys, scroll) happens through the preconfigured `computer-use` CLI, which speaks the
+ * upstream tool surface directly and stays current with its own releases.
  */
 const ComputerStatusTool = Tool.make("computer_status", {
   description:

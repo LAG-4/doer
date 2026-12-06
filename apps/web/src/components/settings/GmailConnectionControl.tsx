@@ -1,3 +1,5 @@
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import type { EnvironmentId, GmailConnectionStatus } from "@t3tools/contracts";
 import { EnvironmentSupervisor } from "@t3tools/client-runtime/connection";
 import { ConnectedAppsHttp, GmailHttpError } from "@t3tools/client-runtime/state/connected-apps";
@@ -7,7 +9,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SubscriptionRef from "effect/SubscriptionRef";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { connectionAtomRuntime } from "~/connection/runtime";
 import { readLocalApi } from "~/localApi";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -32,55 +34,59 @@ const isGmailHttpError = Schema.is(GmailHttpError);
 const requestGmail = createEnvironmentCommand(connectionAtomRuntime, {
   label: "connected-apps:gmail",
   execute: Effect.fn("execute")(function* (input: GmailAction) {
-      const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
-      const prepared = Option.getOrNull(yield* SubscriptionRef.get(supervisor.prepared));
-      if (!prepared)
-        return {
-          kind: "error" as const,
-          message: "Reconnect this computer to manage its Gmail account.",
-        };
-      const client = yield* ConnectedAppsHttp;
-      // Preserve readable server failures (revocation, key, configuration,
-      // sign-in conflicts); only transport failures stay generic.
-      const failure = (action: GmailAction["action"]) => (error: unknown) => {
-        if (isGmailHttpError(error)) {
-          return Effect.succeed({ kind: "error" as const, message: error.message });
-        }
-        return Effect.succeed({
-          kind: "error" as const,
-          message:
-            action === "begin"
-              ? "Could not start Gmail sign-in."
-              : "Could not reach this computer.",
-        });
-      };
-      if (input.action === "status") {
-        return yield* client.gmailStatus(prepared).pipe(
-          Effect.map((status) => ({ kind: "status" as const, status })),
-          Effect.catch(failure("status")),
-        );
-      }
-      if (input.action === "begin") {
-        return yield* client.gmailBegin(prepared).pipe(
-          Effect.map((begin) => ({
-            kind: "authorization" as const,
-            authorizationUrl: begin.authorizationUrl,
-          })),
-          Effect.catch(failure("begin")),
-        );
-      }
-      return yield* client.gmailDisconnect(prepared).pipe(
-        Effect.map((result) =>
-          result.disconnected
-            ? { kind: "disconnected" as const }
-            : {
-                kind: "error" as const,
-                message: "Disconnect did not complete. Try again while online.",
-              },
+    const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
+    const prepared = Option.getOrNull(yield* SubscriptionRef.get(supervisor.prepared));
+    if (!prepared)
+      return {
+        kind: "error" as const,
+        message: resolveDoerMessage(
+          doerMessage("Reconnect this computer to manage its Gmail account."),
         ),
-        Effect.catch(failure("disconnect")),
+      };
+    const client = yield* ConnectedAppsHttp;
+    // Preserve readable server failures (revocation, key, configuration,
+    // sign-in conflicts); only transport failures stay generic.
+    const failure = (action: GmailAction["action"]) => (error: unknown) => {
+      if (isGmailHttpError(error)) {
+        return Effect.succeed({ kind: "error" as const, message: error.message });
+      }
+      return Effect.succeed({
+        kind: "error" as const,
+        message:
+          action === "begin"
+            ? resolveDoerMessage(doerMessage("Could not start Gmail sign-in."))
+            : resolveDoerMessage(doerMessage("Could not reach this computer.")),
+      });
+    };
+    if (input.action === "status") {
+      return yield* client.gmailStatus(prepared).pipe(
+        Effect.map((status) => ({ kind: "status" as const, status })),
+        Effect.catch(failure("status")),
       );
-    }),
+    }
+    if (input.action === "begin") {
+      return yield* client.gmailBegin(prepared).pipe(
+        Effect.map((begin) => ({
+          kind: "authorization" as const,
+          authorizationUrl: begin.authorizationUrl,
+        })),
+        Effect.catch(failure("begin")),
+      );
+    }
+    return yield* client.gmailDisconnect(prepared).pipe(
+      Effect.map((result) =>
+        result.disconnected
+          ? { kind: "disconnected" as const }
+          : {
+              kind: "error" as const,
+              message: resolveDoerMessage(
+                doerMessage("Disconnect did not complete. Try again while online."),
+              ),
+            },
+      ),
+      Effect.catch(failure("disconnect")),
+    );
+  }),
 });
 
 export function GmailConnectionControl({
@@ -113,18 +119,18 @@ export function GmailConnectionControl({
     isLoopback: isLoopbackHost,
   });
 
-  const run = useCallback(
-    async (action: GmailAction["action"]): Promise<GmailResult | null> => {
-      if (environmentId === null || !host.reachable) return null;
-      const result = await request({ environmentId, input: { action } });
-      if (result._tag === "Failure")
-        return { kind: "error", message: "Could not reach this computer." };
-      return result.value;
-    },
-    [environmentId, host.reachable, request],
-  );
+  const run = async (action: GmailAction["action"]): Promise<GmailResult | null> => {
+    if (environmentId === null || !host.reachable) return null;
+    const result = await request({ environmentId, input: { action } });
+    if (result._tag === "Failure")
+      return {
+        kind: "error",
+        message: resolveDoerMessage(doerMessage("Could not reach this computer.")),
+      };
+    return result.value;
+  };
 
-  const refresh = useCallback(async () => {
+  const refresh = async () => {
     if (environmentId === null || !host.reachable) return;
     // The network request runs inside the refresh loader so its readVersion
     // guard applies to the whole round trip: a slow earlier request can never
@@ -134,14 +140,16 @@ export function GmailConnectionControl({
       if (result?.kind === "status") return result.status;
       throw new Error(result?.kind === "error" ? result.message : "Could not reach this computer.");
     });
-  }, [environmentId, host.reachable, run, state]);
+  };
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Read Gmail status from the selected computer.
   useEffect(() => {
     void refresh();
     // The switch can be changed by another paired client, including Disconnect.
     // eslint-disable-next-line react/exhaustive-effect-dependencies
   }, [enabled, refresh]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Refresh remote account status when the window regains focus.
   useEffect(() => {
     if (typeof window === "undefined") return;
     window.addEventListener("focus", refresh);
@@ -152,12 +160,13 @@ export function GmailConnectionControl({
     };
   }, [refresh, state]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Cancel an in-flight sign-in when access is disabled.
   useEffect(() => {
     if (!enabled && signingIn.current) state.cancelOperation(operation.current);
     if (!autoConnect || !enabled) attempted.current = false;
   }, [autoConnect, enabled, state]);
 
-  const connect = useCallback(async () => {
+  const connect = async () => {
     if (!host.onHost || !enabled) return;
     const currentOperation = state.beginOperation();
     if (currentOperation === null) return;
@@ -189,15 +198,19 @@ export function GmailConnectionControl({
       if (!state.isCurrent(currentOperation)) return;
       toastManager.add({
         type: "error",
-        title: "Gmail connection failed",
-        description: error instanceof Error ? error.message : "Try connecting again.",
+        title: resolveDoerMessage(doerMessage("Gmail connection failed")),
+        description:
+          error instanceof Error
+            ? error.message
+            : resolveDoerMessage(doerMessage("Try connecting again.")),
       });
     } finally {
       state.endOperation(currentOperation);
       if (operation.current === currentOperation) signingIn.current = false;
     }
-  }, [enabled, host.onHost, run, state]);
+  };
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Resume the requested Gmail setup after the host connection becomes available.
   useEffect(() => {
     if (
       autoConnect &&
@@ -237,11 +250,15 @@ export function GmailConnectionControl({
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: "Couldn't disconnect Gmail",
+        title: resolveDoerMessage(doerMessage("Couldn't disconnect Gmail")),
         description:
           error instanceof Error
             ? error.message
-            : "Try again while online, or revoke Doer in your Google account connections.",
+            : resolveDoerMessage(
+                doerMessage(
+                  "Try again while online, or revoke Doer in your Google account connections.",
+                ),
+              ),
       });
     } finally {
       state.endOperation(currentOperation);
@@ -255,7 +272,7 @@ export function GmailConnectionControl({
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <span className="min-w-0 break-all text-xs text-muted-foreground">{status.email}</span>
         <Button size="sm" variant="outline" disabled={busy} onClick={() => void disconnect()}>
-          Disconnect
+          <T>Disconnect</T>
         </Button>
       </div>
     );
@@ -264,7 +281,9 @@ export function GmailConnectionControl({
   if (status && !status.configured)
     return (
       <span className="text-xs text-muted-foreground">
-        Gmail isn't available in this setup. Google sign-in and protected storage are required.
+        <T>
+          Gmail isn't available in this setup. Google sign-in and protected storage are required.
+        </T>
       </span>
     );
   if (!host.onHost && host.guidance !== null)
@@ -276,7 +295,7 @@ export function GmailConnectionControl({
       disabled={busy || !status?.configured}
       onClick={() => void connect()}
     >
-      {busy ? "Connecting…" : "Connect Gmail"}
+      {busy ? resolveDoerMessage(doerMessage("Connecting…")) : "Connect Gmail"}
     </Button>
   );
 }

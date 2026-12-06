@@ -195,7 +195,12 @@ const hasLiveServer = (statePath: string) =>
   );
 
 export const resolveSettingsPaths = Effect.fn(function* (explicitBaseDir: Option.Option<string>) {
-  const envHome = Option.filter(yield* envT3Home, (value) => value.trim().length > 0);
+  const doerHome = yield* envDoerHome;
+  const t3Home = yield* envT3Home;
+  const envHome = Option.orElse(
+    Option.filter(doerHome, (value) => value.trim().length > 0),
+    () => Option.filter(t3Home, (value) => value.trim().length > 0),
+  );
   const configuredBaseDir = Option.orElse(explicitBaseDir, () => envHome);
   const baseDir = yield* resolveBaseDir(Option.getOrUndefined(configuredBaseDir));
   const userdataPaths = yield* ServerConfig.deriveServerPaths(baseDir, undefined, {

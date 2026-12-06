@@ -548,9 +548,9 @@ export const authenticateRawRouteWithScope =
   /* Request instrumentation already owns the span; keep this helper in that context. */
   Effect.fnUntraced(function* (
     scope:
-    | typeof AuthOrchestrationReadScope
-    | typeof AuthOrchestrationOperateScope
-    | typeof AuthAccessWriteScope,
+      | typeof AuthOrchestrationReadScope
+      | typeof AuthOrchestrationOperateScope
+      | typeof AuthAccessWriteScope,
   ) {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;

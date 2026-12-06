@@ -110,7 +110,10 @@ function EmptyMobileClients() {
           <T>No mobile clients</T>
         </EmptyTitle>
         <EmptyDescription>
-          <T>Sign in to Doer on your iPhone to register it for push notifications and Live Activities.</T>
+          <T>
+            Sign in to Doer on your iPhone to register it for push notifications and Live
+            Activities.
+          </T>
         </EmptyDescription>
       </EmptyHeader>
     </Empty>
