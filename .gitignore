@@ -33,8 +33,12 @@ dist-electron/
 .showcase/
 apps/mobile/.showcase/
 apps/mobile/.generated/
+apps/mobile/.android-cache/
 /.generated/
 artifacts/app-store/screenshots/
+artifacts/mobile-e2e/
+artifacts/mobile-behavior/
+scripts/.e2e/
 .github/pr-assets/
 native/**/target/
 node_modules/
@@ -49,3 +53,5 @@ node_modules/
 # Marketing installer endpoints are generated during builds.
 apps/marketing/public/install.sh
 apps/marketing/public/install.ps1
+
+/packages/ssh/.ssh-launcher-test-*/

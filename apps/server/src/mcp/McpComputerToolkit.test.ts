@@ -71,7 +71,7 @@ const ComputerServiceMock = Layer.mock(ComputerService.ComputerService)({
 });
 
 const TestLayer = McpHttpServer.ComputerToolkitRegistrationLive.pipe(
-  Layer.provideMerge(McpServer.McpServer.layer),
+  Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
   Layer.provideMerge(ComputerServiceMock),
   Layer.provideMerge(McpToolAccessTestkit.liveThreadsLayer),
   Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-computer-toolkit-test-" })),
@@ -156,7 +156,7 @@ it.effect("surfaces the approval failure when the app is not approved", () => {
     Effect.scoped,
     Effect.provide(
       McpHttpServer.ComputerToolkitRegistrationLive.pipe(
-        Layer.provideMerge(McpServer.McpServer.layer),
+        Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
         Layer.provide(unapproved),
         Layer.provide(McpToolAccessTestkit.liveThreadsLayer),
         Layer.provide(

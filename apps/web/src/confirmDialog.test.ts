@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   completeConfirmDialogClose,
   readConfirmDialogState,
-  registerConfirmDialogHost,
+  subscribeConfirmDialogHost,
   requestConfirmDialog,
   requestConfirmDialogWithDontAskAgain,
   resetConfirmDialogForTests,
@@ -36,7 +36,7 @@ describe("confirm dialog coordinator", () => {
   });
 
   it("resolves a displayed confirmation and waits for its close transition", async () => {
-    const unregister = registerConfirmDialogHost();
+    const unregister = subscribeConfirmDialogHost(() => {});
     const confirmation = requireConfirmation(
       requestConfirmDialog("Delete this thread?", { variant: "destructive" }),
     );
@@ -45,6 +45,7 @@ describe("confirm dialog coordinator", () => {
       status: "confirming",
       message: "Delete this thread?",
       variant: "destructive",
+      initialFocus: undefined,
       dontAskAgainLabel: null,
     });
 
@@ -54,6 +55,7 @@ describe("confirm dialog coordinator", () => {
       status: "closing",
       message: "Delete this thread?",
       variant: "destructive",
+      initialFocus: undefined,
       dontAskAgainLabel: null,
     });
 
@@ -63,7 +65,7 @@ describe("confirm dialog coordinator", () => {
   });
 
   it("exposes the don't-ask-again label and returns the checkbox state", async () => {
-    const unregister = registerConfirmDialogHost();
+    const unregister = subscribeConfirmDialogHost(() => {});
     const confirmation = requireRichConfirmation(
       requestConfirmDialogWithDontAskAgain("Delete this thread?", {
         variant: "destructive",
@@ -75,6 +77,7 @@ describe("confirm dialog coordinator", () => {
       status: "confirming",
       message: "Delete this thread?",
       variant: "destructive",
+      initialFocus: undefined,
       dontAskAgainLabel: "Don't ask again",
     });
 
@@ -86,7 +89,7 @@ describe("confirm dialog coordinator", () => {
   });
 
   it("honors a custom don't-ask-again label and drops the flag on cancel", async () => {
-    const unregister = registerConfirmDialogHost();
+    const unregister = subscribeConfirmDialogHost(() => {});
     const confirmation = requireRichConfirmation(
       requestConfirmDialogWithDontAskAgain("Delete this thread?", {
         dontAskAgain: { label: "Never ask me" },
@@ -97,6 +100,7 @@ describe("confirm dialog coordinator", () => {
       status: "confirming",
       message: "Delete this thread?",
       variant: "default",
+      initialFocus: undefined,
       dontAskAgainLabel: "Never ask me",
     });
 
@@ -108,7 +112,7 @@ describe("confirm dialog coordinator", () => {
   });
 
   it("keeps the plain boolean API resolving to the decision", async () => {
-    const unregister = registerConfirmDialogHost();
+    const unregister = subscribeConfirmDialogHost(() => {});
     const confirmation = requireConfirmation(
       requestConfirmDialog("Delete this thread?", { dontAskAgain: {} }),
     );
@@ -120,7 +124,7 @@ describe("confirm dialog coordinator", () => {
   });
 
   it("serializes concurrent confirmations", async () => {
-    const unregister = registerConfirmDialogHost();
+    const unregister = subscribeConfirmDialogHost(() => {});
     const first = requireConfirmation(requestConfirmDialog("Delete the project?"));
     const second = requireConfirmation(requestConfirmDialog("Delete the worktree too?"));
 
@@ -130,6 +134,7 @@ describe("confirm dialog coordinator", () => {
       status: "closing",
       message: "Delete the project?",
       variant: "default",
+      initialFocus: undefined,
       dontAskAgainLabel: null,
     });
 
@@ -138,6 +143,7 @@ describe("confirm dialog coordinator", () => {
       status: "confirming",
       message: "Delete the worktree too?",
       variant: "default",
+      initialFocus: undefined,
       dontAskAgainLabel: null,
     });
 
@@ -149,7 +155,7 @@ describe("confirm dialog coordinator", () => {
   });
 
   it("cancels active and queued confirmations if the last host unmounts", async () => {
-    const unregister = registerConfirmDialogHost();
+    const unregister = subscribeConfirmDialogHost(() => {});
     const active = requireConfirmation(requestConfirmDialog("Delete the thread?"));
     const queued = requireConfirmation(requestConfirmDialog("Delete the worktree too?"));
 
@@ -160,7 +166,7 @@ describe("confirm dialog coordinator", () => {
   });
 
   it("ignores responses after the active dialog has been closed", () => {
-    const unregister = registerConfirmDialogHost();
+    const unregister = subscribeConfirmDialogHost(() => {});
     const confirmation = requireConfirmation(requestConfirmDialog("Continue?"));
 
     respondToConfirmDialog(true);

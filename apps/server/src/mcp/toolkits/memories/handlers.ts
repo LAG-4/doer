@@ -8,7 +8,7 @@ import {
   type DoerMemoryScope,
 } from "@t3tools/shared/doerMemory";
 import * as Cause from "effect/Cause";
-import * as Crypto from "effect/Crypto";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -43,13 +43,10 @@ const dispatchFailure =
 const make = Effect.gen(function* () {
   const store = yield* DoerMemoryStore.DoerMemoryStore;
   const snapshots = yield* ProjectionSnapshotQuery.DoerTaskContext;
-  const crypto = yield* Crypto.Crypto;
 
+  const random = yield* SecureRandom.SecureRandom;
   const nowIso = Effect.map(DateTime.now, DateTime.formatIso);
-  const newMemoryId = crypto.randomUUIDv4().pipe(
-    Effect.orDie,
-    Effect.map((uuid) => `mem_${uuid}`),
-  );
+  const newMemoryId = random.uuidV4().pipe(Effect.map((uuid) => `mem_${uuid}`), Effect.orDie);
 
   /** The calling Task's thread; scope always resolves from here, never from caller ids. */
   const requireScopeThread = Effect.fn("MemoriesToolkit.requireScopeThread")(function* (

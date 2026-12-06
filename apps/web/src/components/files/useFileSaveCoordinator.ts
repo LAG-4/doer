@@ -35,7 +35,7 @@ export function useFileSaveCoordinator({
   const canWriteFiles = useEnvironmentScope(environmentId, AuthFilesystemWriteScope);
   const writeFile = useAtomCommand(projectEnvironment.writeFile);
   const session = useMemo(() => {
-    const coordinatorRef = createRef<FileSaveCoordinator>();
+    const coordinatorRef = createRef<Pick<FileSaveCoordinator, "change" | "save" | "dispose">>();
     return {
       change: (contents: string) => coordinatorRef.current?.change(contents),
       save: (contents: string) => coordinatorRef.current?.save(contents),

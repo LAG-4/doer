@@ -2,7 +2,7 @@ import { EXPERIMENTAL_CONNECTIONS_COPY } from "@t3tools/shared/experimentalConne
 
 import { useExperimentalConnections } from "./useExperimentalConnections";
 import { useSettingsScope } from "./SettingsScopeContext";
-import { searchableSetting } from "./settingsSearch";
+import { useSearchableSetting } from "./settingsSearch";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
@@ -17,6 +17,7 @@ export function ExperimentalConnectionsSetting() {
   const environmentId = target?.environmentId ?? null;
   const { enabled, error, errorKind, saving, setEnabled, refresh } =
     useExperimentalConnections(environmentId);
+  const searchableSetting = useSearchableSetting();
   return (
     <SettingsSection id="experimental-connections" title="Experimental connections">
       <SettingsRow

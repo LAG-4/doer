@@ -1,3 +1,4 @@
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import { it, expect } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ProjectId, type Project } from "@t3tools/contracts";
@@ -27,7 +28,7 @@ it.effect.each([true, false])("provisions the inbox, existing=%s", (exists) =>
       deletedAt: null,
     };
     let created = false;
-    const result = yield* resolveInboxWelcomeTargets.pipe(
+    const result = yield* resolveInboxWelcomeTargets.pipe(Effect.provide(SecureRandom.layerWebCrypto)).pipe(
       Effect.provide(
         Layer.mock(ProjectService.ProjectService)({
           getByWorkspaceRoot: () => Effect.succeed(exists ? Option.some(project) : Option.none()),

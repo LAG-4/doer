@@ -157,8 +157,15 @@ export const make = (stateDir: string) =>
               "Doer file History\n",
             )).stdout.trim();
             yield* git(input.cwd, ["update-ref", input.checkpointRef, commit]);
+            return null;
           }),
         ),
+      resolveCleanHead: () => Effect.succeed(null),
+      captureHeadCheckpoint: (input) => {
+        return ops.captureCheckpoint(input).pipe(Effect.asVoid);
+      },
+      copyCheckpointRef: () => Effect.succeed(false),
+      copyCheckpointRefIfUnchanged: () => Effect.succeed(false),
       hasCheckpointRef: (input) => locked(input.cwd, hasRef(input.cwd, input.checkpointRef)),
       restoreCheckpoint: (input) =>
         locked(

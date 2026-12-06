@@ -14,7 +14,7 @@
 import { CommandId, ProjectId } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Cause from "effect/Cause";
-import * as Crypto from "effect/Crypto";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -25,7 +25,7 @@ import { INBOX_PROJECT_TITLE, resolveInboxRoot } from "./InboxWorkspace.ts";
 import { ServerConfig } from "../config.ts";
 
 export const resolveInboxWelcomeTargets = Effect.gen(function* () {
-  const crypto = yield* Crypto.Crypto;
+  const random = yield* SecureRandom.SecureRandom;
   const path = yield* Path.Path;
   const fileSystem = yield* FileSystem.FileSystem;
   const homeDir = yield* HostProcess.HomeDirectory;
@@ -50,8 +50,8 @@ export const resolveInboxWelcomeTargets = Effect.gen(function* () {
   }
 
   const { project, created } = yield* projects.bootstrap({
-    commandId: CommandId.make(yield* crypto.randomUUIDv4()),
-    projectId: ProjectId.make(yield* crypto.randomUUIDv4()),
+    commandId: CommandId.make(yield* random.uuidV4()),
+    projectId: ProjectId.make(yield* random.uuidV4()),
     workspaceRoot: inboxRoot,
     title: INBOX_PROJECT_TITLE,
     createWorkspaceRootIfMissing: true,

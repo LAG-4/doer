@@ -517,7 +517,7 @@ function ConnectAccountOption({
                   savedEnvironments={environments}
                   showSavedEnvironments
                   onDiscoveryReady={onDiscoveryReady}
-                  selection={{ selectedIds, onChange: onToggleEnvironment, autoSelectedComputers }}
+                  selection={{ selectedIds, onChange: onToggleEnvironment }}
                   refreshWhileEmpty
                   empty={
                     <p className="py-3 text-sm text-muted-foreground">No computers linked yet.</p>
@@ -784,12 +784,7 @@ function ConnectedAgentsStep({
                   !readEnvironmentScope(environmentId, AuthTerminalOperateScope)
                 )
                   return;
-                setTerminalSession({
-                  environmentId,
-                  driver,
-                  providerInstanceId: provider.instanceId,
-                  cwd: serverConfig.cwd,
-                  command: provider.installed
+                const command = provider.installed
                     ? resolveOnboardingProviderLoginCommand(
                         provider,
                         serverConfig.settings,
@@ -798,7 +793,14 @@ function ConnectedAgentsStep({
                     : resolveOnboardingProviderInstallCommand(
                         driver,
                         serverConfig.environment.platform.os,
-                      ),
+                      );
+                if (command === null) return;
+                setTerminalSession({
+                  environmentId,
+                  driver,
+                  providerInstanceId: provider.instanceId,
+                  cwd: serverConfig.cwd,
+                  command,
                   keybindings: serverConfig.keybindings,
                 });
               }}
@@ -817,12 +819,7 @@ function ConnectedAgentsStep({
                   !readEnvironmentScope(environmentId, AuthTerminalOperateScope)
                 )
                   return;
-                setTerminalSession({
-                  environmentId,
-                  driver,
-                  providerInstanceId: provider.instanceId,
-                  cwd: serverConfig.cwd,
-                  command: provider.installed
+                const command = provider.installed
                     ? resolveOnboardingProviderLoginCommand(
                         provider,
                         serverConfig.settings,
@@ -831,7 +828,14 @@ function ConnectedAgentsStep({
                     : resolveOnboardingProviderInstallCommand(
                         driver,
                         serverConfig.environment.platform.os,
-                      ),
+                      );
+                if (command === null) return;
+                setTerminalSession({
+                  environmentId,
+                  driver,
+                  providerInstanceId: provider.instanceId,
+                  cwd: serverConfig.cwd,
+                  command,
                   keybindings: serverConfig.keybindings,
                 });
               }}
@@ -943,9 +947,7 @@ function OnboardingCodexSetup({
     />
   ) : (
     <CodexSetupSection
-      presentation="onboarding"
       autoStart={createdAccount?.autoStart === true}
-      displayName={createdAccount?.displayName}
       onAutoStartConsumed={onAutoStartConsumed}
       environmentId={environmentId}
       instanceId={instanceId}
@@ -1178,11 +1180,8 @@ function AgentInstallTerminal({
             providerInstanceId={providerInstanceId}
             advancedTypography={advancedTypography}
             onSessionExited={onClose}
-            focusRequestId={1}
             autoFocus
             visible
-            resizeEpoch={0}
-            drawerHeight={256}
             keybindings={keybindings}
           />
         ) : null}
@@ -1777,7 +1776,7 @@ function ImportRowMeta({
   threadCount,
   lastActiveAt,
 }: {
-  readonly sources: ReadonlyArray<"claudeAgent" | "codex"> | null;
+  readonly sources: AgentSessionProjectCandidate["sources"] | null;
   readonly threadCount: number;
   readonly lastActiveAt: string | null;
 }) {

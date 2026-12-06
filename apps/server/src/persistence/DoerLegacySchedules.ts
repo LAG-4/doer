@@ -60,7 +60,7 @@ export default Effect.gen(function* () {
     )(row.runs_json);
     const schedule: ScheduledTaskSchedule =
       legacy.kind === "once"
-        ? { type: "interval", everyMs: 86400000, onceAt: legacy.at }
+        ? { type: "once", runAt: legacy.at }
         : {
             type: "fixed_time",
             timeOfDay: legacy.time,

@@ -54,6 +54,12 @@ export const make = (stateDir: string) =>
     return {
       captureCheckpoint: (input) =>
         resolve(input.cwd).pipe(Effect.flatMap((history) => history.captureCheckpoint(input))),
+      resolveCleanHead: () => Effect.succeed(null),
+      captureHeadCheckpoint: (input) => {
+        return resolve(input.cwd).pipe(Effect.flatMap((history) => history.captureHeadCheckpoint(input)));
+      },
+      copyCheckpointRef: () => Effect.succeed(false),
+      copyCheckpointRefIfUnchanged: () => Effect.succeed(false),
       hasCheckpointRef: (input) =>
         resolve(input.cwd).pipe(Effect.flatMap((history) => history.hasCheckpointRef(input))),
       restoreCheckpoint: (input) =>

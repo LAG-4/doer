@@ -11,10 +11,8 @@ import {
 } from "../../../integrations/GmailConnection.ts";
 import * as ExperimentalConnections from "../../../integrations/ExperimentalConnections.ts";
 import { EXPERIMENTAL_CONNECTIONS_COPY } from "@t3tools/shared/experimentalConnections";
-// Elicitation only; registration stays in McpHttpServer behind McpToolAccess.
-// oxlint-disable-next-line t3code/no-raw-mcp-registration
-import { McpServer } from "effect/ai";
-import * as Schema from "effect/Schema";
+import * as McpClientInput from "../../McpClientInput.ts";
+import * as Digest from "effect/crypto/Digest";
 import { encodeGmailMessage } from "../../../integrations/gmailClient.ts";
 import { ServerSettingsService } from "../../../serverSettings.ts";
 import { DoerTaskContext as ProjectionSnapshotQuery } from "../../../memory/DoerTaskContext.ts";
@@ -22,6 +20,7 @@ import { GmailToolError, GmailToolkit } from "./tools.ts";
 import { validateMailChange, type MailChange } from "../../../integrations/gmailMailbox.ts";
 
 const make = Effect.gen(function* () {
+  const digestService = yield* Digest.Digest;
   const gmail = yield* GmailConnection;
   const experimentalConnections = yield* ExperimentalConnections.ExperimentalConnections;
   const serverSettings = yield* ServerSettingsService;
@@ -74,17 +73,13 @@ const make = Effect.gen(function* () {
   ) =>
     Effect.gen(function* () {
       const { isAllowed } = context;
-      const confirmation = yield* McpServer.elicit({
-        message: `${operation === "send" ? "Send this email?" : "Apply this Gmail change?"}\n\n${detail}`,
-        schema: Schema.Struct({ approved: Schema.Boolean }),
-      }).pipe(
-        Effect.mapError(
-          () =>
-            new GmailToolError({
-              message: "No Gmail action was performed because the user did not approve it.",
-            }),
-        ),
+      const message = `${operation === "send" ? "Send this email?" : "Apply this Gmail change?"}\n\n${detail}`;
+      const key = `gmail-${operation}`;
+      const state = yield* digestService.digest(Digest.sha256, new TextEncoder().encode(`${context.scope.threadId}\n${context.sender}\n${message}`)).pipe(
+        Effect.map((digest) => Buffer.from(digest).toString("hex")),
+        Effect.orDie,
       );
+      const confirmation = yield* McpClientInput.askApproval({ key, state, message });
       yield* loadCaller().pipe(
         Effect.flatMap(assertLiveCaller),
         Effect.mapError(
@@ -94,7 +89,7 @@ const make = Effect.gen(function* () {
             }),
         ),
       );
-      if (!confirmation.approved)
+      if (confirmation !== "accepted")
         return yield* new GmailToolError({
           message: "No Gmail action was performed because the user did not approve it.",
         });

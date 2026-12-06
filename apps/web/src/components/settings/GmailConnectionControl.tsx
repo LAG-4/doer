@@ -31,8 +31,7 @@ const isGmailHttpError = Schema.is(GmailHttpError);
 
 const requestGmail = createEnvironmentCommand(connectionAtomRuntime, {
   label: "connected-apps:gmail",
-  execute: (input: GmailAction) =>
-    Effect.gen(function* () {
+  execute: Effect.fn("execute")(function* (input: GmailAction) {
       const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
       const prepared = Option.getOrNull(yield* SubscriptionRef.get(supervisor.prepared));
       if (!prepared)

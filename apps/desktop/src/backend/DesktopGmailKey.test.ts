@@ -1,3 +1,4 @@
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import { expect, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
@@ -36,7 +37,7 @@ it.effect("persists only OS-protected bytes and reuses the per-install key", () 
         testEnvironment(directory, "win32"),
         Layer.mock(ElectronSafeStorage)({
           isEncryptionAvailable: Effect.succeed(true),
-          selectedStorageBackend: Effect.succeed(Option.none()),
+          selectedStorageBackend: Effect.succeedNone,
           encryptString: (key) =>
             Effect.sync(() => {
               encryptionCalls++;
@@ -58,7 +59,7 @@ it.effect("persists only OS-protected bytes and reuses the per-install key", () 
       expect(yield* resolveGmailEncryptionKey.pipe(Effect.provide(dependencies))).toBe(key);
       expect(encryptionCalls).toBe(1);
     }),
-  ).pipe(Effect.provide(NodeServices.layer)),
+  ).pipe(Effect.provide(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto))),
 );
 
 it.effect("disables Gmail when OS storage is unavailable or Linux uses plaintext fallback", () =>
@@ -77,7 +78,7 @@ it.effect("disables Gmail when OS storage is unavailable or Linux uses plaintext
           yield* resolveGmailEncryptionKey.pipe(
             Effect.provideService(ElectronSafeStorage, {
               isEncryptionAvailable: Effect.succeed(available),
-              selectedStorageBackend: Effect.succeed(Option.some(backend)),
+              selectedStorageBackend: Effect.succeedSome(backend),
               encryptString: () => Effect.die("Must not encrypt with unsafe storage"),
               decryptString: () => Effect.die("Must not decrypt with unsafe storage"),
             }),
@@ -86,5 +87,5 @@ it.effect("disables Gmail when OS storage is unavailable or Linux uses plaintext
         ).toBeUndefined();
       }
     }),
-  ).pipe(Effect.provide(NodeServices.layer)),
+  ).pipe(Effect.provide(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto))),
 );

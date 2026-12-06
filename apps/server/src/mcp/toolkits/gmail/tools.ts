@@ -2,7 +2,6 @@ import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpSchema from "effect/Schema";
 import { Tool, Toolkit } from "effect/ai";
-import { McpSchema as McpClientSchema } from "effect/ai";
 
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import { ServerSettingsService } from "../../../serverSettings.ts";
@@ -36,7 +35,6 @@ const SendEmailTool = Tool.make("gmail_send_email", {
   failure: McpSchema.Union([GmailToolError, OrchestratorMcpFailure]),
   dependencies: [
     ThreadManagementService.ThreadManagementService,
-    McpClientSchema.McpServerClient,
     McpInvocationContext.McpInvocationContext,
     GmailConnection,
     ServerSettingsService,
@@ -51,7 +49,6 @@ const SendEmailTool = Tool.make("gmail_send_email", {
 
 const mailboxDependencies = [
   ThreadManagementService.ThreadManagementService,
-  McpClientSchema.McpServerClient,
   McpInvocationContext.McpInvocationContext,
   GmailConnection,
   ServerSettingsService,
@@ -107,7 +104,6 @@ const ModifyMailTool = Tool.make("gmail_modify_message", {
   dependencies: [
     ThreadManagementService.ThreadManagementService,
     ...mailboxDependencies,
-    McpClientSchema.McpServerClient,
   ],
 })
   .annotate(Tool.Readonly, false)

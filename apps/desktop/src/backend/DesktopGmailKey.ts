@@ -1,4 +1,4 @@
-import * as Crypto from "effect/Crypto";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as FileSystem from "effect/FileSystem";
@@ -22,7 +22,7 @@ export const resolveGmailEncryptionKey = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment;
   if (environment.platform === "linux" && Option.isNone(backend)) return undefined;
   const files = yield* FileSystem.FileSystem;
-  const crypto = yield* Crypto.Crypto;
+  const crypto = yield* SecureRandom.SecureRandom;
   const target = environment.path.join(environment.stateDir, "gmail-encryption-key.bin");
   const keyPattern = /^[A-Za-z0-9+/]{43}=$/;
   if (yield* files.exists(target)) {

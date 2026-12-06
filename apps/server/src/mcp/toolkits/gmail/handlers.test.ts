@@ -1,3 +1,4 @@
+import * as Digest from "effect/crypto/Digest";
 import { liveThreadShell } from "../../McpToolAccess.testkit.ts";
 import {
   DEFAULT_SERVER_SETTINGS,
@@ -76,6 +77,12 @@ function scenario(
     let experimental = options.experimental ?? true;
     let threadRow = thread;
     const dependencies = Layer.mergeAll(
+      Digest.layerWebCrypto,
+      Layer.succeed(McpSchema.McpRequestContext, {
+        clientId: 1,
+        protocolVersion: "2026-07-28",
+        clientCapabilities: new McpSchema.ClientCapabilities({ elicitation: {} }),
+      }),
       Layer.succeed(
         ExperimentalConnections.ExperimentalConnections,
         ExperimentalConnections.ExperimentalConnections.of({
@@ -175,7 +182,7 @@ function scenario(
                     ...threadRow,
                     archivedAt: DateTime.makeUnsafe("2026-10-05T00:00:00.000Z"),
                   };
-                return { action: "accept" as const, content: { approved: decision === "accept" } };
+                return decision === "accept" ? { action: "accept" as const, content: {} } : { action: "decline" as const };
               }),
           }),
         }),

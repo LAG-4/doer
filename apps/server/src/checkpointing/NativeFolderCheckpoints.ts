@@ -203,15 +203,22 @@ export const make = (stateDir: string) =>
       }
       return target;
     };
-    const ops = {
+    const ops: VcsCheckpointOps & { storageDirectory: typeof storageDirectory } = {
       storageDirectory,
       captureCheckpoint: (input) =>
-        run(input.cwd, async (root, directory) =>
-          atomic(
+        run(input.cwd, async (root, directory) => {
+          await atomic(
             refPath(directory, input.checkpointRef),
             encode(await scan(root, directory, true)),
-          ),
-        ),
+          );
+          return null;
+        }),
+      resolveCleanHead: () => Effect.succeed(null),
+      captureHeadCheckpoint: (input) => {
+        return ops.captureCheckpoint(input).pipe(Effect.asVoid);
+      },
+      copyCheckpointRef: () => Effect.succeed(false),
+      copyCheckpointRefIfUnchanged: () => Effect.succeed(false),
       hasCheckpointRef: (input) =>
         run(
           input.cwd,
@@ -316,6 +323,6 @@ export const make = (stateDir: string) =>
           for (const ref of input.checkpointRefs)
             await NodeFSP.rm(refPath(directory, ref), { force: true });
         }),
-    } satisfies VcsCheckpointOps & { storageDirectory: typeof storageDirectory };
+    };
     return ops;
   });
