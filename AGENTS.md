@@ -215,7 +215,7 @@ This fork ships a simplified build for non-developers. `main` must stay a pure
 mirror of upstream `pingdotgg/t3code` `main` so fixes flow in cleanly.
 
 - **Never commit to `main`.** Not directly, not via PR. The daily `Sync upstream
-main` workflow fast-forwards it; any direct commit breaks the sync.
+  main` workflow fast-forwards it; any direct commit breaks the sync.
 - **`lite` is the product branch (and repo default).** All custom work lives here.
 - **Feature work:** cut branches off `lite` (`feat/<name>`), PR them back into
   `lite`. Never base fork work on `main`, never target PRs at `main`.
@@ -254,7 +254,7 @@ no Discord, no AUR. Operator checklist: `docs/operations/doer-distribution.md`.
 
 - **Release workflow** (`.github/workflows/release.yml`): free GitHub-hosted
   runners; jobs are `preflight → quality → build (+wsl
-prebuild) → publish_cli → release`. Triggers: a pushed `vX.Y.Z` tag, or manual
+  prebuild) → publish_cli → release`. Triggers: a pushed `vX.Y.Z` tag, or manual
   `workflow_dispatch` with an optional `version` input (defaults to
   `apps/desktop/package.json`). No nightlies, no `queue: max` pile-ups, no
   `production` environment gate, no relay/Clerk config — one run at a time in

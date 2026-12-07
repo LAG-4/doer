@@ -43,17 +43,18 @@ it("uses an accessible modal, focuses the review, and closes with Escape without
   const target = DraftId.make("guided-dom-focus");
   useComposerDraftStore.getState().setPrompt(target, "Keep my draft");
   await using screen = await render(
-      <DraftHeroSuggestions
-        draftTarget={target}
-        environmentId={EnvironmentId.make("guided-dom")}
-        visible
-        supportsAttachmentUploads
-        disabledReason={null}
-        submissionError={null}
-        onAddFiles={async () => true}
-        onRemoveAttachment={() => {}}
-        onStart={onStart}
-      />, { container },
+    <DraftHeroSuggestions
+      draftTarget={target}
+      environmentId={EnvironmentId.make("guided-dom")}
+      visible
+      supportsAttachmentUploads
+      disabledReason={null}
+      submissionError={null}
+      onAddFiles={async () => true}
+      onRemoveAttachment={() => {}}
+      onStart={onStart}
+    />,
+    { container },
   );
   expect(screen.container.isConnected).toBe(true);
   await act(async () => getButton("More tasks").click());
@@ -84,18 +85,18 @@ it("shows compact guided tasks only while Simple Mode is on", async () => {
   resetSetup();
   const target = DraftId.make("guided-mode-toggle");
   const task = (
-      <DraftHeroSuggestions
-        draftTarget={target}
-        environmentId={EnvironmentId.make("guided-mode")}
-        visible
-        supportsAttachmentUploads
-        disabledReason={null}
-        submissionError={null}
-        onAddFiles={async () => true}
-        onRemoveAttachment={() => {}}
-        onStart={onStart}
-      />
-    );
+    <DraftHeroSuggestions
+      draftTarget={target}
+      environmentId={EnvironmentId.make("guided-mode")}
+      visible
+      supportsAttachmentUploads
+      disabledReason={null}
+      submissionError={null}
+      onAddFiles={async () => true}
+      onRemoveAttachment={() => {}}
+      onStart={onStart}
+    />
+  );
   mode.simple = true;
   await using screen = await render(task, { container });
   expect(container.textContent).toContain("Understand a document");

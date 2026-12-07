@@ -318,7 +318,7 @@ function setup({
   registryState.envs.clear();
   setEnvironment(environmentId, { settings: serverSettings });
 
-  clientSettingsState.value = DEFAULT_CLIENT_SETTINGS;
+  clientSettingsState.value = { ...DEFAULT_CLIENT_SETTINGS, simpleModeEnabled: false };
   clientSettingsState.hydrated = clientHydrated;
   clientSettingsState.hydrateError = clientHydrateError;
   clientSettingsState.listeners.clear();
@@ -389,7 +389,7 @@ describe("recordPromptSent", () => {
 
     // A reinstall or a new browser has empty client stores; the server still holds the dismissal.
     store.delete(DISMISSED_KEY);
-    clientSettingsState.value = DEFAULT_CLIENT_SETTINGS;
+    clientSettingsState.value = { ...DEFAULT_CLIENT_SETTINGS, simpleModeEnabled: false };
     session = await startSession();
     for (let sent = 0; sent < 10; sent++) await session.send();
     expect(add).toHaveBeenCalledTimes(2);

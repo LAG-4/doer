@@ -290,7 +290,9 @@ export function resolveAppModelSelectionForInstance(
       return unavailableSelection;
     }
   }
-  return settings.simpleModeEnabled && entry.driverKind === "opencode"
+  return settings.simpleModeEnabled &&
+    entry.driverKind === "opencode" &&
+    instanceId === defaultInstanceIdForDriver(entry.driverKind)
     ? (options.find((option) => isOpenCodeFreeModelSlug(option.slug))?.slug ?? null)
     : (options.find((option) => option.isDefault)?.slug ?? options[0]?.slug ?? null);
 }

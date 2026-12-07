@@ -93,7 +93,6 @@ vi.mock("../ui/toast", () => ({
 
 import { WelcomeWizard } from "./WelcomeWizard";
 
-
 function resetSetup() {
   vi.clearAllMocks();
   mocks.projects = [{ id: "test-project", environmentId: "test-env", workspaceRoot: "/project" }];
@@ -157,8 +156,8 @@ it.each([
     });
     const onDone = vi.fn();
     resetSetup();
-  await using screen = await render(<WelcomeWizard localAvailable onDone={onDone} />);
-  expect(screen.container.isConnected).toBe(true);
+    await using screen = await render(<WelcomeWizard localAvailable onDone={onDone} />);
+    expect(screen.container.isConnected).toBe(true);
     await click("Continue");
     await click("Continue");
     await click("Import 1 project");

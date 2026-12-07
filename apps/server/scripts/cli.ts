@@ -82,7 +82,9 @@ const preparePublishIcons = Effect.fn("preparePublishIcons")(function* (
 ) {
   const path = yield* Path.Path;
   const fs = yield* FileSystem.FileSystem;
-  const brand = resolveWebAssetBrandForChannel(version.includes("-nightly.") ? "nightly" : "latest");
+  const brand = resolveWebAssetBrandForChannel(
+    version.includes("-nightly.") ? "nightly" : "latest",
+  );
   const icons = resolveWebIconOverrides(brand, "dist/client").map((override) => ({
     sourcePath: path.join(repoRoot, override.sourceRelativePath),
     targetPath: path.join(serverDir, override.targetRelativePath),
@@ -105,15 +107,7 @@ const preparePublishIcons = Effect.fn("preparePublishIcons")(function* (
   );
 });
 
-/**
- * Fork (Doer): every `@t3tools/*`, `effect-acp`, and `effect-codex-app-server`
- * runtime dependency is inlined into `dist/bin.mjs` (see
- * `shouldBundleCliDependency` in scripts/lib/cli-external-packages.ts), so
- * `workspace:*` specs — resolvable only inside this monorepo — must be omitted
- * from the published manifest. A published `workspace:*` would make the npm
- * tarball uninstallable. Third-party deps are kept and `catalog:` specs are
- * resolved to concrete versions as before.
- */
+/** Omit bundled workspace dependencies and resolve catalog versions for the published npm manifest. */
 const resolvePublishableDependencies = (
   dependencies: Record<string, string>,
   catalog: Record<string, string>,
@@ -282,19 +276,7 @@ const buildExeCmd = Command.make(
   ),
 );
 
-// ---------------------------------------------------------------------------
-// publish subcommand
-// ---------------------------------------------------------------------------
-
-/**
- * Fork (Doer): publishes the built server package directory directly as
- * `@lag4/doer-cli` (`vp pm publish --filter @lag4/doer-cli`), after
- * synthesizing a publishable package.json (concrete versions for
- * `catalog:` deps, bundled `workspace:*` deps omitted, release version
- * already aligned by `update-release-package-versions.ts`) and swapping in
- * release brand icons. Upstream's tarball flow (`--packages-dir`,
- * `@t3code/t3-*`) does not apply to the fork's single-package model.
- */
+/** Publish the staged server as @lag4/doer-cli using its release version and Doer icons. */
 interface PublishCommandConfig {
   readonly access: string;
   readonly tag: string;
@@ -421,10 +403,6 @@ const publishCmd = Command.make(
       );
     }),
 ).pipe(Command.withDescription("Publish the server package to npm."));
-
-// ---------------------------------------------------------------------------
-// root command
-// ---------------------------------------------------------------------------
 
 const cli = Command.make("cli").pipe(
   Command.withDescription("T3 server build & publish CLI."),
