@@ -113,6 +113,11 @@ const namesUnitTest = namedTestFiles?.some((file) => !/\.browser\.test\.tsx?$/.t
 // Stay below ephemeral ranges: Windows reserves Hyper-V/WSL blocks there and EACCES is not skipped.
 const browserTestApiPort = 20_000 + ((Hash.string(import.meta.dirname) >>> 0) % 4_000);
 
+// GitHub's shared runners stall Chromium under parallel load: steps that take
+// milliseconds locally can take seconds there, tripping the 15 s timeouts.
+// Tolerate it in CI only so local runs still catch real slowdowns.
+const browserCI = process.env.CI === "true";
+
 const browserTestProject = {
   extends: true,
   // Pre-bundle lazy browser and worker dependencies to avoid mid-run reloads.
@@ -151,8 +156,9 @@ const browserTestProject = {
   test: {
     name: "browser",
     include: ["src/**/*.browser.test.{ts,tsx}"],
-    hookTimeout: 15_000,
-    testTimeout: 15_000,
+    hookTimeout: browserCI ? 60_000 : 15_000,
+    testTimeout: browserCI ? 60_000 : 15_000,
+    retry: browserCI ? 1 : 0,
     setupFiles: ["./test/browserSetup.ts"],
     api: { port: browserTestApiPort, strictPort: false },
     browser: {
