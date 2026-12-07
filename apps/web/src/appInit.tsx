@@ -279,7 +279,7 @@ export function startAppServices(): AppRouter {
 
   startClientAppearance();
   startI18n();
-  initProductAnalytics();
+  void initProductAnalytics();
   startDocumentTitle(router);
   startHostEnvironmentLookup();
   appAtomRegistry.subscribe(primaryRelayTracingAllowedAtom, setServerRelayTelemetry, {

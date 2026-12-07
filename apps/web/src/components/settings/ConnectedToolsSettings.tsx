@@ -76,11 +76,8 @@ function ConnectedToolsControls({ connectionsVisible }: { connectionsVisible: bo
         description={
           <>
             <T>
-              Search and read mail, organize existing labels, and send emails. Mail used in tasks
-              may be sent to your chosen AI provider. Review each send and mailbox change before
-              approving. One account is shared by your Spaces and trusted paired devices on this
-              computer. Switches are shared with chat. Switching off pauses access; Disconnect
-              switches Gmail off and removes Google access.
+              Doer asks before sending or changing mail. Mail used in Tasks may go to your AI
+              provider. Gmail is shared across Spaces on this computer.
             </T>{" "}
             <a
               className="underline"

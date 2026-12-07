@@ -295,7 +295,9 @@ export function GmailConnectionControl({
       disabled={busy || !status?.configured}
       onClick={() => void connect()}
     >
-      {busy ? resolveDoerMessage(doerMessage("Connecting…")) : "Connect Gmail"}
+      {busy
+        ? resolveDoerMessage(doerMessage("Connecting…"))
+        : resolveDoerMessage(doerMessage("Connect Gmail"))}
     </Button>
   );
 }

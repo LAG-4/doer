@@ -222,7 +222,11 @@ function MemorySettingsSection(props: {
                   />
                   <View className="flex-row gap-2">
                     <MemoryButton
-                      label={busy ? resolveDoerMessage(doerMessage("Saving…")) : "Save correction"}
+                      label={
+                        busy
+                          ? resolveDoerMessage(doerMessage("Saving…"))
+                          : resolveDoerMessage(doerMessage("Save correction"))
+                      }
                       disabled={busy}
                       onPress={() =>
                         void mutate(
@@ -265,7 +269,9 @@ function MemorySettingsSection(props: {
                     {confirmingId === entry.id ? (
                       <MemoryButton
                         label={
-                          busy ? resolveDoerMessage(doerMessage("Forgetting…")) : "Confirm forget"
+                          busy
+                            ? resolveDoerMessage(doerMessage("Forgetting…"))
+                            : resolveDoerMessage(doerMessage("Confirm forget"))
                         }
                         disabled={busy}
                         onPress={() =>
@@ -323,7 +329,11 @@ function MemorySettingsSection(props: {
           }
         />
         <MemoryButton
-          label={busy ? resolveDoerMessage(doerMessage("Saving…")) : "Remember this"}
+          label={
+            busy
+              ? resolveDoerMessage(doerMessage("Saving…"))
+              : resolveDoerMessage(doerMessage("Remember this"))
+          }
           disabled={busy || draft.trim() === ""}
           onPress={add}
         />

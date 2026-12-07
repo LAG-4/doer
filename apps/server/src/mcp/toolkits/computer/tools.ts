@@ -14,7 +14,7 @@ import {
   ComputerToolStatusInput,
   ComputerToolStatusResult,
 } from "@t3tools/contracts";
-import { Tool, Toolkit } from "effect/ai";
+import { McpSchema as McpProtocol, Tool, Toolkit } from "effect/ai";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import { ServerConfig } from "../../../config.ts";
@@ -45,7 +45,8 @@ const ComputerStatusTool = Tool.make("computer_status", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const ComputerStartTool = Tool.make("computer_start", {
   description:
@@ -61,7 +62,8 @@ const ComputerStartTool = Tool.make("computer_start", {
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, true);
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const ComputerAllowTool = Tool.make("computer_allow", {
   description:
@@ -75,7 +77,8 @@ const ComputerAllowTool = Tool.make("computer_allow", {
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, true);
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const ComputerForgetTool = Tool.make("computer_forget", {
   description: "Revoke computer use approval for an app, or for every app when omitted.",
@@ -88,7 +91,8 @@ const ComputerForgetTool = Tool.make("computer_forget", {
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 export const ComputerObserveTool = Tool.make("computer_observe", {
   description:
@@ -102,7 +106,8 @@ export const ComputerObserveTool = Tool.make("computer_observe", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, true);
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 export const ComputerStandardToolkit = Toolkit.make(
   ComputerStatusTool,

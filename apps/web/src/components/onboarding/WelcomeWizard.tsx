@@ -86,7 +86,6 @@ import { TerminalViewport } from "../ThreadTerminalDrawer";
 import { CloudEnvironmentConnectRows } from "../cloud/CloudEnvironmentConnectList";
 import { presentSavedCloudEnvironmentConnection } from "../cloud/cloudEnvironmentConnectionPresentation";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
-import { T3Wordmark } from "../T3Wordmark";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import { CommandBlock } from "../CommandBlock";
@@ -239,14 +238,9 @@ export function WelcomeWizard({
         initialFocus={() => document.getElementById("onboarding-pairing-url") ?? true}
       >
         <WizardHeader
-          title={resolveDoerMessage(doerMessage("Set up T3 Code"))}
+          title={resolveDoerMessage(doerMessage("Set up Doer"))}
           identity={
-            <div className="flex items-baseline gap-1.5" role="img" aria-label="T3 Code">
-              <T3Wordmark className="h-4 w-auto shrink-0" aria-hidden />
-              <span className="text-2xl font-medium tracking-tight text-muted-foreground">
-                <T>Code</T>
-              </span>
-            </div>
+            <span className="text-2xl font-medium tracking-tight text-muted-foreground">Doer</span>
           }
         >
           <WizardSteps
@@ -442,7 +436,7 @@ function ConnectionStep({
       <div className="mt-6 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
         <p className="min-w-0 text-xs leading-relaxed text-muted-foreground">
           <T>
-            T3 Code collects anonymous usage data to help us improve it. To read more about how your
+            Doer collects anonymous usage data to help us improve it. To read more about how your
             data is used and how to opt out, see our
           </T>{" "}
           <a
@@ -698,9 +692,9 @@ function AgentsStep({
   const { environments } = useEnvironments();
   return (
     <StepShell
-      title={resolveDoerMessage(doerMessage("Connect your agents"))}
+      title={resolveDoerMessage(doerMessage("Choose how Doer helps"))}
       description={resolveDoerMessage(
-        doerMessage("Choose an agent to start coding. You can add more later."),
+        doerMessage("Start with the free assistant or connect a subscription you already use."),
       )}
     >
       <ScrollArea scrollFade className="mt-5 h-auto max-h-[min(32rem,55dvh)]">
@@ -756,6 +750,7 @@ function ConnectedAgentsStep({
   }, [environmentId, refreshProviders]);
 
   const byDriver = selectOnboardingProvidersByDriver(providers);
+  const free = byDriver.get("opencode");
 
   const primaryAgents = PRIMARY_AGENT_DRIVERS.flatMap((driver) => {
     const instances =
@@ -787,6 +782,22 @@ function ConnectedAgentsStep({
         </p>
       ) : null}
       <div className="space-y-1.5">
+        {free?.enabled ? (
+          <div className="rounded-md border p-3">
+            <p className="text-sm font-medium">
+              <T>Free (OpenCode)</T>
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {getOnboardingProviderState(free) === "ready"
+                ? resolveDoerMessage(
+                    doerMessage("Ready to use. Continue to start with the free assistant."),
+                  )
+                : resolveDoerMessage(
+                    doerMessage("Doer will check whether the free assistant is ready."),
+                  )}
+            </p>
+          </div>
+        ) : null}
         {primaryAgents.map(({ driver, provider, instanceId }) =>
           driver === "codex" && serverConfig !== null ? (
             <OnboardingCodexSetup
@@ -1486,7 +1497,7 @@ function ImportStep({
 
   return (
     <StepShell
-      title={resolveDoerMessage(doerMessage("Import your projects"))}
+      title={resolveDoerMessage(doerMessage("Bring over earlier work"))}
       description={resolveDoerMessage(
         doerMessage(
           "Import projects and conversations from Claude Code and Codex on your selected computers.",

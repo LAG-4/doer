@@ -80,7 +80,9 @@ function MemoryRow(props: {
           />
           <div className="flex gap-2">
             <Button size="sm" disabled={props.busy} onClick={props.onSaveEdit}>
-              {props.busy ? resolveDoerMessage(doerMessage("Saving…")) : "Save correction"}
+              {props.busy
+                ? resolveDoerMessage(doerMessage("Saving…"))
+                : resolveDoerMessage(doerMessage("Save correction"))}
             </Button>
             <Button size="sm" variant="ghost" disabled={props.busy} onClick={props.onCancelEdit}>
               <T>Discard</T>
@@ -126,7 +128,9 @@ function MemoryRow(props: {
                 disabled={props.busy}
                 onClick={props.onConfirmForget}
               >
-                {props.busy ? resolveDoerMessage(doerMessage("Forgetting…")) : "Confirm forget"}
+                {props.busy
+                  ? resolveDoerMessage(doerMessage("Forgetting…"))
+                  : resolveDoerMessage(doerMessage("Confirm forget"))}
               </Button>
             ) : (
               <Button
@@ -440,7 +444,9 @@ function MemoryManagerLoaded(props: {
           <div>
             <Button size="sm" disabled={busy || draft.trim() === ""} onClick={add}>
               <PlusIcon />
-              {busy ? resolveDoerMessage(doerMessage("Saving…")) : "Remember this"}
+              {busy
+                ? resolveDoerMessage(doerMessage("Saving…"))
+                : resolveDoerMessage(doerMessage("Remember this"))}
             </Button>
           </div>
         </div>

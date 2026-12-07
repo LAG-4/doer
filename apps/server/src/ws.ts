@@ -4009,60 +4009,59 @@ export const layerWsRpc = (
             ),
           ),
         [WS_METHODS.shellOpenInEditor]: (input) => externalLauncher.launchEditor(input),
-        [WS_METHODS.shellOpenFile]: (input) =>
-          Effect.gen(function* () {
-            const workspacePaths = yield* WorkspacePaths.WorkspacePaths;
-            const fileSystem = yield* FileSystem.FileSystem;
-            const target = yield* workspacePaths
-              .resolveRelativePathWithinRoot({
-                workspaceRoot: input.cwd,
-                relativePath: input.relativePath,
-              })
-              .pipe(
-                Effect.mapError(
-                  (cause) =>
-                    new ShellOpenFileError({
-                      cwd: input.cwd,
-                      relativePath: input.relativePath,
-                      failure: "path_outside_root",
-                      cause,
-                    }),
-                ),
-              );
-            const stat = yield* fileSystem.stat(target.absolutePath).pipe(
+        [WS_METHODS.shellOpenFile]: Effect.fn("shell.openFile")(function* (input) {
+          const workspacePaths = yield* WorkspacePaths.WorkspacePaths;
+          const fileSystem = yield* FileSystem.FileSystem;
+          const target = yield* workspacePaths
+            .resolveRelativePathWithinRoot({
+              workspaceRoot: input.cwd,
+              relativePath: input.relativePath,
+            })
+            .pipe(
               Effect.mapError(
                 (cause) =>
                   new ShellOpenFileError({
                     cwd: input.cwd,
                     relativePath: input.relativePath,
-                    failure: "launch_failed",
+                    failure: "path_outside_root",
                     cause,
                   }),
               ),
             );
-            if (stat.type !== "File") {
-              return yield* new ShellOpenFileError({
-                cwd: input.cwd,
-                relativePath: input.relativePath,
-                failure: "path_not_file",
-              });
-            }
-            yield* externalLauncher.launchBrowser(target.absolutePath).pipe(
-              Effect.mapError(
-                (cause) =>
-                  new ShellOpenFileError({
-                    cwd: input.cwd,
-                    relativePath: input.relativePath,
-                    failure: "launch_failed",
-                    cause,
-                  }),
-              ),
-            );
-            return {
-              relativePath: target.relativePath,
-              absolutePath: target.absolutePath,
-            };
-          }),
+          const stat = yield* fileSystem.stat(target.absolutePath).pipe(
+            Effect.mapError(
+              (cause) =>
+                new ShellOpenFileError({
+                  cwd: input.cwd,
+                  relativePath: input.relativePath,
+                  failure: "launch_failed",
+                  cause,
+                }),
+            ),
+          );
+          if (stat.type !== "File") {
+            return yield* new ShellOpenFileError({
+              cwd: input.cwd,
+              relativePath: input.relativePath,
+              failure: "path_not_file",
+            });
+          }
+          yield* externalLauncher.launchBrowser(target.absolutePath).pipe(
+            Effect.mapError(
+              (cause) =>
+                new ShellOpenFileError({
+                  cwd: input.cwd,
+                  relativePath: input.relativePath,
+                  failure: "launch_failed",
+                  cause,
+                }),
+            ),
+          );
+          return {
+            relativePath: target.relativePath,
+            absolutePath: target.absolutePath,
+          };
+        }),
 
         [WS_METHODS.filesystemGetMetadata]: (input) => workspaceFileSystem.getMetadata(input),
         [WS_METHODS.filesystemBrowse]: (input) =>

@@ -16,20 +16,17 @@ interface TelemetryConfig {
 
 const CONFIG_FETCH_TIMEOUT_MS = 5_000;
 
-let initStarted = false;
+let initialization: Promise<void> | undefined;
 
 /**
  * Starts browser analytics in the background. Never throws and never blocks
  * rendering: call once during boot.
  */
-export function initProductAnalytics(): void {
-  if (initStarted) {
-    return;
-  }
-  initStarted = true;
-  void boot().catch(() => {
-    // Telemetry must never break the app; failures stay silent by design.
+export function initProductAnalytics(): Promise<void> {
+  initialization ??= boot().catch(() => {
+    // Telemetry failures stay silent.
   });
+  return initialization;
 }
 
 async function boot(): Promise<void> {

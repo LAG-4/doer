@@ -222,22 +222,20 @@ export const make = Effect.gen(function* () {
     },
   );
 
-  const writeAllowlist = (
-    apps: ReadonlyArray<string>,
-  ): Effect.Effect<ReadonlyArray<string>, ComputerUseError> =>
-    Effect.gen(function* () {
+  const writeAllowlist = Effect.fn("ComputerService.writeAllowlist")(
+    function* (apps: ReadonlyArray<string>) {
       const next = dedupeApps(apps);
       yield* fs.makeDirectory(path.dirname(allowlistPath), { recursive: true });
       const staging = `${allowlistPath}.tmp`;
       yield* fs.writeFileString(staging, encodeAllowlistFile(next));
       yield* fs.rename(staging, allowlistPath);
       return next;
-    }).pipe(
-      Effect.mapError(
-        (cause) =>
-          new ComputerUseError({ operation: "recording approval", reason: "unavailable", cause }),
-      ),
-    );
+    },
+    Effect.mapError(
+      (cause) =>
+        new ComputerUseError({ operation: "recording approval", reason: "unavailable", cause }),
+    ),
+  );
 
   const withAllowlist = <A, E>(
     update: (current: ReadonlyArray<string>) => Effect.Effect<A, E>,
@@ -258,13 +256,15 @@ export const make = Effect.gen(function* () {
         ),
       );
 
-  const readCliVersion = (entryPath: string): Effect.Effect<string | undefined, never> =>
-    Effect.gen(function* () {
+  const readCliVersion = Effect.fn("ComputerService.readCliVersion")(
+    function* (entryPath: string) {
       const result = yield* runEntry(entryPath, ["version"], "checking version", DOCTOR_TIMEOUT);
       if (result.code !== 0) return undefined;
       const version = result.stdout.trim().split("\n", 1)[0]?.trim();
       return version === undefined || version.length === 0 ? undefined : version;
-    }).pipe(Effect.orElseSucceed(() => undefined));
+    },
+    Effect.orElseSucceed(() => undefined),
+  );
 
   const status: ComputerService["Service"]["status"] = Effect.gen(function* () {
     const allowed = yield* readAllowlist;

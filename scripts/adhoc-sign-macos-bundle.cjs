@@ -73,13 +73,7 @@ function adhocSignFile(filePath) {
   execFileSync("codesign", ["--force", "--sign", "-", filePath], { stdio: "pipe" });
 }
 
-/**
- * Order Mach-O files deepest-first so nested components are signed before
- * the binaries that enclose them (inside-out). codesign refuses to sign an
- * enclosing binary while a nested component is still unsigned ("code object
- * is not signed at all / In subcomponent: .../Helpers/chrome_crashpad_handler"),
- * which broke the macOS x64 build while arm64 passed by luck of readdir order.
- */
+// Sign nested Mach-O files before the binaries that enclose them.
 function sortMachOFilesDeepestFirst(files) {
   const depthOf = (filePath) => filePath.split(/[/\\]/).length;
   return [...files].sort((a, b) => {

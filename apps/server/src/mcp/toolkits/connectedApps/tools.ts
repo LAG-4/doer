@@ -1,9 +1,10 @@
+import { McpSchema as McpProtocol } from "effect/ai";
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
-import { McpInvocationContext } from "../../McpInvocationContext.ts";
+import { McpInvocationContext, hiddenFromOutsideClients } from "../../McpInvocationContext.ts";
 const Id = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(1000));
 export class ConnectedAppReadError extends Schema.TaggedError<ConnectedAppReadError>()(
   "ConnectedAppReadError",
@@ -42,7 +43,8 @@ const read = Tool.make("read_connected_sources", {
   .annotate(Tool.Title, "Read connected sources")
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
-  .annotate(Tool.OpenWorld, true);
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpProtocol.EnabledWhen, hiddenFromOutsideClients);
 const download = Tool.make("download_connected_file", {
   description:
     "Download one file selected from read_connected_sources into this Task's Space for analysis. Supply its id, original filename and optional parentReference.driveId. Never guess an id. The original Microsoft file is unchanged; a new local copy is saved. Files up to 10 MB are supported. Cite the original webUrl and modification date from the search, distinguish them from retrieval time, and use the returned relativePath for local analysis.",
@@ -57,5 +59,6 @@ const download = Tool.make("download_connected_file", {
 })
   .annotate(Tool.Title, "Save connected file for this Task")
   .annotate(Tool.Destructive, false)
-  .annotate(Tool.OpenWorld, true);
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpProtocol.EnabledWhen, hiddenFromOutsideClients);
 export const ConnectedAppsToolkit = Toolkit.make(read, download);

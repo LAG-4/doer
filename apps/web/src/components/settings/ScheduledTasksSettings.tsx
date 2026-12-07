@@ -444,6 +444,7 @@ export function ScheduledTasksSettings(target: {
     if (editor === null) setEditor({ environmentId: linkedEnvironmentId, task: linkedTask });
   }
   const navigate = useNavigate({ from: "/settings/scheduled-tasks" });
+  const simpleMode = useClientSettings((settings) => settings.simpleModeEnabled);
   const closeEditor = () => {
     setEditor(null);
     if (target.taskId === undefined) return;
@@ -469,6 +470,7 @@ export function ScheduledTasksSettings(target: {
     <SettingsPageContainer>
       <SettingsSection
         {...setting("scheduled-tasks")}
+        title={simpleMode ? gt`Reminders` : gt`Scheduled tasks`}
         variant="plain"
         headerAction={
           <Button
@@ -481,7 +483,7 @@ export function ScheduledTasksSettings(target: {
             }
           >
             <PlusIcon className="size-3" />
-            <T>New task</T>
+            {simpleMode ? gt`New reminder` : gt`New task`}
           </Button>
         }
       >
@@ -1731,12 +1733,19 @@ function ScheduledTaskEditorForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{draft.editingId ? gt`Edit task` : gt`New task`}</DialogTitle>
+        <DialogTitle>
+          {simpleModeEnabled
+            ? draft.editingId
+              ? gt`Edit reminder`
+              : gt`New reminder`
+            : draft.editingId
+              ? gt`Edit task`
+              : gt`New task`}
+        </DialogTitle>
         <DialogDescription>
-          <T>
-            Run a prompt automatically on an interval, at a fixed time, once at a set date, or when
-            a webhook is called.
-          </T>
+          {simpleModeEnabled
+            ? gt`Tell Doer what to do and when to do it.`
+            : gt`Run a prompt automatically on an interval, at a fixed time, once at a set date, or when a webhook is called.`}
         </DialogDescription>
       </DialogHeader>
 
@@ -2072,12 +2081,14 @@ function ScheduledTaskEditorForm({
                 <Toggle value="interval">
                   <T>Every interval</T>
                 </Toggle>
-                <Toggle
-                  value="webhook"
-                  disabled={webhookDenial !== undefined && draft.scheduleMode !== "webhook"}
-                >
-                  <T>On webhook</T>
-                </Toggle>
+                {!simpleModeEnabled || draft.scheduleMode === "webhook" ? (
+                  <Toggle
+                    value="webhook"
+                    disabled={webhookDenial !== undefined && draft.scheduleMode !== "webhook"}
+                  >
+                    <T>On webhook</T>
+                  </Toggle>
+                ) : null}
               </ToggleGroup>
             </div>
 
@@ -2402,7 +2413,13 @@ function ScheduledTaskEditorForm({
           }
           onClick={() => void submit()}
         >
-          {draft.editingId ? gt`Save task` : gt`Create task`}
+          {simpleModeEnabled
+            ? draft.editingId
+              ? gt`Save reminder`
+              : gt`Create reminder`
+            : draft.editingId
+              ? gt`Save task`
+              : gt`Create task`}
         </Button>
       </DialogFooter>
     </>

@@ -3661,7 +3661,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   </button>
                 </>
               ) : (
-                <T>No threads yet</T>
+                <T>No Tasks yet</T>
               )}
             </div>
           ) : null}

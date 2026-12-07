@@ -24,6 +24,21 @@ import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+vi.mock("gt-react", async (importOriginal) => {
+  const original = await importOriginal<typeof import("gt-react")>();
+  return {
+    ...original,
+    T: ({ children }: { children?: import("react").ReactNode }) => children,
+    useMessages: () => original.mFallback,
+    useGT:
+      () =>
+      (strings: TemplateStringsArray, ...values: Array<Record<string, unknown>>) =>
+        strings.reduce(
+          (text, part, index) => text + part + Object.values(values[index] ?? {}).join(""),
+          "",
+        ),
+  };
+});
 type SessionResult = AsyncResult.AsyncResult<AuthSessionState, Error>;
 type CommandResult = AsyncResult.AsyncResult<void, Error>;
 type Request<Input> = { environmentId: EnvironmentId; input: Input };
@@ -432,7 +447,7 @@ describe("welcome agent terminal setup", () => {
     expect(hasViewport()).toBe(false);
     expect(state.close).not.toHaveBeenCalled();
     await click("Continue");
-    expect(text(renderer!.root)).toContain("Import your projects");
+    expect(text(renderer!.root)).toContain("Bring over earlier work");
   });
 
   it("settles accepted pretyping locally after revocation without closing the PTY", async () => {

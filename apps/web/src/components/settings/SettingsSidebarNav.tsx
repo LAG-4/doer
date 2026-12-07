@@ -435,7 +435,9 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                           group.headingHidden ? "sr-only" : !compactSearchOpen && "max-md:sr-only",
                         )}
                       >
-                        {m(group.heading)}
+                        {simple && group.paths.includes("/settings/projects")
+                          ? gt`Spaces`
+                          : m(group.heading)}
                       </h3>
                       {/* The heading stays outside the group it names so NVDA does not read the name twice. */}
                       <div role="group" aria-labelledby={`settings-nav-group-${index}`}>
@@ -460,7 +462,11 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                                       !compactSearchOpen && "max-md:sr-only",
                                     )}
                                   >
-                                    {m(SETTINGS_NAV_LABELS[to])}
+                                    {simple && to === "/settings/scheduled-tasks"
+                                      ? gt`Reminders`
+                                      : simple && to === "/settings/threads"
+                                        ? gt`Tasks`
+                                        : m(SETTINGS_NAV_LABELS[to])}
                                   </span>
                                 </SidebarMenuButton>
                               </SidebarMenuItem>

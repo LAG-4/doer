@@ -1,3 +1,4 @@
+import { McpSchema as McpProtocol } from "effect/ai";
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import {
@@ -158,7 +159,8 @@ const RememberMemoryTool = Tool.make("remember_memory", {
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, false)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const ListMemoriesTool = Tool.make("list_memories", {
   description:
@@ -172,7 +174,8 @@ const ListMemoriesTool = Tool.make("list_memories", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const SearchMemoriesTool = Tool.make("search_memories", {
   description:
@@ -189,7 +192,8 @@ const SearchMemoriesTool = Tool.make("search_memories", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const UpdateMemoryTool = Tool.make("update_memory", {
   description:
@@ -203,7 +207,8 @@ const UpdateMemoryTool = Tool.make("update_memory", {
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const ForgetMemoryTool = Tool.make("forget_memory", {
   description:
@@ -221,7 +226,8 @@ const ForgetMemoryTool = Tool.make("forget_memory", {
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, true)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 export const MemoriesToolkit = Toolkit.make(
   RememberMemoryTool,
