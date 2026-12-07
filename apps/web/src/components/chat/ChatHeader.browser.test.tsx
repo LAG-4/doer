@@ -1,3 +1,4 @@
+import { __setClientSettingsForTests, getClientSettings } from "~/hooks/useSettings";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -46,6 +47,7 @@ function header(title: string) {
 it.each(["blur", "Enter"] as const)(
   "preserves a concurrent title update when an untouched rename ends with %s",
   async (finish) => {
+    __setClientSettingsForTests({ ...getClientSettings(), simpleModeEnabled: false });
     persisted.title = "New thread";
     await using screen = await render(header(persisted.title));
     await screen.getByRole("button", { name: "Thread actions for New thread" }).dblClick();

@@ -1,3 +1,4 @@
+import { __setClientSettingsForTests, getClientSettings } from "~/hooks/useSettings";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   AuthSourceControlWriteScope,
@@ -360,6 +361,7 @@ it("updates the draft base branch instead of checking out a previous worktree wh
     envMode: "worktree",
   });
 
+  __setClientSettingsForTests({ ...getClientSettings(), simpleModeEnabled: false });
   await using _screen = await render(
     <Panel
       fixture={fixture}

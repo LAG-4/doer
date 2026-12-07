@@ -1,3 +1,4 @@
+import { __setClientSettingsForTests, getClientSettings } from "~/hooks/useSettings";
 import { RegistryContext } from "@effect/atom-react";
 import * as Effect from "effect/Effect";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
@@ -83,6 +84,7 @@ function taskList(id: string) {
 }
 
 function setup() {
+  __setClientSettingsForTests({ ...getClientSettings(), simpleModeEnabled: false });
   state.connected = true;
   state.tasksLoaded = true;
   state.remove.mockReset().mockReturnValue(Effect.succeed({ id: task.id }));
@@ -203,7 +205,14 @@ function setupEffortTask() {
     options: [{ id: "reasoningEffort", value: "high" }],
   };
   state.tasks = [{ ...task, threadId: null, modelSelection: selection }];
-  state.settings = { ...DEFAULT_UNIFIED_SETTINGS, defaultModelSelection: selection };
+  state.settings = {
+    ...DEFAULT_UNIFIED_SETTINGS,
+    defaultModelSelection: selection,
+    providerInstances: {
+      ...DEFAULT_UNIFIED_SETTINGS.providerInstances,
+      [selection.instanceId]: { driver: ProviderDriverKind.make("codex"), enabled: true },
+    },
+  };
   state.providers = Atom.make<ReadonlyArray<ServerProvider>>([
     {
       instanceId: selection.instanceId,

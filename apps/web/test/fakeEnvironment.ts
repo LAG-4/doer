@@ -132,7 +132,13 @@ const makeServerConfig = (
       otlpTracesEnabled: false,
       otlpMetricsEnabled: false,
     },
-    settings,
+    settings: {
+      providerInstances: {
+        codex: { driver: "codex", enabled: true },
+        claudeAgent: { driver: "claudeAgent", enabled: true },
+      },
+      ...settings,
+    },
     threadSnapshotPagination: true,
     threadResumeCompletionMarker: true,
     shellResumeCompletionMarker: true,

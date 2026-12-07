@@ -1,3 +1,4 @@
+import { __setClientSettingsForTests, getClientSettings } from "~/hooks/useSettings";
 import { EnvironmentId, ProviderDriverKind, type AcpRegistrySearchAgent } from "@t3tools/contracts";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -191,6 +192,7 @@ describe("AddProviderInstanceDialog environment routing", () => {
   });
 
   it("creates a local command in the selected environment without a sign-in step", async () => {
+    __setClientSettingsForTests({ ...getClientSettings(), simpleModeEnabled: false });
     setup();
     await using _screen = await render(dialog());
     await click("Show more");

@@ -1,3 +1,4 @@
+import { __setClientSettingsForTests, getClientSettings } from "~/hooks/useSettings";
 import "~/index.css";
 
 import { RegistryProvider } from "@effect/atom-react";
@@ -46,6 +47,7 @@ vi.mock(import("./SettingsScopeContext"), async (original) => ({
 import { KeybindingsSettingsPanel } from "./KeybindingsSettings";
 
 it("unassigns a default shortcut and restores its condition when one is assigned again", async () => {
+  __setClientSettingsForTests({ ...getClientSettings(), simpleModeEnabled: false });
   const mutate = vi.fn(async () => ({ _tag: "Success", value: [] }));
   await vi.mocked(atomCommands.useAtomCommand).withImplementation(
     () => mutate as never,
@@ -90,6 +92,7 @@ it("unassigns a default shortcut and restores its condition when one is assigned
 });
 
 it("re-enables Save when a When editor closes on an expression it could not parse", async () => {
+  __setClientSettingsForTests({ ...getClientSettings(), simpleModeEnabled: false });
   await using screen = await render(
     <RegistryProvider>
       <KeybindingsSettingsPanel />

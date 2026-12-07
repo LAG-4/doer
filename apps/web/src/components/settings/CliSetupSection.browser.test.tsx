@@ -13,13 +13,18 @@ const mocks = vi.hoisted(() => ({
   start: vi.fn(),
   cancel: vi.fn(),
 }));
-vi.mock("../../state/server", () => ({
-  serverEnvironment: {
-    providerInstallState: () => "install-state",
-    startProviderInstall: "start",
-    cancelProviderInstall: "cancel",
-  },
-}));
+vi.mock(import("../../state/server"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    serverEnvironment: {
+      ...actual.serverEnvironment,
+      providerInstallState: () => "install-state",
+      startProviderInstall: "start",
+      cancelProviderInstall: "cancel",
+    } as never,
+  };
+});
 vi.mock("../../state/query", () => ({
   useEnvironmentQuery: () => ({ data: mocks.installation, error: null }),
 }));

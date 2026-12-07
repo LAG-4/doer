@@ -256,7 +256,14 @@ function setup(
     cwd: "/Users/dev",
     environment: { platform: { os: "darwin" } },
     keybindings: [],
-    settings: { providerInstances, projectSettingsOverrides: {} },
+    settings: {
+      providerInstances: {
+        claudeAgent: { driver: "claudeAgent", enabled: true },
+        codex: { driver: "codex", enabled: true },
+        ...providerInstances,
+      },
+      projectSettingsOverrides: {},
+    },
   }).pipe(Atom.keepAlive);
   state.installs.clear();
   state.auths.clear();
@@ -714,6 +721,7 @@ it("keeps a signed-in ChatGPT account ready, and moves a signed-out one to the C
   const managed = {
     [ProviderInstanceId.make("codex")]: {
       driver: ProviderDriverKind.make("codex"),
+      enabled: true,
       config: { setupMode: "managed" },
     },
     [codexWork]: {

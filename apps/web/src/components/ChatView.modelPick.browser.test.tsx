@@ -50,6 +50,7 @@ it("a model picked for an existing thread reaches the server before any message 
   using _environment = installFakeEnvironment([thread, aliasThread], { acceptCommands: true });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
+    simpleModeEnabled: false,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
   const router = getRouter(

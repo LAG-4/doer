@@ -150,12 +150,12 @@ it.each([
 ] as const)(
   "finishes setup with %i imported and %i skipped threads",
   async (importedCount, skippedCount, warning) => {
+    resetSetup();
     mocks.importThreads.mockResolvedValue({
       _tag: "Success",
       value: { importedCount, skippedCount },
     });
     const onDone = vi.fn();
-    resetSetup();
     await using screen = await render(<WelcomeWizard localAvailable onDone={onDone} />);
     expect(screen.container.isConnected).toBe(true);
     await click("Continue");

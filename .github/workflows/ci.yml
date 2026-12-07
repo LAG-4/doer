@@ -79,7 +79,7 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -104,6 +104,10 @@ jobs:
       - name: Install browser secret helper build libraries
         run: |
           sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config
+
+      - name: Install web browser test runtime
+        working-directory: apps/web
+        run: vp exec playwright install --with-deps --only-shell chromium
 
       - name: Test
         run: vp run --parallel --concurrency-limit 4 --filter '!@lag4/doer-cli' --filter '!@t3tools/monorepo' test
