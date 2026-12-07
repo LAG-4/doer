@@ -53,7 +53,11 @@ describe("resolveProjectSettings", () => {
   });
 
   it("honours the aggregate's own fields only until the server has folded them", () => {
-    const aggregateModel = createModelSelection(ProviderInstanceId.make("codex"), "gpt-5.5");
+    const codex = ProviderInstanceId.make("codex");
+    const settings = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+      providerInstances: { [codex]: { driver: ProviderDriverKind.make("codex"), enabled: true } },
+    });
+    const aggregateModel = createModelSelection(codex, "gpt-5.5");
     const project = {
       defaultModelSelection: aggregateModel,
       defaultThreadEnvMode: "local" as const,
@@ -68,7 +72,7 @@ describe("resolveProjectSettings", () => {
     expect(unfolded.sources.defaultModelSelection).toBe("project");
     const overridden = resolveProjectSettings(
       {
-        ...DEFAULT_SERVER_SETTINGS,
+        ...settings,
         projectSettingsFolded: false,
         projectSettingsOverrides: { [projectId]: { defaultThreadEnvMode: "worktree" } },
       },
@@ -112,7 +116,11 @@ describe("resolveProjectSettings", () => {
       const settings = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
         defaultModelSelection: createModelSelection(codex, "gpt-6.1-sol"),
         providerInstances: {
-          [codex]: { driver: ProviderDriverKind.make("codex"), config: { customModels } },
+          [codex]: {
+            driver: ProviderDriverKind.make("codex"),
+            enabled: true,
+            config: { customModels },
+          },
         },
         providerModelPreferences: { [codex]: { hiddenModels, modelOrder: [] } },
         projectSettingsOverrides: {
@@ -130,6 +138,7 @@ describe("resolveProjectSettings", () => {
     const codex = ProviderInstanceId.make("codex");
     const settings = {
       ...DEFAULT_SERVER_SETTINGS,
+      providerInstances: { [codex]: { driver: ProviderDriverKind.make("codex"), enabled: true } },
       textGenerationModelSelection: createModelSelection(codex, "gpt-5"),
       projectSettingsOverrides: {
         [projectId]: { providerInstances: { [codex]: { enabled: false } } },

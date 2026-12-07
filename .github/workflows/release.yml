@@ -35,31 +35,18 @@ jobs:
       cli_dist_tag: ${{ steps.release_meta.outputs.cli_dist_tag }}
       is_prerelease: ${{ steps.release_meta.outputs.is_prerelease }}
       make_latest: ${{ steps.release_meta.outputs.make_latest }}
-      mac_developer_id_signed: ${{ steps.mac_signing.outputs.developer_id }}
     steps:
-      - name: Validate macOS update-signing configuration
-        id: mac_signing
+      - name: Require Developer ID credentials for macOS releases
         shell: bash
         env:
-          UPDATE_IDENTITY: ${{ secrets.DOER_MACOS_UPDATE_SIGNING_P12 }}
-          UPDATE_PASSWORD: ${{ secrets.DOER_MACOS_UPDATE_SIGNING_PASSWORD }}
           CSC_LINK: ${{ secrets.DOER_APPLE_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.DOER_APPLE_CSC_KEY_PASSWORD }}
           APPLE_API_KEY: ${{ secrets.DOER_APPLE_API_KEY }}
           APPLE_API_KEY_ID: ${{ secrets.DOER_APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.DOER_APPLE_API_ISSUER }}
         run: |
-          if [[ -n "$CSC_LINK" && -n "$CSC_KEY_PASSWORD" && -n "$APPLE_API_KEY" && -n "$APPLE_API_KEY_ID" && -n "$APPLE_API_ISSUER" ]]; then
-            echo "developer_id=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [[ -n "$CSC_LINK$CSC_KEY_PASSWORD$APPLE_API_KEY$APPLE_API_KEY_ID$APPLE_API_ISSUER" ]]; then
-            echo "The Doer Developer ID signing configuration is incomplete." >&2
-            exit 1
-          fi
-          echo "developer_id=false" >> "$GITHUB_OUTPUT"
-          if [[ -z "$UPDATE_IDENTITY" || -z "$UPDATE_PASSWORD" ]]; then
-            echo "Mac releases require the persistent Doer update-signing identity and password." >&2
+          if [[ -z "$CSC_LINK" || -z "$CSC_KEY_PASSWORD" || -z "$APPLE_API_KEY" || -z "$APPLE_API_KEY_ID" || -z "$APPLE_API_ISSUER" ]]; then
+            echo "Doer Mac releases require Developer ID signing and Apple notarization credentials." >&2
             exit 1
           fi
 
@@ -499,9 +486,6 @@ jobs:
           APPLE_API_KEY: ${{ secrets.DOER_APPLE_API_KEY }}
           APPLE_API_KEY_ID: ${{ secrets.DOER_APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.DOER_APPLE_API_ISSUER }}
-          DOER_MACOS_UPDATE_SIGNING_P12: ${{ secrets.DOER_MACOS_UPDATE_SIGNING_P12 }}
-          DOER_MACOS_UPDATE_SIGNING_PASSWORD: ${{ secrets.DOER_MACOS_UPDATE_SIGNING_PASSWORD }}
-          DOER_REQUIRE_MACOS_UPDATE_SIGNING: "true"
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
@@ -528,20 +512,10 @@ jobs:
           }
 
           if [[ "${{ matrix.platform }}" == "mac" ]]; then
-            if [[ "${{ needs.preflight.outputs.mac_developer_id_signed }}" == "true" ]]; then
-              key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
-              (umask 077; printf '%s' "$APPLE_API_KEY" > "$key_path")
-              export APPLE_API_KEY="$key_path"
-
-              echo "macOS signing enabled."
-              args+=(--signed)
-            else
-              if ! has_all "$DOER_MACOS_UPDATE_SIGNING_P12" "$DOER_MACOS_UPDATE_SIGNING_PASSWORD"; then
-                echo "The persistent Doer macOS update-signing identity is missing." >&2
-                exit 1
-              fi
-              echo "macOS uses free persistent update signing; this is not Apple notarization."
-            fi
+            key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
+            (umask 077; printf '%s' "$APPLE_API_KEY" > "$key_path")
+            export APPLE_API_KEY="$key_path"
+            args+=(--signed)
           elif [[ "${{ matrix.platform }}" == "win" ]]; then
             # Embed the Linux CLI archive built by the Linux x64 matrix entry
             # as the WSL runtime (the WSL backend runs this archive inside the
@@ -566,27 +540,75 @@ jobs:
 
           vp run dist:desktop:artifact "${args[@]}"
 
-      - name: Verify the Developer ID Mac app and notarization ticket
-        if: matrix.platform == 'mac' && needs.preflight.outputs.mac_developer_id_signed == 'true'
+      - name: Verify notarized macOS installer and update ZIP
+        if: matrix.platform == 'mac'
         shell: bash
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.DOER_APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.DOER_APPLE_API_ISSUER }}
         run: |
           set -euo pipefail
           shopt -s nullglob
           archives=(release/*.zip)
-          if [[ "${#archives[@]}" != 1 ]]; then
-            echo "Expected exactly one macOS update ZIP." >&2
+          installers=(release/*.dmg)
+          if [[ "${#archives[@]}" != 1 || "${#installers[@]}" != 1 ]]; then
+            echo "Expected exactly one macOS update ZIP and one installer DMG." >&2
             exit 1
           fi
+
+          key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
           extracted="$(mktemp -d "$RUNNER_TEMP/doer-notarized.XXXXXX")"
-          ditto -x -k "${archives[0]}" "$extracted"
-          apps=("$extracted"/*.app)
-          if [[ "${#apps[@]}" != 1 ]]; then
+          mount_point="$extracted/installer"
+          mkdir "$mount_point" "$extracted/update"
+          mounted=false
+          cleanup() {
+            if [[ "$mounted" == true ]]; then
+              hdiutil detach "$mount_point" -quiet || true
+            fi
+            rm -f "$key_path"
+          }
+          trap cleanup EXIT
+
+          verify_app() {
+            local app="$1"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign -dv --verbose=4 "$app" 2>&1 | grep '^Authority=Developer ID Application:'
+            xcrun stapler validate "$app"
+            spctl --assess --type exec --verbose=2 "$app"
+          }
+
+          ditto -x -k "${archives[0]}" "$extracted/update"
+          zip_apps=("$extracted/update"/*.app)
+          if [[ "${#zip_apps[@]}" != 1 ]]; then
             echo "Expected one Doer app bundle in the macOS update ZIP." >&2
             exit 1
           fi
-          codesign --verify --deep --strict --verbose=2 "${apps[0]}"
-          codesign -dv --verbose=4 "${apps[0]}" 2>&1 | grep '^Authority=Developer ID Application:'
-          xcrun stapler validate "${apps[0]}"
+          verify_app "${zip_apps[0]}"
+
+          dmg="${installers[0]}"
+          codesign --verify --strict --verbose=2 "$dmg"
+          codesign -dv --verbose=4 "$dmg" 2>&1 | grep '^Authority=Developer ID Application:'
+          notarization="$(xcrun notarytool submit "$dmg" --key "$key_path" \
+            --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" \
+            --wait --timeout 20m --output-format json)"
+          echo "$notarization"
+          status="$(node -p 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).status' <<< "$notarization")"
+          if [[ "$status" != Accepted ]]; then
+            echo "Apple did not accept the Doer installer for notarization." >&2
+            exit 1
+          fi
+          xcrun stapler staple "$dmg"
+          xcrun stapler validate "$dmg"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
+
+          hdiutil attach "$dmg" -mountpoint "$mount_point" -readonly -nobrowse -quiet
+          mounted=true
+          installer_apps=("$mount_point"/*.app)
+          if [[ "${#installer_apps[@]}" != 1 ]]; then
+            echo "Expected one Doer app bundle in the macOS installer." >&2
+            exit 1
+          fi
+          verify_app "${installer_apps[0]}"
 
       - name: Collect release assets
         shell: bash

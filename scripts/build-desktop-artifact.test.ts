@@ -872,6 +872,8 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       });
       assert.notMatch(String(signedMac.afterPack), /sign-macos-update-bundle/);
       assert.propertyVal(signedMac.mac, "notarize", true);
+      assert.propertyVal(signedMac.dmg, "sign", true);
+      assert.propertyVal(signedMac.dmg, "writeUpdateInfo", false);
       assert.propertyVal(signedMac.mac, "entitlements", "/tmp/entitlements.mac.plist");
       assert.propertyVal(signedMac.mac, "entitlementsInherit", "/tmp/entitlements.mac.plist");
       assert.notProperty(signedMac.mac, "provisioningProfile");

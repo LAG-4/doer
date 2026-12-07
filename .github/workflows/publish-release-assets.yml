@@ -86,6 +86,12 @@ jobs:
                 throw new Error("Required release check/build did not succeed: " + name);
               }
             }
+            for (const name of ["Build macOS arm64", "Build macOS x64"]) {
+              const verified = jobs.some(job => job.name === name && job.conclusion === "success" &&
+                job.steps?.some(step => step.name === "Verify notarized macOS installer and update ZIP" &&
+                  step.conclusion === "success"));
+              if (!verified) throw new Error("Recovery requires a verified signed installer: " + name);
+            }
             const changed = execFileSync("git", [
               "diff", "--name-only", run.head_sha, context.sha,
             ], { encoding: "utf8" }).trim().split("\n").filter(Boolean);

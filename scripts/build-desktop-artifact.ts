@@ -3279,6 +3279,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
 
   if (platform === "mac" && target === "dmg") {
     buildConfig.dmg = {
+      // Stapling changes DMG bytes after the build. macOS auto-updates use the ZIP.
+      ...(signed ? { sign: true, writeUpdateInfo: false } : {}),
       // Finder caches DMG backgrounds by volume name; give each installer its own.
       title: `${resolveDesktopProductName(version)} ${version} Installer`,
       background: `dmg/dmg-background-${updateChannel}.png`,
