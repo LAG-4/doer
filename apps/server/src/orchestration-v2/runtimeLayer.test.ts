@@ -362,6 +362,12 @@ const layerProjectionReplayTest = ProjectionReplay.layer.pipe(
   ),
 );
 
+const layerServerSettings = ServerSettings.layerTest({
+  providerInstances: {
+    [modelSelection.instanceId]: { driver, enabled: true },
+  },
+});
+
 const layerTest = Layer.mergeAll(
   RuntimeLayer.layer,
   layerProjectionReplayTest,
@@ -376,7 +382,7 @@ const layerTest = Layer.mergeAll(
   Layer.provide(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
   Layer.provide(layerServerConfig),
-  Layer.provide(ServerSettings.layerTest()),
+  Layer.provide(layerServerSettings),
   Layer.provide(layerTestProviderInstanceRegistry),
   Layer.provide(layerGitWorkflowTest),
   Layer.provide(layerProjectServiceTest),
@@ -389,7 +395,7 @@ const layerLegacyImportTest = Layer.merge(RuntimeLayer.layer, layerProjectionRep
   Layer.provideMerge(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
   Layer.provide(layerServerConfig),
-  Layer.provide(ServerSettings.layerTest()),
+  Layer.provide(layerServerSettings),
   Layer.provide(layerTestProviderInstanceRegistry),
   Layer.provide(layerGitWorkflowTest),
   Layer.provide(layerProjectServiceTest),
@@ -518,7 +524,7 @@ const layerProjectDeletionTest = Layer.mergeAll(
   Layer.provide(layerCheckpointStoreTest),
   // Exposed so tests can reach the attachments directory that resource cleanup removes from.
   Layer.provideMerge(layerServerConfig),
-  Layer.provide(ServerSettings.layerTest()),
+  Layer.provide(layerServerSettings),
   Layer.provide(layerTestProviderInstanceRegistry),
   Layer.provide(layerGitWorkflowTest),
   Layer.provideMerge(layerPlatformTest),
@@ -1185,7 +1191,7 @@ const layerSharedApplicationDataPlaneTest = Layer.mergeAll(
   Layer.provideMerge(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
   Layer.provide(layerServerConfig),
-  Layer.provide(ServerSettings.layerTest()),
+  Layer.provide(layerServerSettings),
   Layer.provide(layerTestProviderInstanceRegistry),
   Layer.provide(layerGitWorkflowTest),
   Layer.provide(layerPlatformTest),
@@ -1428,7 +1434,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
             "completed",
           );
           const checkpoint = captured.checkpoints.find((candidate) => candidate.runId === run.id)!;
-          assert.equal(checkpoint.status, "missing");
+          assert.equal(checkpoint.status, "ready");
           return { run, checkpoint };
         });
 
@@ -1444,22 +1450,18 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
         (checkpoint) => checkpoint.ordinalWithinScope === 0,
       )!;
       assert.equal(baseline.status, "missing");
-      for (const checkpoint of [baseline, first.checkpoint]) {
-        for (const restoreFiles of [undefined, true]) {
-          const commandId = CommandId.make(`non-git-files-${checkpoint.id}-${restoreFiles}`);
-          yield* orchestrator
-            .dispatch({
-              type: "checkpoint.rollback",
-              commandId,
-              threadId,
-              checkpointId: checkpoint.id,
-              scopeId: checkpoint.scopeId,
-              ...(restoreFiles === undefined ? {} : { restoreFiles }),
-            })
-            .pipe(Effect.flip);
-          assert.deepEqual(yield* outbox.listByCommandId(commandId), []);
-        }
-      }
+      const restoreCommandId = CommandId.make("non-git-files-before-snapshots");
+      yield* orchestrator
+        .dispatch({
+          type: "checkpoint.rollback",
+          commandId: restoreCommandId,
+          threadId,
+          checkpointId: baseline.id,
+          scopeId: baseline.scopeId,
+          restoreFiles: true,
+        })
+        .pipe(Effect.flip);
+      assert.deepEqual(yield* outbox.listByCommandId(restoreCommandId), []);
       assert.equal(rollbackThread.mock.calls.length, 0);
 
       const rewind = (name: string) =>
@@ -10312,7 +10314,7 @@ const layerWorkflowAgentThreadsDependencies = Layer.mergeAll(
     getEnvironmentId: Effect.succeed(EnvironmentId.make("workflow-agents")),
   }),
   NodeCrypto.layer,
-  ServerSettings.layerTest(),
+  layerServerSettings,
 );
 
 const layerWorkflowAgentThreads = WorkflowAgentThreads.layer.pipe(

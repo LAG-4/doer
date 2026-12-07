@@ -1169,9 +1169,10 @@ const canBind = (port) =>
   const runScript = (home: string, args: ReadonlyArray<string>) =>
     Effect.gen(function* () {
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const env = yield* HostProcess.Environment;
       const child = yield* spawner.spawn(
         ChildProcess.make("sh", args, {
-          env: { HOME: home, PATH: `${home}/bin:${process.env.PATH ?? ""}` },
+          env: { HOME: home, PATH: `${home}/bin:${env.PATH ?? ""}` },
         }),
       );
       const collect = (stream: Stream.Stream<Uint8Array, PlatformError.PlatformError>) =>

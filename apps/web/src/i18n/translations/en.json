@@ -16,10 +16,10 @@
   "ece7c59acc26a52f": "Resolving deltas",
   "72ff7998c0bc5796": "Checking out files",
   "f999afca00c8768e": "Stalled",
-  "1c0b60942485e277": [["organization"], " manages T3 Code updates."],
-  "3790963245580be2": [
+  "63048e7bb96ec59d": [["organization"], " manages Doer updates."],
+  "66d74296d442fd73": [
     ["organization"],
-    " manages T3 Code updates. Only stable releases can be installed."
+    " manages Doer updates. Only stable releases can be installed."
   ],
   "78f24f0bffc911e5": [["organization"], " limits threads to Supervised."],
   "3d01047596ba4f86": [["organization"], " limits threads to Auto-accept edits."],

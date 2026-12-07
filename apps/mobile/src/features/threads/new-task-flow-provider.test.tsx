@@ -7,6 +7,7 @@ import {
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
   ProjectId,
+  ProviderInstanceId,
   type VcsListRefsResult,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -126,6 +127,18 @@ vi.mock("../../state/use-worktree-repository-choices", () => ({
 }));
 
 import { NewTaskFlowProvider, useNewTaskFlow } from "./new-task-flow-provider";
+
+const codexInstanceId = ProviderInstanceId.make("codex");
+const codexSettings = {
+  ...DEFAULT_SERVER_SETTINGS,
+  providerInstances: {
+    ...DEFAULT_SERVER_SETTINGS.providerInstances,
+    [codexInstanceId]: {
+      ...DEFAULT_SERVER_SETTINGS.providerInstances[codexInstanceId],
+      enabled: true,
+    },
+  },
+};
 
 function project(environment: string, id: string): EnvironmentProject {
   return {
@@ -311,7 +324,7 @@ it("keeps the draft on a project the screen picks as it mounts", async () => {
 it("does not send a saved draft to another project after its project is removed", async () => {
   using screen = setup();
   mocks.serverConfig.mockReturnValue({
-    settings: DEFAULT_SERVER_SETTINGS,
+    settings: codexSettings,
     providers: [
       {
         instanceId: "codex",
@@ -360,7 +373,7 @@ it("does not send a saved draft to another project after its project is removed"
 it("keeps the first line's indentation in a multiline first message", async () => {
   using screen = setup();
   mocks.serverConfig.mockReturnValue({
-    settings: DEFAULT_SERVER_SETTINGS,
+    settings: codexSettings,
     providers: [
       {
         instanceId: "codex",
@@ -458,7 +471,7 @@ it("owns a status stream only while the draft is active, retaining draft choices
 it("saves the effort chosen in the picker over the previously remembered effort", async () => {
   using screen = setup();
   mocks.serverConfig.mockReturnValue({
-    settings: DEFAULT_SERVER_SETTINGS,
+    settings: codexSettings,
     providers: [
       {
         instanceId: "codex",

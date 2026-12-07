@@ -141,6 +141,7 @@ const makeLayer = (
   adapter: ProviderAdapter.ProviderAdapterV2["Service"],
   sweeps: Map<string, Effect.Effect<void>>,
 ) => {
+  const providerInstances = { [instanceId]: { driver, enabled: true } };
   const layerAdapters = ProviderAdapterRegistry.layerSingle(adapter);
   const layerOrchestrator = ProviderReplayHarness.layerWithRegistry(
     { name: "task-cancel-usage-limit" },
@@ -151,7 +152,7 @@ const makeLayer = (
     layerOrchestrator,
     ThreadManagementService.layer.pipe(
       Layer.provide(layerOrchestrator),
-      Layer.provide(ServerSettings.layerTest()),
+      Layer.provide(ServerSettings.layerTest({ providerInstances })),
       Layer.provide(CommandReceiptStore.layer.pipe(Layer.provide(SqlitePersistence.layerMemory))),
     ),
   );
@@ -166,7 +167,7 @@ const makeLayer = (
             }),
         }),
         ProjectionStore.layer.pipe(Layer.provide(SqlitePersistence.layerMemory)),
-        ServerSettings.layerTest({ autoResumeLimitedThreads: true }),
+        ServerSettings.layerTest({ autoResumeLimitedThreads: true, providerInstances }),
       ),
     ),
   );
@@ -185,7 +186,7 @@ const makeLayer = (
         Layer.mock(ProjectService.ProjectService)({}),
         Layer.mock(SecretRequests.SecretRequests)({}),
         Layer.mock(RemoteDelegation.RemoteDelegation)({}),
-        ServerSettings.layerTest(),
+        ServerSettings.layerTest({ providerInstances }),
         Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
         NodeServices.layer,
         NodeCrypto.layer,

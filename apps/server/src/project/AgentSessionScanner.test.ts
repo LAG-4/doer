@@ -100,10 +100,12 @@ const layerScannerTest = (input: ScannerTestInput) =>
           providerInstances: {
             [ProviderInstanceId.make("claudeAgent")]: {
               driver: ProviderDriverKind.make("claudeAgent"),
+              enabled: true,
               config: { homePath: input.claudeHomePath },
             },
             [ProviderInstanceId.make("codex")]: {
               driver: ProviderDriverKind.make("codex"),
+              enabled: true,
               config: { homePath: input.codexHomePath },
             },
             // Keeps the default Pi instance off the developer's real ~/.pi.
@@ -438,10 +440,12 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           providerInstances: {
             [ProviderInstanceId.make("codex-personal")]: {
               driver: ProviderDriverKind.make("codex"),
+              enabled: true,
               config: { homePath: codexHomePath },
             },
             [ProviderInstanceId.make("codex-work")]: {
               driver: ProviderDriverKind.make("codex"),
+              enabled: true,
               config: { homePath: otherCodexHome },
             },
           },
@@ -519,6 +523,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           providerInstances: {
             [ProviderInstanceId.make("claudeAgent")]: {
               driver: ProviderDriverKind.make("claudeAgent"),
+              enabled: true,
               environment: [
                 { name: "CLAUDE_CONFIG_DIR", value: claudeEnvironmentHome, sensitive: false },
               ],
@@ -526,6 +531,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
             },
             [ProviderInstanceId.make("codex")]: {
               driver: ProviderDriverKind.make("codex"),
+              enabled: true,
               environment: [{ name: "CODEX_HOME", value: codexEnvironmentHome, sensitive: false }],
               config: {},
             },
@@ -1179,6 +1185,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           providerInstances: {
             [ProviderInstanceId.make("codex-work")]: {
               driver: ProviderDriverKind.make("codex"),
+              enabled: true,
               config: { homePath: customHome },
             },
           },

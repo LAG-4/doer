@@ -60,7 +60,7 @@ export const resolveEntryPath = Effect.gen(function* () {
       .pipe(Effect.flatMap(decodeInstallManifest), Effect.option);
     if (
       Option.isSome(manifest) &&
-      manifest.value.name === "t3" &&
+      manifest.value.name === packageJson.name &&
       manifest.value.version === packageJson.version
     ) {
       return npmLauncher;

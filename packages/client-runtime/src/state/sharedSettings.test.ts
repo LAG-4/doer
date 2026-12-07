@@ -1,4 +1,8 @@
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
+import {
+  DEFAULT_SERVER_SETTINGS,
+  ProviderDriverKind,
+  ProviderInstanceId,
+} from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 
 import { filterSharedServerPatch } from "./sharedSettings.ts";
@@ -21,7 +25,7 @@ describe("filterSharedServerPatch", () => {
         config: {},
       };
       const settings = {
-        ...enabledDefaultSettings,
+        ...DEFAULT_SERVER_SETTINGS,
         providerInstances: availability === "missing" ? {} : { [instanceId]: instance },
       };
       const patch = { sidebarAutoSettleAfterDays: 7, textGenerationModelSelection: selection };

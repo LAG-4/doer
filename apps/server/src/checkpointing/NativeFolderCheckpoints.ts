@@ -132,7 +132,16 @@ export const make = (stateDir: string) =>
         await NodeFSP.rm(temp, { force: true });
       }
     };
-    const scan = async (root: string, directory: string, capture: boolean) => {
+    const isExcludedPath = (relative: string, excludePaths: ReadonlyArray<string> | undefined) =>
+      excludePaths?.some(
+        (excluded) => relative === excluded || relative.startsWith(`${excluded}/`),
+      ) ?? false;
+    const scan = async (
+      root: string,
+      directory: string,
+      capture: boolean,
+      excludePaths: ReadonlyArray<string> | undefined,
+    ) => {
       const files: Record<string, (typeof Manifest.Type)[string]> = Object.create(null);
       await NodeFSP.mkdir(stateDir, { recursive: true });
       const stateRoot = await NodeFSP.realpath(stateDir);
@@ -158,6 +167,7 @@ export const make = (stateDir: string) =>
         for (const entry of await NodeFSP.readdir(folder, { withFileTypes: true })) {
           if (excluded.has(entry.name) || entry.isSymbolicLink()) continue;
           const rel = relative ? `${relative}/${entry.name}` : entry.name;
+          if (isExcludedPath(rel, excludePaths)) continue;
           const absolute = NodePath.join(root, rel);
           if (absolute === stateRoot || absolute.startsWith(`${stateRoot}${NodePath.sep}`))
             continue;
@@ -209,7 +219,7 @@ export const make = (stateDir: string) =>
         run(input.cwd, async (root, directory) => {
           await atomic(
             refPath(directory, input.checkpointRef),
-            encode(await scan(root, directory, true)),
+            encode(await scan(root, directory, true, input.excludePaths)),
           );
           return null;
         }),
@@ -236,12 +246,17 @@ export const make = (stateDir: string) =>
         run(input.cwd, async (root, directory) => {
           const target = await read(directory, input.checkpointRef);
           if (!target) return false;
-          const current = await scan(root, directory, false);
-          const paths = input.expectedPaths?.map((entry) => entry.path) ?? [
-            ...new Set([...Object.keys(current), ...Object.keys(target)]),
-          ];
-          if (input.expectedPaths) {
-            for (const entry of input.expectedPaths) {
+          const current = await scan(root, directory, false, input.excludePaths);
+          const expectedPaths = input.expectedPaths?.filter(
+            (entry) => !isExcludedPath(entry.path, input.excludePaths),
+          );
+          const paths =
+            expectedPaths?.map((entry) => entry.path) ??
+            [...new Set([...Object.keys(current), ...Object.keys(target)])].filter(
+              (relative) => !isExcludedPath(relative, input.excludePaths),
+            );
+          if (expectedPaths) {
+            for (const entry of expectedPaths) {
               const expected = await read(directory, entry.checkpointRef);
               if (
                 !expected ||
@@ -287,7 +302,9 @@ export const make = (stateDir: string) =>
           const to = await read(directory, input.toCheckpointRef);
           if (!from || !to) throw new Error("This History snapshot is unavailable.");
           let result = "";
-          for (const relative of [...new Set([...Object.keys(from), ...Object.keys(to)])].sort()) {
+          const paths = new Set(input.filePaths ?? [...Object.keys(from), ...Object.keys(to)]);
+          for (const relative of [...paths].sort()) {
+            if (isExcludedPath(relative, input.excludePaths)) continue;
             if (
               from[relative]?.hash === to[relative]?.hash &&
               from[relative]?.mode === to[relative]?.mode

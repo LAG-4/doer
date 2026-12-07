@@ -371,9 +371,10 @@ export const layer: Layer.Layer<
         });
       }
       const repositories = readable;
-      const recorded = restoreFiles
-        ? (yield* projections.getThreadRecords(input.threadId, ["checkpoints"])).checkpoints
-        : [];
+      const recorded =
+        repositories.length > 0
+          ? (yield* projections.getThreadRecords(input.threadId, ["checkpoints"])).checkpoints
+          : [];
       const repositoryTargets = repositories.flatMap((repository) => {
         const target = repositoryRewindCheckpoint(
           recorded.filter((candidate) => candidate.scopeId === repository.id),

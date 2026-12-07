@@ -270,7 +270,18 @@ const layerService = (input: {
     Layer.provideMerge(Layer.succeed(HostProcess.Platform, input.platform ?? "linux")),
     Layer.provideMerge(Layer.succeed(HostProcess.Hostname, input.hostname ?? "usage-test-host")),
     Layer.provideMerge(Layer.succeed(HostProcess.HomeDirectory, input.home)),
-    Layer.provideMerge(ServerSettings.layerTest(grantUsageAccess(input.settings))),
+    Layer.provideMerge(
+      ServerSettings.layerTest({
+        ...input.settings,
+        providerInstances: {
+          [ProviderInstanceId.make("opencode")]: {
+            driver: ProviderDriverKind.make("opencode"),
+            enabled: false,
+          },
+          ...grantUsageAccess(input.settings)?.providerInstances,
+        },
+      }),
+    ),
     Layer.provideMerge(
       Layer.succeed(
         HttpClient.HttpClient,
@@ -1205,7 +1216,11 @@ describe("UsageService", () => {
       assert.strictEqual(totalOutputTokens(pending), 5);
       assert.deepStrictEqual(museSources(pending), [["muse", "ok", true]]);
       assert.deepStrictEqual(museSources(refreshed), [
-        [NodePath.join(museHome, "sessions"), "ok", undefined],
+        [
+          yield* Effect.promise(() => NodeFSP.realpath(NodePath.join(museHome, "sessions"))),
+          "ok",
+          undefined,
+        ],
       ]);
     }),
   );
@@ -2083,14 +2098,15 @@ describe("UsageService", () => {
           yield* Effect.addFinalizer(() => Effect.sync(() => open.mockRestore()));
           const first = yield* UsageService.make;
           const cold = yield* first.readSummary(WINDOW);
-          assert.isTrue(open.mock.calls.some(([path]) => path === transcript));
+          const transcriptPath = yield* Effect.promise(() => NodeFSP.realpath(transcript));
+          assert.isTrue(open.mock.calls.some(([path]) => path === transcriptPath));
           verify(cold, 20, 20, 1);
           yield* first.awaitPersisted;
           const restarted = yield* UsageService.make;
           open.mockClear();
           verify(yield* first.readSummary(WINDOW), 20, 20, 1);
           verify(yield* restarted.readSummary(WINDOW), 20, 20, 1);
-          assert.isFalse(open.mock.calls.some(([path]) => path === transcript));
+          assert.isFalse(open.mock.calls.some(([path]) => path === transcriptPath));
           open.mockRestore();
 
           const append = "\n" + counted(10, 2, 140, 30) + "\n";

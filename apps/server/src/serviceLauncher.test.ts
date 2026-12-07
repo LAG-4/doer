@@ -113,7 +113,10 @@ const writeFakeRuntime = (
   Effect.gen(function* () {
     const entryPath = path.join(versionDir, "node_modules", "@lag4/doer-cli", "dist", "bin.mjs");
     yield* fs.makeDirectory(path.dirname(entryPath), { recursive: true });
-    yield* fs.writeFileString(entryPath, `#!${process.execPath}\n${childSource}`);
+    yield* fs.writeFileString(
+      entryPath,
+      `#!${process.execPath}\nimport { createRequire } from "node:module";\nconst require = createRequire(import.meta.url);\n${childSource}`,
+    );
     yield* fs.chmod(entryPath, 0o755);
     yield* fs.writeFileString(
       path.join(versionDir, ".install-complete"),
@@ -519,7 +522,7 @@ setInterval(() => {}, 1_000);
         versionDir,
         `
 import { writeFileSync } from "node:fs";
-writeFileSync(new URL("./started", import.meta.url), "");
+writeFileSync(${JSON.stringify(path.join(versionDir, "started"))}, "");
 process.exit(0);
 `,
       );
@@ -550,7 +553,7 @@ process.exit(0);
         versionDir,
         `
 import { writeFileSync } from "node:fs";
-writeFileSync(new URL("./started", import.meta.url), "");
+writeFileSync(${JSON.stringify(path.join(versionDir, "started"))}, "");
 process.exit(0);
 `,
       );

@@ -1776,20 +1776,15 @@ it.layer(layerProjectionStoreTest)("CheckpointCaptureServiceV2", (it) => {
           status: "ready",
           files: files ?? [],
         });
-        const missingRoot = (ordinal: number, run: boolean) => ({
-          ...ready("root", ordinal, run ? [] : undefined),
-          status: "missing",
-        });
-
-        // Only the repository the turn changed is recorded; `web` and the plain folder are not.
+        // The changed repository and the surrounding folder have independent History entries.
         assert.deepEqual(
           yield* thread.turn(1, thread.write(`${root}/api/README.md`, "# first\n")),
           [
             { type: "scope", label: "api" },
             ready("api", 0),
             ready("api", 1, ["README.md"]),
-            missingRoot(0, false),
-            missingRoot(1, true),
+            ready("root", 0),
+            ready("root", 1, []),
           ],
         );
         // An at-least-once retry of a settled run commits nothing more.
@@ -1815,8 +1810,7 @@ it.layer(layerProjectionStoreTest)("CheckpointCaptureServiceV2", (it) => {
             { type: "scope", label: "docs" },
             ready("docs", 1),
             ready("docs", 2, ["README.md"]),
-            missingRoot(0, false),
-            missingRoot(2, true),
+            ready("root", 2, []),
           ],
         );
         const context = yield* ProjectionStore.ProjectionStoreV2.use((store) =>

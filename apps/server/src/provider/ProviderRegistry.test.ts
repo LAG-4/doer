@@ -102,9 +102,9 @@ const disabledDefaultSlots = (
     ]),
   );
 
-const defaultClaudeSettings: ClaudeSettings = Schema.decodeSync(ClaudeSettings)({});
+const defaultClaudeSettings: ClaudeSettings = Schema.decodeSync(ClaudeSettings)({ enabled: true });
 const decodeCodexSettings = Schema.decodeSync(CodexSettings);
-const defaultCodexSettings: CodexSettings = Schema.decodeSync(CodexSettings)({});
+const defaultCodexSettings: CodexSettings = Schema.decodeSync(CodexSettings)({ enabled: true });
 
 process.env.T3CODE_CURSOR_ENABLED = "1";
 
@@ -704,7 +704,7 @@ it.layer(
             OBSOLETE_CODEX_APP_SERVER,
           ].join("\n"),
         );
-        const settings = decodeCodexSettings({ binaryPath, homePath: codexHome });
+        const settings = decodeCodexSettings({ binaryPath, homePath: codexHome, enabled: true });
 
         const status = yield* checkCodexProviderStatus(settings, undefined, {
           ...process.env,

@@ -128,7 +128,7 @@ describe("welcomeSetupStep", () => {
   });
 
   it("moves a signed-out ChatGPT account instance to the CLI unless policy holds its mode", () => {
-    const managed = { setupMode: "managed" };
+    const managed = { setupMode: "managed", enabled: true };
     expect(step({ ...signedOut, setup: CAN_SET_UP }, managed)).toBe("turnOn");
     // Policy holds the mode: Settings signs in the ChatGPT account, never Welcome.
     expect(step({ ...signedOut, setup: CAN_SET_UP }, managed, true)).toBe("done");
