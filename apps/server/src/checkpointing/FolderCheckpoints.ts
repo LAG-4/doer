@@ -19,8 +19,8 @@ export const make = Effect.fn("make")(function* (stateDir: string) {
         Effect.provideService(VcsProcess, process.value),
       )
     : null;
-  const resolve = (cwd: string) =>
-    Effect.gen(function* () {
+  const resolve = Effect.fn("FolderHistory.resolve")(
+    function* (cwd: string) {
       const directory = yield* native.storageDirectory(cwd);
       if (
         !legacy ||
@@ -37,19 +37,22 @@ export const make = Effect.fn("make")(function* (stateDir: string) {
             Effect.orElseSucceed(() => false),
           ));
       return gitAvailable ? legacy : native;
-    }).pipe(
-      Effect.mapError((cause) =>
-        cause._tag === "PlatformError"
-          ? new VcsProcessExitError({
-              operation: "FolderHistory.resolve",
-              command: "filesystem",
-              cwd,
-              exitCode: 1,
-              detail: cause.message,
-            })
-          : cause,
+    },
+    (effect, cwd) =>
+      effect.pipe(
+        Effect.mapError((cause) =>
+          cause._tag === "PlatformError"
+            ? new VcsProcessExitError({
+                operation: "FolderHistory.resolve",
+                command: "filesystem",
+                cwd,
+                exitCode: 1,
+                detail: cause.message,
+              })
+            : cause,
+        ),
       ),
-    );
+  );
   return {
     captureCheckpoint: (input) =>
       resolve(input.cwd).pipe(Effect.flatMap((history) => history.captureCheckpoint(input))),

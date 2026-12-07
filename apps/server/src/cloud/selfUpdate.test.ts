@@ -11,7 +11,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import { HttpClient, HttpClientResponse } from "effect/http";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -30,33 +30,13 @@ interface HarnessOptions {
   readonly preflight?: "ready" | "blocked";
   readonly preflightDuration?: Duration.Input;
   readonly preflightStarted?: Deferred.Deferred<void>;
-  readonly beforeDownload?: Effect.Effect<void>;
+  readonly beforeInstall?: Effect.Effect<void>;
+  readonly installFails?: () => boolean;
   readonly httpClient?: HttpClient.HttpClient;
   readonly requestUpdate?: ServiceLauncherClient.ServiceLauncherClient["Service"]["requestUpdate"];
   readonly desktopAppUpdate?: DesktopAppUpdate.DesktopAppUpdate["Service"];
   readonly policy?: ManagedPolicyDocument;
 }
-
-const archiveBytes = new TextEncoder().encode("not really a tarball");
-const releaseHttpClient = (order: string[], urls: string[], beforeDownload?: Effect.Effect<void>) =>
-  HttpClient.make((request) =>
-    Effect.gen(function* () {
-      urls.push(request.url);
-      if (request.url.endsWith("/SHA256SUMS")) {
-        const digest = yield* Effect.promise(() => crypto.subtle.digest("SHA-256", archiveBytes));
-        const hex = Array.from(new Uint8Array(digest), (byte) =>
-          byte.toString(16).padStart(2, "0"),
-        ).join("");
-        return HttpClientResponse.fromWeb(
-          request,
-          new Response(`${hex}  t3-1.1.0-linux-x64.tar.gz\n`),
-        );
-      }
-      if (beforeDownload) yield* beforeDownload;
-      order.push("download");
-      return HttpClientResponse.fromWeb(request, new Response(archiveBytes));
-    }),
-  );
 
 const makeHarness = Effect.fn("test.make_self_update_harness")(function* (
   options: HarnessOptions = {},
@@ -85,6 +65,19 @@ const makeHarness = Effect.fn("test.make_self_update_harness")(function* (
         }
         if (input.command === "npm") {
           order.push("install");
+          yield* options.beforeInstall ?? Effect.void;
+          if (options.installFails?.()) {
+            return {
+              stdout: "",
+              stderr: "npm failure",
+              code: ChildProcessSpawner.ExitCode(1),
+              timedOut: false,
+              stdoutTruncated: false,
+              stderrTruncated: false,
+              stdoutInvalidUtf8: false,
+              stderrInvalidUtf8: false,
+            };
+          }
           const stagingDir = input.args[input.args.indexOf("--prefix") + 1];
           if (stagingDir === undefined) return yield* Effect.die("missing npm installation prefix");
           const entry = path.join(stagingDir, "node_modules", "@lag4/doer-cli", "dist", "bin.mjs");
@@ -164,7 +157,13 @@ const makeHarness = Effect.fn("test.make_self_update_harness")(function* (
     ),
     Effect.provideService(
       HttpClient.HttpClient,
-      options.httpClient ?? releaseHttpClient(order, urls, options.beforeDownload),
+      options.httpClient ??
+        HttpClient.make((request) =>
+          Effect.sync(() => {
+            urls.push(request.url);
+            return HttpClientResponse.fromWeb(request, new Response(null, { status: 404 }));
+          }),
+        ),
     ),
     Effect.provideService(HostProcess.Platform, "linux"),
     Effect.provideService(HostProcess.Architecture, "x64"),
@@ -179,45 +178,21 @@ const makeHarness = Effect.fn("test.make_self_update_harness")(function* (
 });
 
 it.layer(NodeServices.layer)("server self update", (it) => {
-  it.effect.each([{ asset: "checksums", status: 504 }])(
-    "reports an HTTP $status downloading $asset and allows retry",
-    ({ asset, status }) =>
-      Effect.gen(function* () {
-        let failDownload = true;
-        const downloadFailed = yield* Deferred.make<void>();
-        const { selfUpdate, order, baseDir } = yield* makeHarness({
-          httpClient: releaseHttpClient([], []).pipe(
-            HttpClient.transform((response, request) => {
-              if (!failDownload || request.url.endsWith("/SHA256SUMS") !== (asset === "checksums"))
-                return response;
-              Deferred.doneUnsafe(downloadFailed, Effect.void);
-              return Effect.succeed(
-                HttpClientResponse.fromWeb(
-                  HttpClientRequest.get("https://user:password@cdn.example/private?token=secret"),
-                  new Response("private response body", { status }),
-                ),
-              );
-            }),
-          ),
-        });
-        const failing = yield* selfUpdate
-          .update({ targetVersion: "1.1.0" })
-          .pipe(Effect.flip, Effect.forkScoped);
-        yield* Deferred.await(downloadFailed);
-        // A 5xx is retried after 2, 4, then 8 seconds before the update gives up.
-        yield* TestClock.adjust("14 seconds");
-        const error = yield* Fiber.join(failing);
-        expect(error.reason).toBe(
-          `Could not prepare t3@1.1.0 while downloading the t3 release ${asset} (HTTP ${status} from cdn.example).`,
-        );
-        expect(order).toEqual([]);
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        expect(yield* fs.readDirectory(path.join(baseDir, "runtime", "versions"))).toEqual([]);
-        failDownload = false;
-        expect((yield* selfUpdate.update({ targetVersion: "1.1.0" })).updateId).toBe("launcher-id");
-        expect(order).toEqual(["extract", "preflight", "accept"]);
-      }),
+  it.effect("clears a failed npm installation and allows retry", () =>
+    Effect.gen(function* () {
+      let failInstall = true;
+      const { selfUpdate, order, baseDir } = yield* makeHarness({
+        installFails: () => failInstall,
+      });
+      const error = yield* selfUpdate.update({ targetVersion: "1.1.0" }).pipe(Effect.flip);
+      expect(error.reason).toBe("Could not prepare @lag4/doer-cli@1.1.0.");
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      expect(yield* fs.readDirectory(path.join(baseDir, "runtime", "versions"))).toEqual([]);
+      failInstall = false;
+      expect((yield* selfUpdate.update({ targetVersion: "1.1.0" })).updateId).toBe("launcher-id");
+      expect(order).toEqual(["install", "install", "preflight", "accept"]);
+    }),
   );
 
   // regression: #34502 a remote update never replaces the launcher, so it can be older than the server
@@ -286,15 +261,11 @@ it.layer(NodeServices.layer)("server self update", (it) => {
           .reason,
       ).toBe("Example Corp manages Doer updates. Only stable releases can be installed.");
       expect(order).toEqual([]);
-      // The mirror lists only 1.1.0's archive.
-      expect((yield* selfUpdate.update({ targetVersion: "1.2.0" }).pipe(Effect.flip)).reason).toBe(
-        "Example Corp's update mirror has no t3@1.2.0 for this machine.",
-      );
-      expect((yield* selfUpdate.update({ targetVersion: "1.1.0" })).updateId).toBe("launcher-id");
-      // The release comes from the policy's mirror, not GitHub.
-      expect(urls.length).toBeGreaterThan(0);
-      for (const url of urls)
-        expect(url).toMatch(/^https:\/\/updates\.example\.com\/t3code\/v1\.[12]\.0\//);
+      expect(
+        (yield* selfUpdate.update({ targetVersion: "1.1.0" }).pipe(Effect.flip)).reason,
+      ).toContain("configures an update mirror");
+      expect(order).toEqual([]);
+      expect(urls).toEqual([]);
     }),
   );
 
@@ -349,9 +320,9 @@ it.layer(NodeServices.layer)("server self update", (it) => {
         targetVersion: "1.1.0",
         method: "boot-service",
       });
-      expect(order).toEqual(["download", "extract", "preflight"]);
+      expect(order).toEqual(["install", "preflight"]);
       expect((yield* selfUpdate.update({ targetVersion: "1.1.0" })).updateId).toBe("launcher-id");
-      expect(order).toEqual(["download", "extract", "preflight", "preflight", "accept"]);
+      expect(order).toEqual(["install", "preflight", "preflight", "accept"]);
     }),
   );
 
@@ -361,7 +332,7 @@ it.layer(NodeServices.layer)("server self update", (it) => {
       const sawDownloading = yield* Deferred.make<void>();
       const accepted = yield* Deferred.make<void>();
       const { selfUpdate, order } = yield* makeHarness({
-        beforeDownload: Deferred.await(releaseDownload),
+        beforeInstall: Deferred.await(releaseDownload),
         requestUpdate: () =>
           Effect.sync(() => {
             order.push("accept");
@@ -429,7 +400,9 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
     for (const version of [staleVersion, packageJson.version]) {
       const directory = path.join(realHome, "runtime", "versions", version);
       yield* fs.makeDirectory(directory, { recursive: true });
-      yield* fs.writeFileString(path.join(directory, "t3"), "");
+      const entry = path.join(directory, "node_modules", "@lag4/doer-cli", "dist", "bin.mjs");
+      yield* fs.makeDirectory(path.dirname(entry), { recursive: true });
+      yield* fs.writeFileString(entry, "");
       const sentinel = path.join(directory, ".install-complete");
       yield* fs.writeFileString(sentinel, `${version}\n`);
       yield* fs.utimes(sentinel, 0, 0);
@@ -443,7 +416,16 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
         ? path.join(tempDir, "alias-home")
         : baseDir;
       if (input.servicePlistThroughLink) yield* fs.symlink(realHome, programHome);
-      const program = path.join(programHome, "runtime", "versions", input.servicePlistStarts, "t3");
+      const program = path.join(
+        programHome,
+        "runtime",
+        "versions",
+        input.servicePlistStarts,
+        "node_modules",
+        "@lag4/doer-cli",
+        "dist",
+        "bin.mjs",
+      );
       yield* fs.writeFileString(
         path.join(agentsDir, "click.lagaryan.doer.service.plist"),
         `<plist><dict>\n<key>ProgramArguments</key>\n<array>\n<string>${program}</string>\n<string>__service-launcher</string>\n</array>\n</dict></plist>\n`,
@@ -452,13 +434,23 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
     // Like `process.execPath`, the running runtime is reported by its real path.
     const executablePath =
       input.executable === "own runtime"
-        ? yield* fs.realPath(path.join(versionsDir, packageJson.version, "t3"))
+        ? yield* fs.realPath(
+            path.join(
+              versionsDir,
+              packageJson.version,
+              "node_modules",
+              "@lag4/doer-cli",
+              "dist",
+              "bin.mjs",
+            ),
+          )
         : "/usr/local/bin/node";
     const removed = yield* ServerSelfUpdate.pruneRuntimesOnStart({
       baseDir,
       managed: input.managed ?? false,
     }).pipe(
-      Effect.provideService(HostProcess.ExecutablePath, executablePath),
+      Effect.provideService(HostProcess.Arguments, ["/usr/local/bin/node", executablePath]),
+      Effect.provideService(HostProcess.IsExecutable, false),
       Effect.provideService(HostProcess.Platform, "darwin"),
       Effect.provideService(HostProcess.Environment, {}),
       Effect.provideService(HostProcess.HomeDirectory, userHome),

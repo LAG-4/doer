@@ -3,17 +3,8 @@ import { trimMessageText } from "./model.ts";
 import { parseUrl } from "./url.ts";
 
 /**
- * Prompt links open Doer from outside it with a prompt ready to send. They never send it:
- * a link from a stranger fills a draft, and the user reads it and presses Send. A link also
- * cannot pick a runtime mode, branch, or worktree. Those stay the user's own defaults.
- *
- * Shared links are https on the hosted app, because that is what Twitter and GitHub make
- * clickable. The `doer://` scheme carries the same paths into desktop and mobile:
- *
- *   https://app.doer.lagaryan.click/new?prompt=…&repo=owner/name&provider=codex&model=gpt-5
- *   https://app.doer.lagaryan.click/new?pr=owner/name/123&prompt=…
- *   https://app.doer.lagaryan.click/<environmentId>/<threadId>?prompt=…
- *   doer://new?…   doer://threads/<environmentId>/<threadId>?…
+ * External prompt links fill a draft. The user must send it.
+ * Links cannot override runtime mode or workspace defaults.
  */
 
 /** URLs stay well under the limits browsers and link shorteners apply. */

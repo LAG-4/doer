@@ -183,6 +183,7 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 status",
   "t3 service",
   "t3 service install",
+  "t3 service update",
   "t3 service restart",
   "t3 service uninstall",
   "t3 service status",

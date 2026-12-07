@@ -573,8 +573,12 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
     }
   }
 
-  const releaseBaseUrl =
-    mirror?.feedUrl ?? (environment[CLI_RELEASE_BASE_URL_ENV]?.trim() || undefined);
+  if (mirror !== undefined) {
+    return yield* new CliUpdateError({
+      reason: `${mirror.organization} configures an update mirror. Updating Doer’s command-line service from a desktop mirror is unavailable.`,
+    });
+  }
+  const releaseBaseUrl = environment[CLI_RELEASE_BASE_URL_ENV]?.trim() || undefined;
   const runtime = yield* ensurePinnedRuntimeInstalled({
     onProgress: progress.report,
     baseDir: input.baseDir,
@@ -587,7 +591,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
     arch,
     releaseBaseUrl,
     githubToken: releaseBaseUrl === undefined ? githubToken : undefined,
-    requirePublishedRelease: mirror !== undefined,
     validate: (runtime) =>
       runStagedServicePreflight({
         runner,
@@ -636,13 +639,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
         ),
     ),
     Effect.catchIf(isUnpublishedRelease, () => {
-      if (mirror !== undefined) {
-        return Effect.fail(
-          new CliUpdateError({
-            reason: `${mirror.organization}'s update mirror has no @lag4/doer-cli@${targetVersion} for this machine.`,
-          }),
-        );
-      }
       if (githubToken === undefined) {
         return Effect.fail(
           new CliUpdateError({

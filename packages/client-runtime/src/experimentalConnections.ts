@@ -3,14 +3,7 @@ import {
   EXPERIMENTAL_CONNECTIONS_ROUTE_PATH,
 } from "@t3tools/shared/experimentalConnections";
 
-/**
- * Shared experimental-connections HTTP client for web, desktop, and mobile.
- *
- * Mirrors `doerMemory.ts`: the caller supplies the environment base URL plus
- * an authenticated fetch. Web passes plain `fetch` (session cookies travel
- * automatically); mobile passes a wrapper adding its environment bearer
- * token. Host-scoped: every client of one computer reads the same value.
- */
+/** Host-scoped setting read through the connected environment’s authenticated fetch. */
 export interface ExperimentalConnectionsTransport {
   /** Environment origin, e.g. `http://192.168.1.5:13773` — no trailing slash. */
   readonly baseUrl: string;

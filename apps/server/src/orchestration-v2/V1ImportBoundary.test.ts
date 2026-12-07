@@ -20,6 +20,10 @@ const legacyReaderFiles: Record<string, string> = {
   // Provider history for settings migration reads V1 thread sessions once at load.
   "serverSettings.ts": "one-time provider history for settings migration",
   // Fork-local schedule migration imports legacy automations into scheduled_tasks once.
+  // Counts unimported tasks before pruning the retained V1 database.
+  "persistence/DatabaseMaintenance.ts": "check for pending legacy import before deleting V1 data",
+  // Remove content from both the live projection and the retained V1 data.
+  "orchestration-v2/ProjectionMaintenance.ts": "redact deleted tasks in the retained V1 database",
   "persistence/DoerLegacySchedules.ts":
     "one-time legacy schedule import from the V1 automation and thread tables",
 };

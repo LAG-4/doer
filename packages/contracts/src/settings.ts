@@ -1545,13 +1545,7 @@ export const ServerSettings = Schema.Struct({
 
   enableAgentDeviceAccess: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /**
-   * Whether agents may see the user's desktop and operate real GUI apps
-   * (Codex-style computer use). Gates the `computer_*` MCP tools and the
-   * preconfigured `computer-use` CLI the same way `enableAgentDeviceAccess`
-   * gates simulators: server-authoritative, applied when the provider session
-   * is prepared. Defaults on: unlike the shared browser this still cannot act
-   * until the user approves an app, so a fresh install exposes the capability
-   * without granting control of anything.
+   * Exposes computer tools. Each app still needs explicit user approval before the agent can act.
    */
   enableAgentComputerAccess: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   /** Product-owned integrations default off until the user enables them. */

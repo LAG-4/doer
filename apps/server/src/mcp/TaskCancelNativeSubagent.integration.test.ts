@@ -216,14 +216,14 @@ const cancelBackgroundOnlyTask = (
           Layer.provide(
             ThreadManagementService.layer.pipe(
               Layer.provide(layerOrchestrator),
-              Layer.provide(ServerSettings.layerTest()),
+              Layer.provide(layerEnabledProvider),
               Layer.provide(
                 CommandReceiptStore.layer.pipe(Layer.provide(SqlitePersistence.layerMemory)),
               ),
             ),
           ),
           Layer.provide(layerOrchestrator),
-          Layer.provide(ServerSettings.layerTest()),
+          Layer.provide(layerEnabledProvider),
           Layer.provide(
             CommandReceiptStore.layer.pipe(Layer.provide(SqlitePersistence.layerMemory)),
           ),

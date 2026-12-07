@@ -240,7 +240,9 @@ export function WelcomeWizard({
         <WizardHeader
           title={resolveDoerMessage(doerMessage("Set up Doer"))}
           identity={
-            <span className="text-2xl font-medium tracking-tight text-muted-foreground">Doer</span>
+            <span className="text-2xl font-medium tracking-tight text-muted-foreground">
+              <T>Doer</T>
+            </span>
           }
         >
           <WizardSteps

@@ -135,7 +135,7 @@ function suggestedPackageSpec(version: string): string {
   return channel === undefined ? "@lag4/doer-cli" : `@lag4/doer-cli@${channel}`;
 }
 
-export function formatCliCommand(input: {
+function formatCliCommand(input: {
   readonly subcommand: string;
   readonly entryPath: string;
   readonly version: string;

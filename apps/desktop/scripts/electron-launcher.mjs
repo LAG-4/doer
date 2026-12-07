@@ -11,7 +11,7 @@ const isDevelopment = Boolean(process.env.VITE_DEV_SERVER_URL);
 const __dirname = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
 export const desktopDir = NodePath.resolve(__dirname, "..");
 const repoRoot = NodePath.resolve(desktopDir, "..", "..");
-export function developmentBundleId(root) {
+function developmentBundleId(root) {
   const suffix = NodeCrypto.createHash("sha256")
     .update(NodePath.resolve(root))
     .digest("hex")

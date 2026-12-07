@@ -300,7 +300,16 @@ it.effect.each([
           }),
       }),
     ),
-    Layer.provide(ServerSettings.layerTest()),
+    Layer.provide(
+      ServerSettings.layerTest({
+        providerInstances: {
+          [ProviderInstanceId.make("codex")]: {
+            driver: ProviderDriverKind.make("codex"),
+            enabled: true,
+          },
+        },
+      }),
+    ),
     Layer.provideMerge(layerReceiptsTest),
   );
 
