@@ -14,14 +14,12 @@ export interface DoerMemoryTransport {
   readonly authHeader?: string | undefined;
 }
 
-export class DoerMemoryRequestError extends Error {
-  readonly status: number;
-  constructor(message: string, status: number) {
-    super(message);
-    this.name = "DoerMemoryRequestError";
-    this.status = status;
-  }
-}
+export class DoerMemoryRequestError extends Schema.TaggedError<DoerMemoryRequestError>()(
+  "DoerMemoryRequestError",
+  { message: Schema.String, status: Schema.Number },
+) {}
+
+export const isDoerMemoryRequestError = Schema.is(DoerMemoryRequestError);
 
 const decodeMemories = Schema.decodeUnknownSync(
   Schema.Struct({ memories: Schema.Array(DoerMemory) }),
@@ -52,10 +50,10 @@ async function requestJson(
       },
     });
   } catch {
-    throw new DoerMemoryRequestError(
-      "Could not reach Doer. Check the connection and try again.",
-      0,
-    );
+    throw new DoerMemoryRequestError({
+      message: "Could not reach Doer. Check the connection and try again.",
+      status: 0,
+    });
   }
   if (!response.ok) {
     let detail: string | undefined;
@@ -65,15 +63,18 @@ async function requestJson(
     } catch {
       detail = undefined;
     }
-    throw new DoerMemoryRequestError(
-      detail ?? `Doer could not complete this (status ${response.status}). Try again.`,
-      response.status,
-    );
+    throw new DoerMemoryRequestError({
+      message: detail ?? `Doer could not complete this (status ${response.status}). Try again.`,
+      status: response.status,
+    });
   }
   try {
     return await response.json();
   } catch {
-    throw new DoerMemoryRequestError("Doer sent back something unexpected. Try again.", 502);
+    throw new DoerMemoryRequestError({
+      message: "Doer sent back something unexpected. Try again.",
+      status: 502,
+    });
   }
 }
 
@@ -81,7 +82,10 @@ const toMemories = (body: unknown) => {
   try {
     return decodeMemories(body).memories;
   } catch {
-    throw new DoerMemoryRequestError("Doer sent back something unexpected. Try again.", 502);
+    throw new DoerMemoryRequestError({
+      message: "Doer sent back something unexpected. Try again.",
+      status: 502,
+    });
   }
 };
 
@@ -89,7 +93,10 @@ const toMemory = (body: unknown) => {
   try {
     return decodeMemory(body).memory;
   } catch {
-    throw new DoerMemoryRequestError("Doer sent back something unexpected. Try again.", 502);
+    throw new DoerMemoryRequestError({
+      message: "Doer sent back something unexpected. Try again.",
+      status: 502,
+    });
   }
 };
 
@@ -109,13 +116,13 @@ export async function createDoerMemory(
   input: { readonly content: string; readonly scope: DoerMemoryScope; readonly projectId?: string },
 ) {
   if (input.content.trim() === "") {
-    throw new DoerMemoryRequestError("Write the memory first.", 400);
+    throw new DoerMemoryRequestError({ message: "Write the memory first.", status: 400 });
   }
   if (input.content.trim().length > DOER_MEMORY_MAX_CONTENT_CHARS) {
-    throw new DoerMemoryRequestError(
-      `Memories hold up to ${DOER_MEMORY_MAX_CONTENT_CHARS} characters. Shorten it and try again.`,
-      400,
-    );
+    throw new DoerMemoryRequestError({
+      message: `Memories hold up to ${DOER_MEMORY_MAX_CONTENT_CHARS} characters. Shorten it and try again.`,
+      status: 400,
+    });
   }
   return toMemory(
     await requestJson(transport, memoryUrl(transport, ""), {
@@ -156,7 +163,10 @@ export async function forgetDoerMemory(
     method: "DELETE",
   })) as { memoryId?: unknown };
   if (typeof body.memoryId !== "string") {
-    throw new DoerMemoryRequestError("Doer sent back something unexpected. Try again.", 502);
+    throw new DoerMemoryRequestError({
+      message: "Doer sent back something unexpected. Try again.",
+      status: 502,
+    });
   }
   return body.memoryId;
 }

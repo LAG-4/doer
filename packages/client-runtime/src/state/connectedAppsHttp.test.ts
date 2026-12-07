@@ -148,9 +148,7 @@ describe("ConnectedAppsHttp Gmail transport", () => {
         thumbprint: Effect.succeed("test-thumbprint"),
         createProof: () => Effect.sync(() => `proof-${(proofs += 1)}`),
       });
-      const remoteAuthorization = RemoteEnvironmentAuthorization.of({
-        authorizeBearer: () => Effect.die("Unexpected bearer preparation."),
-        authorizeDpop: () => Effect.die("Unexpected websocket preparation."),
+      const remoteAuthorization = Layer.mock(RemoteEnvironmentAuthorization)({
         authorizeDpopHttp: (input) =>
           Effect.sync(() => {
             if (input.rejectedAccessToken !== undefined) {
@@ -190,10 +188,7 @@ describe("ConnectedAppsHttp Gmail transport", () => {
         Effect.provide(
           connectedAppsHttpLayer.pipe(
             Layer.provide(
-              Layer.mergeAll(
-                Layer.succeed(ManagedRelayDpopSigner, signer),
-                Layer.succeed(RemoteEnvironmentAuthorization, remoteAuthorization),
-              ),
+              Layer.mergeAll(Layer.succeed(ManagedRelayDpopSigner, signer), remoteAuthorization),
             ),
           ),
         ),

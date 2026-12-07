@@ -5,7 +5,7 @@ import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { ThreadId as ThreadIdBrand } from "@t3tools/contracts";
 import {
   createDoerMemory,
-  DoerMemoryRequestError,
+  isDoerMemoryRequestError,
   forgetDoerMemory,
   listDoerMemories,
   updateDoerMemory,
@@ -273,7 +273,7 @@ function MemoryManagerLoaded(props: {
       // Keep previously loaded entries: a failed refresh is not an empty list.
       setEntries((previous) => previous);
       setError(
-        cause instanceof DoerMemoryRequestError
+        isDoerMemoryRequestError(cause)
           ? cause.message
           : resolveDoerMessage(
               doerMessage("Could not load memories. Check the connection and try again."),
@@ -303,7 +303,7 @@ function MemoryManagerLoaded(props: {
       await work();
     } catch (cause) {
       setError(
-        cause instanceof DoerMemoryRequestError
+        isDoerMemoryRequestError(cause)
           ? cause.message
           : resolveDoerMessage(
               doerMessage("Could not confirm the change. Refresh the list before trying again."),

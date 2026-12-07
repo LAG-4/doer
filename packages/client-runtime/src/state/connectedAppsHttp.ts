@@ -14,7 +14,10 @@ import { HttpClient, HttpClientRequest } from "effect/http";
 import { ManagedRelayDpopSigner } from "../relay/managedRelay.ts";
 import { RemoteEnvironmentAuthorization } from "../authorization/service.ts";
 import type { PreparedConnection } from "../connection/model.ts";
-import { executeAuthenticatedEnvironmentHttpRequest } from "./environmentHttpAuth.ts";
+import {
+  executeAuthenticatedEnvironmentHttpRequest,
+  type EnvironmentHttpAuthHeaders,
+} from "./environmentHttpAuth.ts";
 import { layerRemoteHttpClient, type RemoteEnvironmentRequestError } from "../rpc/http.ts";
 
 export class ConnectedAppsHttp extends Context.Service<
@@ -75,7 +78,7 @@ export const connectedAppsHttpLayer = Layer.effect(
     const remoteAuthorization = yield* Effect.serviceOption(RemoteEnvironmentAuthorization);
     return ConnectedAppsHttp.of({
       // Keep Gmail conflicts outside the transport normalizer so 401 and DPoP retries still work.
-      gmailStatus: (prepared) =>
+      gmailStatus: Effect.fn("ConnectedAppsHttp.gmailStatus")((prepared) =>
         executeAuthenticatedEnvironmentHttpRequest({
           prepared,
           signer,
@@ -105,7 +108,8 @@ export const connectedAppsHttpLayer = Layer.effect(
           ),
           Effect.flatMap(gmailResultToEffect),
         ),
-      gmailBegin: (prepared) =>
+      ),
+      gmailBegin: Effect.fn("ConnectedAppsHttp.gmailBegin")((prepared) =>
         executeAuthenticatedEnvironmentHttpRequest({
           prepared,
           signer,
@@ -135,7 +139,8 @@ export const connectedAppsHttpLayer = Layer.effect(
           ),
           Effect.flatMap(gmailResultToEffect),
         ),
-      gmailDisconnect: (prepared) =>
+      ),
+      gmailDisconnect: Effect.fn("ConnectedAppsHttp.gmailDisconnect")((prepared) =>
         executeAuthenticatedEnvironmentHttpRequest({
           prepared,
           signer,
@@ -173,8 +178,9 @@ export const connectedAppsHttpLayer = Layer.effect(
               : Effect.fail(new GmailHttpError({ message: result.message })),
           ),
         ),
-      microsoft: (prepared, input) => {
-        return executeAuthenticatedEnvironmentHttpRequest({
+      ),
+      microsoft: Effect.fn("ConnectedAppsHttp.microsoft")((prepared, input) =>
+        executeAuthenticatedEnvironmentHttpRequest({
           prepared,
           signer,
           remoteAuthorization,
@@ -186,7 +192,7 @@ export const connectedAppsHttpLayer = Layer.effect(
             headers,
             requestUrl,
           }: {
-            readonly headers: Readonly<Record<string, string>>;
+            readonly headers: EnvironmentHttpAuthHeaders;
             readonly requestUrl: string;
           }) {
             const client = yield* HttpClient.HttpClient;
@@ -205,8 +211,8 @@ export const connectedAppsHttpLayer = Layer.effect(
               globalThis.fetch(input, { ...init, credentials: "include" }),
             ),
           ),
-        );
-      },
+        ),
+      ),
     });
   }),
 );

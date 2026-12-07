@@ -2,7 +2,7 @@ import { T, msg as doerMessage } from "gt-react-native";
 import { m as resolveDoerMessage } from "../../i18n/messages";
 import {
   createDoerMemory,
-  DoerMemoryRequestError,
+  isDoerMemoryRequestError,
   forgetDoerMemory,
   listDoerMemories,
   updateDoerMemory,
@@ -89,7 +89,7 @@ function MemorySettingsSection(props: {
       if (loadGeneration.current !== generation) return;
       // Keep previously loaded entries: a failed refresh is not an empty list.
       setError(
-        cause instanceof DoerMemoryRequestError
+        isDoerMemoryRequestError(cause)
           ? cause.message
           : resolveDoerMessage(
               doerMessage("Could not load memories. Check the connection and try again."),
@@ -121,7 +121,7 @@ function MemorySettingsSection(props: {
         await work(transport);
       } catch (cause) {
         setError(
-          cause instanceof DoerMemoryRequestError
+          isDoerMemoryRequestError(cause)
             ? cause.message
             : resolveDoerMessage(
                 doerMessage("Could not confirm the change. Refresh the list before trying again."),
