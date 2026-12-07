@@ -129,9 +129,8 @@
       "ignoreDependencies": ["@astrojs/check", "@t3tools/docs"],
     },
     "apps/mobile-nitro": {
-      "entry": ["scripts/ios-release-identity.ts"],
-      // A ui primitive the trial's thread and PR screens adopt next; nothing renders it yet.
-      "ignore": ["src/ui/EnvironmentConnectionNotice.tsx"],
+      // Nitro loads src/index.tsx by convention, and the identity check runs directly.
+      "entry": ["src/index.tsx!", "scripts/ios-release-identity.ts"],
     },
     "apps/mobile": {
       // Expo loads plugins and the fingerprint config by string; Metro embeds the browser entry in the native WebView.
