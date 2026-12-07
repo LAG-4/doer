@@ -6,7 +6,7 @@ import {
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
-import Memories from "./Migrations/057_DoerMemories.ts";
+import Memories from "./DoerMigrations/057_DoerMemories.ts";
 
 // Fork-local import, not a numbered migration: it runs after the canonical
 // migrations via doerMigrations.ts and tracks itself in doer_schema_migrations

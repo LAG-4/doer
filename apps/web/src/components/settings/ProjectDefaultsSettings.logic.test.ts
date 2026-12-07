@@ -50,6 +50,10 @@ function present(
   const settings = {
     ...DEFAULT_UNIFIED_SETTINGS,
     defaultModelSelection: savedClaude,
+    providerInstances: {
+      ...DEFAULT_UNIFIED_SETTINGS.providerInstances,
+      [claudeId]: { driver: ProviderDriverKind.make("claudeAgent"), enabled: true },
+    },
     ...overrides,
   };
   return resolveDefaultModelSettingsPresentation({

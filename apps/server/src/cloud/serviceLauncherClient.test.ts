@@ -65,7 +65,7 @@ it.effect.each([3])(
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-trial-" });
       const baseDir = path.join(root, ".t3");
       const exe = (version: string) => path.join(baseDir, "runtime/versions", version, "t3");
-      const installed = path.join(root, ".local/bin/t3");
+      const installed = path.join(root, ".local/bin/doer");
       for (const file of [exe("1.0.0"), exe("1.1.0")]) {
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, "");
@@ -129,7 +129,17 @@ it.effect.each([3])(
       };
       host.emit({ type: "committed", updateId: committed.id });
       expect(yield* Fiber.join(prepared)).toEqual(committed);
-      assert.equal(yield* fs.readFileString(installed), posixLauncherScript(exe("1.1.0")));
+      assert.equal(
+        yield* fs.readFileString(installed),
+        posixLauncherScript(
+          path.join(
+            baseDir,
+            "runtime/versions",
+            "1.1.0",
+            "node_modules/@lag4/doer-cli/dist/bin.mjs",
+          ),
+        ),
+      );
 
       // A later start replays the stored outcome; user pins made since then stay put.
       yield* fs.remove(installed);
@@ -230,8 +240,8 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-update-" });
         const baseDir = path.join(root, ".t3");
         const exe = (version: string) => path.join(baseDir, "runtime/versions", version, "t3");
-        const installed = path.join(root, "custom/bin/t3");
-        const onPath = path.join(root, "bin/t3");
+        const installed = path.join(root, "custom/bin/doer");
+        const onPath = path.join(root, "bin/doer");
         for (const file of [exe("1.0.0"), exe("1.5.0"), exe("2.0.0")]) {
           yield* fs.makeDirectory(path.dirname(file), { recursive: true });
           yield* fs.writeFileString(file, "");
@@ -250,20 +260,40 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
         );
 
         // The script is rewritten and the legacy symlink becomes one.
-        assert.equal(yield* fs.readFileString(installed), posixLauncherScript(exe("2.0.0")));
-        assert.equal(yield* fs.readFileString(onPath), posixLauncherScript(exe("2.0.0")));
+        assert.equal(
+          yield* fs.readFileString(installed),
+          posixLauncherScript(
+            path.join(
+              baseDir,
+              "runtime/versions",
+              "2.0.0",
+              "node_modules/@lag4/doer-cli/dist/bin.mjs",
+            ),
+          ),
+        );
+        assert.equal(
+          yield* fs.readFileString(onPath),
+          posixLauncherScript(
+            path.join(
+              baseDir,
+              "runtime/versions",
+              "2.0.0",
+              "node_modules/@lag4/doer-cli/dist/bin.mjs",
+            ),
+          ),
+        );
       }).pipe(Effect.provideService(HostProcess.Platform, "linux")),
   );
 
-  // regression: #45698 an update from the app left the Windows t3.cmd shim on the old runtime
-  it.effect("moves the Windows t3.cmd shim the installer wrote to the new runtime", () =>
+  // regression: #45698 an update from the app left the Windows doer.cmd shim on the old runtime
+  it.effect("moves the Windows doer.cmd shim the installer wrote to the new runtime", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-update-" });
       const baseDir = path.join(root, ".t3");
       const exe = (version: string) => path.join(baseDir, "runtime/versions", version, "t3.exe");
-      const shim = path.join(root, ".local/bin/t3.cmd");
+      const shim = path.join(root, ".local/bin/doer.cmd");
       for (const file of [exe("1.0.0"), exe("2.0.0")]) {
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, "");
@@ -280,7 +310,10 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
         }),
       );
 
-      assert.equal(yield* fs.readFileString(shim), `@echo off\r\n"${exe("2.0.0")}" %*`);
+      assert.equal(
+        yield* fs.readFileString(shim),
+        `@echo off\r\nnode "${path.join(baseDir, "runtime/versions/2.0.0/node_modules/@lag4/doer-cli/dist/bin.mjs")}" %*`,
+      );
     }).pipe(Effect.provideService(HostProcess.Platform, "win32")),
   );
 
@@ -290,8 +323,8 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-update-" });
       const baseDir = path.join(root, ".t3");
-      const installed = path.join(root, ".local/bin/t3");
-      const onPath = path.join(root, "bin/t3");
+      const installed = path.join(root, ".local/bin/doer");
+      const onPath = path.join(root, "bin/doer");
       const foreign = path.join(root, "other-home/runtime/versions/1.0.0/t3");
       const target = path.join(baseDir, "runtime/versions/2.0.0/t3");
       for (const file of [installed, foreign, target]) {

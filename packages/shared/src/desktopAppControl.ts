@@ -33,7 +33,7 @@ export function resolveDesktopAppControlAddress(input: {
   const maxPathBytes = input.platform === "linux" ? 107 : 103;
   let directory = input.joinPath(input.tempDir, `doer-${userKey}`);
   if (new TextEncoder().encode(input.joinPath(directory, socketName)).byteLength > maxPathBytes) {
-    directory = input.joinPath("/tmp", `t3code-${userKey}`);
+    directory = input.joinPath("/tmp", `doer-${userKey}`);
   }
   return {
     address: input.joinPath(directory, socketName),

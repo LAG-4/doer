@@ -199,7 +199,7 @@ describe("IdleCompactionService", () => {
     { mode: "beforeCacheExpires", override: "off", reads: 0 },
     { mode: "beforeCacheExpires", projectDisabled: true, reads: 0 },
     { mode: "beforeCacheExpires", driver: "codex", instance: "codex", reads: 0 },
-    { mode: "beforeCacheExpires", unconfigured: true, reads: 1 },
+    { mode: "beforeCacheExpires", unconfigured: true, reads: 0 },
   ] as const)(
     "loads history only for eligible idle compaction: $mode/$override/$enabled/$projectDisabled/$instance/$unconfigured",
     (scenario) => {
@@ -396,6 +396,9 @@ describe("IdleCompactionService", () => {
           getSettings: Effect.succeed({
             ...DEFAULT_SERVER_SETTINGS,
             idleCompaction: "beforeCacheExpires",
+            providerInstances: {
+              [instanceId]: { driver: ProviderDriverKind.make("claudeAgent"), enabled: true },
+            },
           }),
         }),
       );

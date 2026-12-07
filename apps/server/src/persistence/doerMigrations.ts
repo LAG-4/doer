@@ -22,6 +22,27 @@ export const ensureDoerSchemaMigrations = Effect.fn("ensureDoerSchemaMigrations"
   `;
 });
 
+const readDoerMigrationState = Effect.fn("readDoerMigrationState")(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const recorded = yield* sql<{
+    readonly migration_id: number;
+    readonly name: string;
+  }>`SELECT migration_id, name FROM doer_schema_migrations`;
+  const first = recorded.find((row) => row.migration_id === DOER_LEGACY_SCHEDULES_ID);
+  const second = recorded.find((row) => row.migration_id === NATIVE_ONE_TIME_SCHEDULES_ID);
+  if (
+    (first && first.name !== DOER_LEGACY_SCHEDULES_NAME) ||
+    (second && (second.name !== NATIVE_ONE_TIME_SCHEDULES_NAME || !first)) ||
+    recorded.length !== Number(first !== undefined) + Number(second !== undefined)
+  ) {
+    return yield* new Migrator.MigrationError({
+      kind: "BadState",
+      message: "Cannot upgrade Doer with unexpected migration history.",
+    });
+  }
+  return { first, second };
+});
+
 /**
  * Run the fork-local Doer import once. Idempotent (the import uses
  * IF NOT EXISTS / OR IGNORE) and transactional, so an interrupted run can be
@@ -30,25 +51,15 @@ export const ensureDoerSchemaMigrations = Effect.fn("ensureDoerSchemaMigrations"
  */
 export const runDoerMigrations = Effect.fn("runDoerMigrations")(function* () {
   const sql = yield* SqlClient.SqlClient;
+  // Completed Doer databases can start even when another process owns the write lock.
+  const ledger = yield* sql`SELECT name FROM sqlite_master
+    WHERE type = 'table' AND name = 'doer_schema_migrations'`;
+  if (ledger.length > 0 && (yield* readDoerMigrationState()).second) return false;
+
   return yield* sql.withTransaction(
     Effect.gen(function* () {
       yield* ensureDoerSchemaMigrations();
-      const recorded = yield* sql<{
-        readonly migration_id: number;
-        readonly name: string;
-      }>`SELECT migration_id, name FROM doer_schema_migrations`;
-      const first = recorded.find((row) => row.migration_id === DOER_LEGACY_SCHEDULES_ID);
-      const second = recorded.find((row) => row.migration_id === NATIVE_ONE_TIME_SCHEDULES_ID);
-      if (
-        (first && first.name !== DOER_LEGACY_SCHEDULES_NAME) ||
-        (second && (second.name !== NATIVE_ONE_TIME_SCHEDULES_NAME || !first)) ||
-        recorded.length !== Number(first !== undefined) + Number(second !== undefined)
-      ) {
-        return yield* new Migrator.MigrationError({
-          kind: "BadState",
-          message: "Cannot upgrade Doer with unexpected migration history.",
-        });
-      }
+      const { first, second } = yield* readDoerMigrationState();
       if (second) return false;
       if (!first) {
         yield* DoerLegacySchedules.pipe(

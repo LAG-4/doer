@@ -4,13 +4,13 @@ import * as Exit from "effect/Exit";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { migrationManifest, runMigrations } from "./Migrations.ts";
-import LegacyAutomations from "./Migrations/051_ProjectionAutomations.ts";
-import LegacyDedicated from "./Migrations/052_ProjectionAutomationsDedicatedThread.ts";
+import LegacyAutomations from "./DoerMigrations/051_ProjectionAutomations.ts";
+import LegacyDedicated from "./DoerMigrations/052_ProjectionAutomationsDedicatedThread.ts";
 import MessageContext from "./Migrations/051_ProjectionThreadMessageContext.ts";
 import TitleState from "./Migrations/052_ProjectionThreadTitleState.ts";
 import FilesViewed from "./Migrations/053_PullRequestFilesViewed.ts";
 import AutoSettle from "./Migrations/054_ProjectionThreadsAutoSettleDisabledAt.ts";
-import Memories from "./Migrations/057_DoerMemories.ts";
+import Memories from "./DoerMigrations/057_DoerMemories.ts";
 import DoerLegacySchedules from "./DoerLegacySchedules.ts";
 
 const seedAutomations = Effect.gen(function* () {
