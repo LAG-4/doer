@@ -587,10 +587,16 @@ describe("source file scroll", () => {
         await vi.waitFor(() => expect(scroller.scrollTop).toBeGreaterThan(0));
       }
 
-      const startRow = [...rows()].find(
-        (row) => row.getAttribute("data-line") === String(startLine),
+      const startRow = await vi.waitFor(
+        () => {
+          const row = [...rows()].find(
+            (row) => row.getAttribute("data-line") === String(startLine),
+          );
+          expect(row).toBeDefined();
+          return row!;
+        },
+        { timeout: 15_000, interval: 100 },
       );
-      expect(startRow).toBeDefined();
       const startRect = startRow!.getBoundingClientRect();
       const scrollerRect = scroller.getBoundingClientRect();
       const nearEdgeY = direction === "down" ? scrollerRect.bottom - 5 : scrollerRect.top + 5;
@@ -615,14 +621,19 @@ describe("source file scroll", () => {
       await anchored;
       await mouse("mouseMoved", startRect.left + 80, nearEdgeY);
       await mouse("mouseMoved", startRect.left + 80, outsideEdgeY);
-      await vi.waitFor(() => {
-        const firstMounted = Number(rows()[0]?.getAttribute("data-line"));
-        if (direction === "down") {
-          expect(firstMounted).toBeGreaterThanOrEqual(targetFirstMounted);
-        } else {
-          expect(firstMounted).toBeLessThanOrEqual(targetFirstMounted);
-        }
-      });
+      // Edge autoscroll advances per animation frame, which stalls under parallel
+      // CI load; the default 1 s wait expires mid-scroll (firstMounted ~51 of 101).
+      await vi.waitFor(
+        () => {
+          const firstMounted = Number(rows()[0]?.getAttribute("data-line"));
+          if (direction === "down") {
+            expect(firstMounted).toBeGreaterThanOrEqual(targetFirstMounted);
+          } else {
+            expect(firstMounted).toBeLessThanOrEqual(targetFirstMounted);
+          }
+        },
+        { timeout: 30_000, interval: 100 },
+      );
       await mouse("mouseReleased", startRect.left + 80, outsideEdgeY);
 
       const overlayRanges = shadowRoot()!.querySelectorAll("[data-selection-range]");
