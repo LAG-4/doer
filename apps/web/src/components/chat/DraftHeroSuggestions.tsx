@@ -162,30 +162,32 @@ export function DraftHeroSuggestions({
     startingRef.current = true;
     setBusy(true);
     setError(null);
-    try {
-      const started = await onStart({ task, answers: session.answers, summary });
-      if (started) {
-        useStarterSessions.getState().remove(targetKey, task.id);
-        setSelected(null);
-      } else {
-        setError(
-          resolveDoerMessage(
-            doerMessage(
-              "Your Task could not start. Your answers and files are kept. Check the message below or the connection, then try again.",
+    return (async () => {
+      try {
+        const started = await onStart({ task, answers: session.answers, summary });
+        if (started) {
+          useStarterSessions.getState().remove(targetKey, task.id);
+          setSelected(null);
+        } else {
+          setError(
+            resolveDoerMessage(
+              doerMessage(
+                "Your Task could not start. Your answers and files are kept. Check the message below or the connection, then try again.",
+              ),
             ),
-          ),
+          );
+        }
+      } catch (failure) {
+        setError(
+          failure instanceof Error
+            ? failure.message
+            : resolveDoerMessage(doerMessage("Your Task could not start. Please try again.")),
         );
       }
-    } catch (failure) {
-      setError(
-        failure instanceof Error
-          ? failure.message
-          : resolveDoerMessage(doerMessage("Your Task could not start. Please try again.")),
-      );
-    } finally {
+    })().finally(() => {
       startingRef.current = false;
       setBusy(false);
-    }
+    });
   }
 
   return (

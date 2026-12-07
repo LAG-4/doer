@@ -22,7 +22,7 @@ export function BrowserHandoff({ threadRef }: { threadRef: ScopedThreadRef }) {
     if (!thread || busy) return;
     setBusy(true);
     setMessage(null);
-    try {
+    return (async () => {
       const result = await interrupt({
         environmentId: threadRef.environmentId,
         input: {
@@ -38,9 +38,9 @@ export function BrowserHandoff({ threadRef }: { threadRef: ScopedThreadRef }) {
             )
           : resolveDoerMessage(doerMessage("Pausing Doer. Wait for it to stop before signing in.")),
       );
-    } finally {
+    })().finally(() => {
       setBusy(false);
-    }
+    });
   }
   function continueWith(text: string) {
     if (!composer?.current?.insertTextAtEnd(text, { ensureLeadingBoundary: true })) {

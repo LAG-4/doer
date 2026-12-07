@@ -70,32 +70,34 @@ function CliSetupActions(props: Parameters<typeof CliSetupSection>[0]) {
     pendingRef.current = true;
     setPending(true);
     setError(null);
-    try {
-      const result =
-        action === "cancel" && installation?.operationId
-          ? await cancel({
-              environmentId: props.environmentId,
-              input: { instanceId: props.instanceId, operationId: installation.operationId },
-            })
-          : await start(target);
-      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-        const cause = squashAtomCommandFailure(result);
+    return (async () => {
+      try {
+        const result =
+          action === "cancel" && installation?.operationId
+            ? await cancel({
+                environmentId: props.environmentId,
+                input: { instanceId: props.instanceId, operationId: installation.operationId },
+              })
+            : await start(target);
+        if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+          const cause = squashAtomCommandFailure(result);
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : resolveDoerMessage(doerMessage("Setup could not finish. Try again.")),
+          );
+        }
+      } catch {
         setError(
-          cause instanceof Error
-            ? cause.message
-            : resolveDoerMessage(doerMessage("Setup could not finish. Try again.")),
+          resolveDoerMessage(
+            doerMessage("Could not connect to this computer. Try again when it reconnects."),
+          ),
         );
       }
-    } catch {
-      setError(
-        resolveDoerMessage(
-          doerMessage("Could not connect to this computer. Try again when it reconnects."),
-        ),
-      );
-    } finally {
+    })().finally(() => {
       pendingRef.current = false;
       setPending(false);
-    }
+    });
   }
   return (
     <SettingsRow

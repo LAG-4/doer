@@ -31,7 +31,7 @@ export function HelpSupportSection({ connection = "unknown" }: { readonly connec
     try {
       const clipboard = navigator.clipboard;
       if (!clipboard || typeof clipboard.writeText !== "function") {
-        throw new Error("clipboard unavailable");
+        return await Promise.reject(new Error("clipboard unavailable"));
       }
       await clipboard.writeText(summary);
       setCopyFailed(false);

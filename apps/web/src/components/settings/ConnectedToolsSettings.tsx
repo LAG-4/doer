@@ -42,13 +42,13 @@ function ConnectedToolsControls({ connectionsVisible }: { connectionsVisible: bo
     if (savingRef.current) return;
     savingRef.current = true;
     setSaving(true);
-    try {
+    return (async () => {
       await update({ [key]: value });
       if (key === "enableGmailAccess") setRequestConnection(value);
-    } finally {
+    })().finally(() => {
       savingRef.current = false;
       setSaving(false);
-    }
+    });
   };
   const mixedGmail = useScopedSettingsMixed(["enableGmailAccess"]);
   const mixedSpreadsheets = useScopedSettingsMixed(["enableLocalSpreadsheetAccess"]);

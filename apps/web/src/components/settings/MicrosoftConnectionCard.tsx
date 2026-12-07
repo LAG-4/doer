@@ -150,7 +150,7 @@ function Connection({ environmentId }: { environmentId: EnvironmentId | null }) 
     inFlight.current = true;
     setBusy(true);
     setMessage(null);
-    try {
+    return (async () => {
       const result = await request({ environmentId, input: action });
       if (!mounted.current) return;
       if (result._tag === "Failure") {
@@ -170,10 +170,10 @@ function Connection({ environmentId }: { environmentId: EnvironmentId | null }) 
         setSignIn(null);
       } else if (response.kind === "sign-in") setSignIn(response.signIn);
       else setMessage(response.message);
-    } finally {
+    })().finally(() => {
       inFlight.current = false;
       if (mounted.current) setBusy(false);
-    }
+    });
   };
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Fetch the selected computer's Microsoft account from the server.
   useEffect(() => {

@@ -11,6 +11,26 @@ import {
   subscribeExperimentalConnections,
 } from "./experimentalConnectionsStore";
 
+function resolveExperimentalTransport(
+  environmentId: EnvironmentId | null,
+  prepared: ReturnType<typeof usePreparedConnection>,
+) {
+  if (environmentId === null || Option.isNone(prepared)) return null;
+  const authorization = prepared.value.httpAuthorization;
+  if (authorization !== null && authorization._tag !== "Bearer") return null;
+  return {
+    key: environmentId,
+    transport: {
+      baseUrl: prepared.value.httpBaseUrl,
+      // Arrow wrapper keeps native fetch's receiver: passing bare `fetch`
+      // and invoking it as `transport.fetchFn(...)` throws "Illegal
+      // invocation" in browsers and no request is sent.
+      fetchFn: (...args) => fetch(...args),
+      ...(authorization !== null ? { authHeader: `Bearer ${authorization.token}` } : {}),
+    } satisfies ExperimentalConnectionsTransport,
+  };
+}
+
 /**
  * Host-scoped experimental-connections flag for one computer. Shares the module cache across every
  * mounted consumer, so the Settings toggle, composer menus, and search availability always agree on
@@ -25,22 +45,7 @@ export function useExperimentalConnections(environmentId: EnvironmentId | null):
   readonly refresh: () => void;
 } {
   const prepared = usePreparedConnection(environmentId);
-  const transport = (() => {
-    if (environmentId === null || Option.isNone(prepared)) return null;
-    const authorization = prepared.value.httpAuthorization;
-    if (authorization !== null && authorization._tag !== "Bearer") return null;
-    return {
-      key: environmentId,
-      transport: {
-        baseUrl: prepared.value.httpBaseUrl,
-        // Arrow wrapper keeps native fetch's receiver: passing bare `fetch`
-        // and invoking it as `transport.fetchFn(...)` throws "Illegal
-        // invocation" in browsers and no request is sent.
-        fetchFn: (...args) => fetch(...args),
-        ...(authorization !== null ? { authHeader: `Bearer ${authorization.token}` } : {}),
-      } satisfies ExperimentalConnectionsTransport,
-    };
-  })();
+  const transport = resolveExperimentalTransport(environmentId, prepared);
   const key = transport?.key ?? "";
   const snapshot = useSyncExternalStore(
     (notify: () => void) => subscribeExperimentalConnections(key, notify),
@@ -67,11 +72,11 @@ export function useExperimentalConnections(environmentId: EnvironmentId | null):
   const setEnabled = async (enabled: boolean) => {
     if (transport === null || saving) return false;
     setSaving(true);
-    try {
+    return (async () => {
       return await saveExperimentalConnections(transport.key, transport.transport, enabled);
-    } finally {
+    })().finally(() => {
       setSaving(false);
-    }
+    });
   };
 
   const refresh = () => {

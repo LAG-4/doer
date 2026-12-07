@@ -173,41 +173,47 @@ export function GmailConnectionControl({
     operation.current = currentOperation;
     signingIn.current = true;
     attempted.current = true;
-    try {
-      const begun = await run("begin");
-      if (!state.isCurrent(currentOperation)) return;
-      if (begun?.kind === "error" || !begun || begun.kind !== "authorization") {
-        throw new Error(begun?.kind === "error" ? begun.message : "Could not start Gmail sign-in.");
-      }
-      const shell = readLocalApi()?.shell;
-      if (shell) await shell.openExternal(begun.authorizationUrl);
-      else window.open(begun.authorizationUrl, "_blank", "noopener,noreferrer");
-      // The callback completes in the external browser. Poll only during sign-in.
-      for (let attempt = 0; attempt < 120; attempt += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+    return (async () => {
+      try {
+        const begun = await run("begin");
         if (!state.isCurrent(currentOperation)) return;
-        const next = await run("status");
-        if (!state.isCurrent(currentOperation)) return;
-        if (next?.kind === "status") {
-          state.setStatus(currentOperation, next.status);
-          if (next.status.connected) return;
+        if (begun?.kind === "error" || !begun || begun.kind !== "authorization") {
+          return await Promise.reject(
+            new Error(begun?.kind === "error" ? begun.message : "Could not start Gmail sign-in."),
+          );
         }
+        const shell = readLocalApi()?.shell;
+        if (shell) await shell.openExternal(begun.authorizationUrl);
+        else window.open(begun.authorizationUrl, "_blank", "noopener,noreferrer");
+        // The callback completes in the external browser. Poll only during sign-in.
+        for (let attempt = 0; attempt < 120; attempt += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          if (!state.isCurrent(currentOperation)) return;
+          const next = await run("status");
+          if (!state.isCurrent(currentOperation)) return;
+          if (next?.kind === "status") {
+            state.setStatus(currentOperation, next.status);
+            if (next.status.connected) return;
+          }
+        }
+        return await Promise.reject(
+          new Error("Sign-in timed out or was cancelled. Connect again to retry."),
+        );
+      } catch (error) {
+        if (!state.isCurrent(currentOperation)) return;
+        toastManager.add({
+          type: "error",
+          title: resolveDoerMessage(doerMessage("Gmail connection failed")),
+          description:
+            error instanceof Error
+              ? error.message
+              : resolveDoerMessage(doerMessage("Try connecting again.")),
+        });
       }
-      throw new Error("Sign-in timed out or was cancelled. Connect again to retry.");
-    } catch (error) {
-      if (!state.isCurrent(currentOperation)) return;
-      toastManager.add({
-        type: "error",
-        title: resolveDoerMessage(doerMessage("Gmail connection failed")),
-        description:
-          error instanceof Error
-            ? error.message
-            : resolveDoerMessage(doerMessage("Try connecting again.")),
-      });
-    } finally {
+    })().finally(() => {
       state.endOperation(currentOperation);
       if (operation.current === currentOperation) signingIn.current = false;
-    }
+    });
   };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Resume the requested Gmail setup after the host connection becomes available.
@@ -233,37 +239,39 @@ export function GmailConnectionControl({
     if (currentOperation === null) return;
     operation.current = currentOperation;
     signingIn.current = false;
-    try {
-      const result = await run("disconnect");
-      // Only a confirmed server disconnect updates local state; anything
-      // else (including unreachable) keeps the last known connection.
-      if (result?.kind !== "disconnected") {
-        throw new Error(
-          result?.kind === "error" ? result.message : "Could not reach this computer.",
-        );
-      }
-      state.setStatus(currentOperation, {
-        configured: state.getSnapshot().status?.configured ?? true,
-        connected: false,
-        email: null,
-      });
-    } catch (error) {
-      toastManager.add({
-        type: "error",
-        title: resolveDoerMessage(doerMessage("Couldn't disconnect Gmail")),
-        description:
-          error instanceof Error
-            ? error.message
-            : resolveDoerMessage(
-                doerMessage(
-                  "Try again while online, or revoke Doer in your Google account connections.",
+    return (async () => {
+      try {
+        const result = await run("disconnect");
+        // Only a confirmed server disconnect updates local state; anything
+        // else (including unreachable) keeps the last known connection.
+        if (result?.kind !== "disconnected") {
+          return await Promise.reject(
+            new Error(result?.kind === "error" ? result.message : "Could not reach this computer."),
+          );
+        }
+        state.setStatus(currentOperation, {
+          configured: state.getSnapshot().status?.configured ?? true,
+          connected: false,
+          email: null,
+        });
+      } catch (error) {
+        toastManager.add({
+          type: "error",
+          title: resolveDoerMessage(doerMessage("Couldn't disconnect Gmail")),
+          description:
+            error instanceof Error
+              ? error.message
+              : resolveDoerMessage(
+                  doerMessage(
+                    "Try again while online, or revoke Doer in your Google account connections.",
+                  ),
                 ),
-              ),
-      });
-    } finally {
+        });
+      }
+    })().finally(() => {
       state.endOperation(currentOperation);
       void refresh();
-    }
+    });
   };
 
   if (!host.reachable) return null;

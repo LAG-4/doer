@@ -164,6 +164,22 @@ function MemoryRow(props: {
 
 const MemoMemoryRow = memo(MemoryRow);
 
+function resolveMemoryTransport(prepared: ReturnType<typeof usePreparedConnection>) {
+  if (Option.isNone(prepared)) return null;
+  const authorization = prepared.value.httpAuthorization;
+  if (authorization !== null && authorization._tag !== "Bearer") return { relay: true as const };
+  return {
+    transport: {
+      baseUrl: prepared.value.httpBaseUrl,
+      // Arrow wrapper keeps native fetch's receiver: passing bare `fetch`
+      // and invoking it as `transport.fetchFn(...)` throws "Illegal
+      // invocation" in browsers and no request is sent.
+      fetchFn: (...args) => fetch(...args),
+      ...(authorization !== null ? { authHeader: `Bearer ${authorization.token}` } : {}),
+    } satisfies DoerMemoryTransport,
+  };
+}
+
 export function MemoryManager(props: {
   environmentId: EnvironmentId;
   scope: DoerMemoryScope;
@@ -174,21 +190,7 @@ export function MemoryManager(props: {
   description: string;
 }) {
   const prepared = usePreparedConnection(props.environmentId);
-  const connection = (() => {
-    if (Option.isNone(prepared)) return null;
-    const authorization = prepared.value.httpAuthorization;
-    if (authorization !== null && authorization._tag !== "Bearer") return { relay: true as const };
-    return {
-      transport: {
-        baseUrl: prepared.value.httpBaseUrl,
-        // Arrow wrapper keeps native fetch's receiver: passing bare `fetch`
-        // and invoking it as `transport.fetchFn(...)` throws "Illegal
-        // invocation" in browsers and no request is sent.
-        fetchFn: (...args) => fetch(...args),
-        ...(authorization !== null ? { authHeader: `Bearer ${authorization.token}` } : {}),
-      } satisfies DoerMemoryTransport,
-    };
-  })();
+  const connection = resolveMemoryTransport(prepared);
   if (connection === null) {
     return (
       <SettingsSection id={props.sectionId} title={props.title}>
@@ -313,20 +315,22 @@ function MemoryManagerLoaded(props: {
       return;
     }
     setNotice(done);
-    try {
-      const generation = (loadGeneration.current += 1);
-      const loaded = await load();
-      if (loadGeneration.current === generation) setEntries(loaded);
-    } catch {
-      // The save succeeded; only the refresh failed.
-      setError(
-        resolveDoerMessage(
-          doerMessage("Saved, but the list could not be refreshed. Reopen Settings to see it."),
-        ),
-      );
-    } finally {
+    return (async () => {
+      try {
+        const generation = (loadGeneration.current += 1);
+        const loaded = await load();
+        if (loadGeneration.current === generation) setEntries(loaded);
+      } catch {
+        // The save succeeded; only the refresh failed.
+        setError(
+          resolveDoerMessage(
+            doerMessage("Saved, but the list could not be refreshed. Reopen Settings to see it."),
+          ),
+        );
+      }
+    })().finally(() => {
       setBusy(false);
-    }
+    });
   };
 
   const add = () => {

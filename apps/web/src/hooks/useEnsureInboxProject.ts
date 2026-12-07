@@ -80,7 +80,7 @@ export function useEnsureInboxProject() {
     if (mountedRef.current) {
       setIsEnsuring(true);
     }
-    try {
+    return (async () => {
       // The store snapshot can land just after prepare ran (e.g. a slow
       // first sync racing a startup-provisioned inbox). Prefer it over a
       // doomed duplicate create.
@@ -119,12 +119,12 @@ export function useEnsureInboxProject() {
         await new Promise((resolve) => setTimeout(resolve, ENSURE_INBOX_STORE_POLL_MS));
       }
       return findInboxProjectRef(readProjects(), { inboxProjectId, inboxWorkspaceRoot });
-    } finally {
+    })().finally(() => {
       unmarkInboxProvisioning(projectId);
       if (mountedRef.current) {
         setIsEnsuring(false);
       }
-    }
+    });
   };
 
   return { prepareInboxProject, settleInboxProject, isInboxCapable, isEnsuring };

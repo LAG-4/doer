@@ -353,14 +353,11 @@ export function SpreadsheetSurface({
           type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         }),
       );
-      try {
-        const anchor = window.document.createElement("a");
-        anchor.href = url;
-        anchor.download = baseName;
-        anchor.click();
-      } finally {
-        setTimeout(() => URL.revokeObjectURL(url), 30_000);
-      }
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      const anchor = window.document.createElement("a");
+      anchor.href = url;
+      anchor.download = baseName;
+      anchor.click();
       toastManager.add({
         type: "success",
         title: resolveDoerMessage(doerMessage("Download started")),
@@ -383,7 +380,7 @@ export function SpreadsheetSurface({
     if (!current) return;
     try {
       if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-        throw new Error("Clipboard unavailable");
+        return await Promise.reject(new Error("Clipboard unavailable"));
       }
       const displayGrid = displaysRef.current ?? current.rows;
       await navigator.clipboard.writeText(spreadsheetGridToTsv(displayGrid));

@@ -49,7 +49,8 @@ export function SpreadsheetAttachmentSurface({
     void (async () => {
       try {
         const response = await fetch(url);
-        if (!response.ok) throw new Error(`Attachment fetch failed: ${response.status}`);
+        if (!response.ok)
+          return await Promise.reject(new Error(`Attachment fetch failed: ${response.status}`));
         const bytes = new Uint8Array(await response.arrayBuffer());
         const parsed = await parseSpreadsheet(bytes, sheetIndex);
         if (!cancelled) setLoaded({ url, bytes, parsed, error: null });
