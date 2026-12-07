@@ -1,5 +1,6 @@
 import type { ExpoConfig } from "expo/config";
 
+import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
 import { BRAND_ASSET_PATHS } from "../../scripts/lib/brand-assets.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
 
@@ -115,8 +116,8 @@ function resolveAppVariant(value: string | undefined): AppVariant {
 }
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
-// Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
-const HOSTED_APP_HOST = "app.t3.codes";
+// Copied Task links open the app. The Doer site lists every variant's identifiers.
+const HOSTED_APP_HOST = new URL(DEFAULT_HOSTED_APP_URL).host;
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
   : variant.iosBundleIdentifier;

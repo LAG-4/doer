@@ -131,6 +131,8 @@ function MemorySettingsSection(props: {
         return;
       }
       setNotice(done);
+      // No try/finally: React Compiler cannot lower a finalizer, and every path
+      // below reaches the trailing setBusy(false) (state setters do not throw).
       try {
         const generation = (loadGeneration.current += 1);
         const loaded = await load();
@@ -144,9 +146,8 @@ function MemorySettingsSection(props: {
             ),
           ),
         );
-      } finally {
-        setBusy(false);
       }
+      setBusy(false);
     },
     [busy, load, resolved],
   );
