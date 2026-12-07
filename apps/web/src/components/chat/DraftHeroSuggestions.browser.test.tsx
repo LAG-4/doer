@@ -87,8 +87,11 @@ it("uses an accessible modal, focuses the review, and closes with Escape without
 it("shows compact guided tasks only while Simple Mode is on", async () => {
   resetSetup();
   const target = DraftId.make("guided-mode-toggle");
-  const task = (
+  // A new key forces React to remount: rerendering the identical element would
+  // bail out and never re-read the mocked setting.
+  const makeTask = (key: string) => (
     <DraftHeroSuggestions
+      key={key}
       draftTarget={target}
       environmentId={EnvironmentId.make("guided-mode")}
       visible
@@ -101,10 +104,10 @@ it("shows compact guided tasks only while Simple Mode is on", async () => {
     />
   );
   mode.simple = true;
-  await using screen = await render(task, { container });
+  await using screen = await render(makeTask("simple"), { container });
   expect(container.textContent).toContain("Understand a document");
   mode.simple = false;
-  await screen.rerender(task);
+  await screen.rerender(makeTask("plain"));
   expect(container.textContent).not.toContain("Understand a document");
   expect(container.querySelector("button")).toBeNull();
   mode.simple = true;

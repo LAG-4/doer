@@ -1,4 +1,3 @@
-import { __setClientSettingsForTests, getClientSettings } from "~/hooks/useSettings";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   AuthSourceControlWriteScope,
@@ -361,6 +360,9 @@ it("updates the draft base branch instead of checking out a previous worktree wh
     envMode: "worktree",
   });
 
+  // Imported lazily: this file mocks ~/state/session, and a top-level import of
+  // ~/hooks/useSettings would pull that mock into a cycle and break mock setup.
+  const { __setClientSettingsForTests, getClientSettings } = await import("~/hooks/useSettings");
   __setClientSettingsForTests({ ...getClientSettings(), simpleModeEnabled: false });
   await using _screen = await render(
     <Panel

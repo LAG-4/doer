@@ -76,7 +76,7 @@ it("keeps the search query and results after opening a result", async () => {
   await expect.element(search).toHaveValue("search-");
   await expect.element(search).toHaveFocus();
   await expect.element(results.getByRole("option")).toHaveLength(2);
-  await screen.getByRole("button", { name: "Clear thread search" }).click();
+  await screen.getByRole("button", { name: "Clear Task search" }).click();
   await recent.click();
   await expect
     .element(page.getByRole("menuitem", { name: "search-", exact: true }))
