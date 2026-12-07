@@ -15,9 +15,9 @@ vi.mock("~/hooks/useSettings", () => ({
   useClientSettings: (selector: (settings: { simpleModeEnabled: boolean }) => unknown) =>
     selector({ simpleModeEnabled: mode.simple }),
 }));
-vi.mock(import("@tanstack/react-router"), async (original) => ({
-  ...(await original()),
-  Link: "a",
+vi.mock(import("@tanstack/react-router"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  Link: (({ children }: { children?: unknown }) => children) as never,
 }));
 
 import { DraftHeroSuggestions } from "./DraftHeroSuggestions";
