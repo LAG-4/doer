@@ -1,3 +1,5 @@
+import { msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import {
   getExperimentalConnections,
   setExperimentalConnections,
@@ -5,15 +7,9 @@ import {
 } from "@t3tools/client-runtime/experimental-connections";
 
 /**
- * Shared experimental-connections flag cache for one web client.
- *
- * Every mounted consumer (Settings toggle, composer plugin menus, search
- * availability) subscribes to the same per-computer entry, so a toggle in
- * Settings updates all of them without refetching. Sequence numbers guard
- * the whole round trip: a slow GET started before a successful POST can
- * never overwrite the newer value. No polling — consumers load on mount
- * and revalidate on window focus; the server rechecks the flag on every
- * gated call regardless of what the client cached.
+ * Shared experimental-connections flag cache for one web client. Every mounted consumer (Settings
+ * toggle, composer plugin menus, search availability) subscribes to the same per-computer entry, so a
+ * toggle in Settings updates all of them without refetching.
  */
 export interface ExperimentalConnectionsSnapshot {
   /** Null until the first GET resolves. */
@@ -85,7 +81,7 @@ export async function refreshExperimentalConnections(
       error:
         error instanceof Error
           ? error.message
-          : "Could not load the experimental-connections setting.",
+          : resolveDoerMessage(doerMessage("Could not load the experimental-connections setting.")),
     });
     return;
   }
@@ -120,7 +116,7 @@ export async function saveExperimentalConnections(
       error:
         error instanceof Error
           ? error.message
-          : "Could not save the experimental-connections setting.",
+          : resolveDoerMessage(doerMessage("Could not save the experimental-connections setting.")),
     });
     return false;
   }

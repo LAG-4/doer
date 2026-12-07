@@ -1,20 +1,13 @@
 /**
- * InboxProvisioning - ensures the Codex-style no-folder workspace exists.
- *
- * On every startup the server reuses the active project rooted at the inbox
- * root (`~/Documents/Doer`, see `InboxWorkspace`), or creates it (including
- * the directory itself) when missing. The resolved ids flow into the welcome
- * payload so clients can treat an inbox-only workspace as fresh for
- * first-run purposes and land new chats there without asking for a folder.
- * Provisioning failures degrade to "no inbox" instead of failing startup.
- *
- * @module InboxProvisioning
+ * InboxProvisioning - ensures the Codex-style no-folder workspace exists. On every startup the server
+ * reuses the active project rooted at the inbox root (`~/Documents/Doer`, see `InboxWorkspace`), or
+ * creates it (including the directory itself) when missing.
  */
 
 import { CommandId, ProjectId } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Cause from "effect/Cause";
-import * as Crypto from "effect/Crypto";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -25,7 +18,7 @@ import { INBOX_PROJECT_TITLE, resolveInboxRoot } from "./InboxWorkspace.ts";
 import { ServerConfig } from "../config.ts";
 
 export const resolveInboxWelcomeTargets = Effect.gen(function* () {
-  const crypto = yield* Crypto.Crypto;
+  const random = yield* SecureRandom.SecureRandom;
   const path = yield* Path.Path;
   const fileSystem = yield* FileSystem.FileSystem;
   const homeDir = yield* HostProcess.HomeDirectory;
@@ -50,8 +43,8 @@ export const resolveInboxWelcomeTargets = Effect.gen(function* () {
   }
 
   const { project, created } = yield* projects.bootstrap({
-    commandId: CommandId.make(yield* crypto.randomUUIDv4()),
-    projectId: ProjectId.make(yield* crypto.randomUUIDv4()),
+    commandId: CommandId.make(yield* random.uuidV4()),
+    projectId: ProjectId.make(yield* random.uuidV4()),
     workspaceRoot: inboxRoot,
     title: INBOX_PROJECT_TITLE,
     createWorkspaceRootIfMissing: true,
@@ -59,11 +52,11 @@ export const resolveInboxWelcomeTargets = Effect.gen(function* () {
   const inboxProjectId = project.id;
   return { inboxProjectId, inboxProjectCreated: created, inboxWorkspaceRoot: inboxRoot } as const;
 }).pipe(
-  Effect.catchCause((cause) =>
-    Cause.hasInterrupts(cause)
-      ? Effect.failCause(cause)
-      : Effect.logWarning("inbox workspace provisioning failed", {
-          cause: Cause.pretty(cause),
-        }).pipe(Effect.as({} as const)),
+  Effect.catchCauseIf(
+    (cause) => !Cause.hasInterrupts(cause),
+    (cause) =>
+      Effect.logWarning("inbox workspace provisioning failed", {
+        cause: Cause.pretty(cause),
+      }).pipe(Effect.as({} as const)),
   ),
 );

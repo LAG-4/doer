@@ -1,3 +1,4 @@
+import * as HostProcess from "@t3tools/shared/HostProcess";
 // @effect-diagnostics nodeBuiltinImport:off
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -12,13 +13,15 @@ export const layer = Layer.effect(
   MicrosoftConnection,
   Effect.gen(function* () {
     const secrets = yield* ServerSecretStore;
+    const environment = yield* HostProcess.Environment;
+    const runPromise = Effect.runPromiseWith(yield* Effect.context<never>());
     return new MicrosoftAccount({
-      clientId: process.env.DOER_MICROSOFT_CLIENT_ID?.trim() ?? "",
+      clientId: environment.DOER_MICROSOFT_CLIENT_ID?.trim() ?? "",
       fetch: globalThis.fetch,
       storage: {
-        get: (name) => Effect.runPromise(secrets.get(name)).then(Option.getOrNull),
-        set: (name, value) => Effect.runPromise(secrets.set(name, value)),
-        remove: (name) => Effect.runPromise(secrets.remove(name)),
+        get: (name) => runPromise(secrets.get(name)).then(Option.getOrNull),
+        set: (name, value) => runPromise(secrets.set(name, value)),
+        remove: (name) => runPromise(secrets.remove(name)),
       },
     });
   }),

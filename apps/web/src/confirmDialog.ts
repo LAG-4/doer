@@ -11,12 +11,14 @@ export type ConfirmDialogState =
       readonly message: string;
       readonly variant: ConfirmDialogVariant;
       readonly dontAskAgainLabel: string | null;
+      readonly initialFocus: ConfirmDialogOptions["initialFocus"];
     }
   | {
       readonly status: "closing";
       readonly message: string;
       readonly variant: ConfirmDialogVariant;
       readonly dontAskAgainLabel: string | null;
+      readonly initialFocus: ConfirmDialogOptions["initialFocus"];
     };
 
 type PendingConfirmation = {
@@ -24,6 +26,7 @@ type PendingConfirmation = {
   readonly variant: ConfirmDialogVariant;
   readonly dontAskAgainLabel: string | null;
   readonly resolve: (result: ConfirmDialogResult) => void;
+  readonly initialFocus: ConfirmDialogOptions["initialFocus"];
 };
 
 const DEFAULT_DONT_ASK_AGAIN_LABEL = "Don't ask again";
@@ -38,7 +41,6 @@ const idleState: ConfirmDialogState = { status: "idle" };
 let state: ConfirmDialogState = idleState;
 let activeConfirmation: PendingConfirmation | null = null;
 let queuedConfirmations: PendingConfirmation[] = [];
-let registeredHostCount = 0;
 const listeners = new Set<() => void>();
 
 function publish(next: ConfirmDialogState): void {
@@ -62,30 +64,16 @@ export function readConfirmDialogState(): ConfirmDialogState {
   return state;
 }
 
-export function subscribeConfirmDialog(listener: () => void): () => void {
+/**
+ * Only themed hosts subscribe, so a subscriber is a mounted host. When the last
+ * one leaves, pending confirmations resolve as cancelled.
+ */
+export function subscribeConfirmDialogHost(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
-    listeners.delete(listener);
-  };
-}
-
-/**
- * Registers the renderer host that can present themed confirmations. The
- * returned cleanup function also cancels any request left without a host.
- */
-export function registerConfirmDialogHost(): () => void {
-  registeredHostCount += 1;
-  let registered = true;
-
-  return () => {
-    if (!registered) return;
-    registered = false;
-    registeredHostCount = Math.max(0, registeredHostCount - 1);
-
-    if (registeredHostCount === 0) {
-      resolvePendingConfirmations(false);
-      publish(idleState);
-    }
+    if (!listeners.delete(listener) || listeners.size > 0) return;
+    resolvePendingConfirmations(false);
+    publish(idleState);
   };
 }
 
@@ -98,7 +86,7 @@ export function requestConfirmDialogWithDontAskAgain(
   message: string,
   options?: ConfirmDialogOptions,
 ): Promise<ConfirmDialogResult> | undefined {
-  if (registeredHostCount === 0) return undefined;
+  if (listeners.size === 0) return undefined;
 
   const variant = options?.variant ?? "default";
   const dontAskAgainLabel = resolveDontAskAgainLabel(options);
@@ -107,6 +95,7 @@ export function requestConfirmDialogWithDontAskAgain(
       message,
       variant,
       dontAskAgainLabel,
+      initialFocus: options?.initialFocus,
       resolve,
     } satisfies PendingConfirmation;
     if (activeConfirmation || state.status === "closing") {
@@ -115,7 +104,13 @@ export function requestConfirmDialogWithDontAskAgain(
     }
 
     activeConfirmation = pending;
-    publish({ status: "confirming", message, variant, dontAskAgainLabel });
+    publish({
+      status: "confirming",
+      message,
+      variant: pending.variant,
+      initialFocus: pending.initialFocus,
+      dontAskAgainLabel,
+    });
   });
 
   return confirmation;
@@ -145,6 +140,7 @@ export function respondToConfirmDialog(confirmed: boolean, dontAskAgain = false)
     message: state.message,
     variant: state.variant,
     dontAskAgainLabel: state.dontAskAgainLabel,
+    initialFocus: state.initialFocus,
   });
 }
 
@@ -163,14 +159,14 @@ export function completeConfirmDialogClose(): void {
     message: next.message,
     variant: next.variant,
     dontAskAgainLabel: next.dontAskAgainLabel,
+    initialFocus: next.initialFocus,
   });
 }
 
 export function resetConfirmDialogForTests(): void {
-  resolvePendingConfirmations(false);
-  registeredHostCount = 0;
-  publish(idleState);
   listeners.clear();
+  resolvePendingConfirmations(false);
+  publish(idleState);
 }
 
 export function isConfirmDialogActive(): boolean {

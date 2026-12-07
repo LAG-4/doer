@@ -1,0 +1,38 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Page not found - Doer">
+  <section class="container missing">
+    <h1 class="display">Page not found</h1>
+    <p>That page may have moved. Head back to Doer or find the installer for your computer.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/">Back to Doer</a>
+      <a class="btn btn-ghost" href="/download">Download Doer</a>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .missing {
+    padding-block: clamp(4rem, 12vw, 9rem);
+  }
+
+  .missing h1 {
+    font-size: clamp(2.5rem, 7vw, 5rem);
+    line-height: 1;
+    margin: 0;
+  }
+
+  .missing p {
+    line-height: 1.6;
+    max-width: 45ch;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 1.5rem;
+  }
+</style>

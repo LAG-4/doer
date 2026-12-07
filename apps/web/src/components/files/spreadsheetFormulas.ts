@@ -186,11 +186,9 @@ function typedRawValue(text: string): string | number | boolean | null {
 }
 
 /**
- * Evaluate every formula in row-major dependency order and return a display
- * grid: formula cells show computed text, everything else is untouched.
- * Circular references display #CYCLE! (propagated to dependents),
- * unparseable bodies display #ERROR!. Without an engine (failed load), the
- * raw grid passes through so formulas still read as text.
+ * Evaluate every formula in row-major dependency order and return a display grid: formula cells show
+ * computed text, everything else is untouched. Circular references display #CYCLE! (propagated to
+ * dependents), unparseable bodies display #ERROR!.
  */
 export function evaluateSpreadsheetFormulas(
   rows: readonly (readonly string[])[],

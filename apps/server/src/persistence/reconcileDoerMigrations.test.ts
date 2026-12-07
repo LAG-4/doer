@@ -4,13 +4,13 @@ import * as Exit from "effect/Exit";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { migrationManifest, runMigrations } from "./Migrations.ts";
-import LegacyAutomations from "./Migrations/051_ProjectionAutomations.ts";
-import LegacyDedicated from "./Migrations/052_ProjectionAutomationsDedicatedThread.ts";
+import LegacyAutomations from "./DoerMigrations/051_ProjectionAutomations.ts";
+import LegacyDedicated from "./DoerMigrations/052_ProjectionAutomationsDedicatedThread.ts";
 import MessageContext from "./Migrations/051_ProjectionThreadMessageContext.ts";
 import TitleState from "./Migrations/052_ProjectionThreadTitleState.ts";
 import FilesViewed from "./Migrations/053_PullRequestFilesViewed.ts";
 import AutoSettle from "./Migrations/054_ProjectionThreadsAutoSettleDisabledAt.ts";
-import Memories from "./Migrations/057_DoerMemories.ts";
+import Memories from "./DoerMigrations/057_DoerMemories.ts";
 import DoerLegacySchedules from "./DoerLegacySchedules.ts";
 
 const seedAutomations = Effect.gen(function* () {
@@ -47,13 +47,12 @@ describe("Doer upgrade", () => {
       yield* seedAutomations;
       yield* sql`INSERT INTO doer_memories VALUES ('memory', 'about-you', NULL, 'My preference', 'thread', '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z')`;
       const executed = yield* runMigrations();
-      expect(executed.slice(-2)).toEqual([
-        [61, "PullRequestReviewGuides"],
-        [62, "ThreadFailureLookupIndex"],
-      ]);
+      expect(executed).toEqual(migrationManifest.filter(([id]) => id >= 55));
       // The canonical return carries no fork entry: the import tracks itself
       // in doer_schema_migrations.
-      expect(executed.every(([id]) => id <= 62)).toBe(true);
+      expect(
+        executed.every(([id]) => migrationManifest.some(([canonical]) => canonical === id)),
+      ).toBe(true);
       expect(yield* runMigrations()).toEqual([]);
       const rows = yield* sql<{
         task_id: string;
@@ -68,10 +67,14 @@ describe("Doer upgrade", () => {
         timezone: "Asia/Kolkata",
       });
       expect(rows[1]).toMatchObject({ task_id: "once", enabled: 0 });
-      expect(JSON.parse(rows[1]!.schedule_json).onceAt).toBe("2026-10-12T00:00:00.000Z");
+      expect(JSON.parse(rows[1]!.schedule_json)).toEqual({
+        type: "once",
+        runAt: "2026-10-12T00:00:00.000Z",
+      });
       expect(yield* sql`SELECT * FROM doer_memories`).toHaveLength(1);
       expect(yield* sql`SELECT migration_id, name FROM doer_schema_migrations`).toEqual([
         { migration_id: 1, name: "LegacySchedules" },
+        { migration_id: 2, name: "NativeOneTimeSchedules" },
       ]);
       expect(yield* sql`SELECT * FROM doer_legacy_migration_history`).toHaveLength(7);
       expect(yield* sql`SELECT name FROM effect_sql_migrations WHERE migration_id = 55`).toEqual([
@@ -93,21 +96,29 @@ describe("Doer upgrade", () => {
       yield* sql`INSERT INTO projection_automations (automation_id, project_id, thread_id, title, prompt, schedule_json, state, next_fire_at, runs_json, created_at, updated_at)
       VALUES ('daily', 'project', 'thread', 'Reminder', 'Hello', '{"kind":"daily","time":"09:00","timezone":"Asia/Kolkata"}', 'active', '2026-10-12T00:00:00.000Z', '[]', '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z')`;
       yield* DoerLegacySchedules;
+      yield* sql`UPDATE scheduled_tasks
+        SET schedule_json = '{"type":"interval","everyMs":86400000,"onceAt":"2026-10-12T00:00:00.000Z"}'
+        WHERE task_id = 'daily'`;
       yield* sql`INSERT INTO effect_sql_migrations (migration_id, name) VALUES (61, 'DoerLegacySchedules')`;
       yield* sql`INSERT INTO doer_memories VALUES ('memory', 'about-you', NULL, 'My preference', 'thread', '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z')`;
 
       const executed = yield* runMigrations();
-      expect(executed).toEqual([
-        [61, "PullRequestReviewGuides"],
-        [62, "ThreadFailureLookupIndex"],
-      ]);
+      expect(executed).toEqual(migrationManifest.filter(([id]) => id > 60));
       expect(yield* runMigrations()).toEqual([]);
 
       // The completed import transferred to the fork ledger instead of
       // re-running: the one task and the one memory are exactly what the Doer
       // release had written.
-      expect(yield* sql`SELECT task_id, enabled FROM scheduled_tasks`).toEqual([
-        { task_id: "daily", enabled: 1 },
+      expect(
+        yield* sql`SELECT task_id, enabled, schedule_json, next_run_at, thread_mode FROM scheduled_tasks`,
+      ).toEqual([
+        {
+          task_id: "daily",
+          enabled: 1,
+          schedule_json: '{"type":"once","runAt":"2026-10-12T00:00:00.000Z"}',
+          next_run_at: "2026-10-12T00:00:00.000Z",
+          thread_mode: "continue",
+        },
       ]);
       expect(yield* sql`SELECT * FROM doer_memories`).toHaveLength(1);
       expect(
@@ -117,12 +128,12 @@ describe("Doer upgrade", () => {
         migration_id: number;
         name: string;
       }>`SELECT migration_id, name FROM effect_sql_migrations WHERE migration_id >= 61 ORDER BY migration_id`;
-      expect(history).toEqual([
-        { migration_id: 61, name: "PullRequestReviewGuides" },
-        { migration_id: 62, name: "ThreadFailureLookupIndex" },
-      ]);
+      expect(history.map((row) => [row.migration_id, row.name])).toEqual(
+        migrationManifest.filter(([id]) => id > 60),
+      );
       expect(yield* sql`SELECT migration_id, name FROM doer_schema_migrations`).toEqual([
         { migration_id: 1, name: "LegacySchedules" },
+        { migration_id: 2, name: "NativeOneTimeSchedules" },
       ]);
       expect(yield* sql`SELECT migration_id, name FROM doer_legacy_migration_history`).toEqual([
         { migration_id: 61, name: "DoerLegacySchedules" },
@@ -134,10 +145,7 @@ describe("Doer upgrade", () => {
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const executed = yield* runMigrations();
-      expect(executed.slice(-2)).toEqual([
-        [61, "PullRequestReviewGuides"],
-        [62, "ThreadFailureLookupIndex"],
-      ]);
+      expect(executed).toEqual(migrationManifest);
       const history = yield* sql<{
         migration_id: number;
         name: string;
@@ -151,6 +159,7 @@ describe("Doer upgrade", () => {
       expect(yield* sql`SELECT * FROM scheduled_tasks`).toEqual([]);
       expect(yield* sql`SELECT migration_id, name FROM doer_schema_migrations`).toEqual([
         { migration_id: 1, name: "LegacySchedules" },
+        { migration_id: 2, name: "NativeOneTimeSchedules" },
       ]);
       expect(yield* runMigrations()).toEqual([]);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
@@ -164,12 +173,10 @@ describe("Doer upgrade", () => {
         yield* sql`SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('doer_schema_migrations', 'doer_memories')`,
       ).toEqual([]);
       const executed = yield* runMigrations();
-      expect(executed.slice(-2)).toEqual([
-        [61, "PullRequestReviewGuides"],
-        [62, "ThreadFailureLookupIndex"],
-      ]);
+      expect(executed).toEqual(migrationManifest.filter(([id]) => id > 60));
       expect(yield* sql`SELECT migration_id, name FROM doer_schema_migrations`).toEqual([
         { migration_id: 1, name: "LegacySchedules" },
+        { migration_id: 2, name: "NativeOneTimeSchedules" },
       ]);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
@@ -217,7 +224,7 @@ describe("Doer upgrade", () => {
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       yield* runMigrations();
-      yield* sql`INSERT INTO doer_schema_migrations (migration_id, name) VALUES (2, 'FutureForkMigration')`;
+      yield* sql`INSERT INTO doer_schema_migrations (migration_id, name) VALUES (3, 'FutureForkMigration')`;
       const before = yield* sql`SELECT * FROM effect_sql_migrations ORDER BY migration_id`;
 
       const exit = yield* Effect.exit(runMigrations());

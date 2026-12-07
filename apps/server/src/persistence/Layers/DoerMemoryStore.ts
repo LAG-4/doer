@@ -240,31 +240,30 @@ const makeDoerMemoryStore = Effect.gen(function* () {
     );
 
   const updateById: DoerMemoryStoreShape["updateById"] = (input: DoerMemoryUpdateInput) =>
-    getByIdRow({ id: input.id })
-      .pipe(Effect.mapError(toPersistenceSqlError("DoerMemoryStore.updateById:query")))
-      .pipe(
-        Effect.flatMap((existing) => {
-          if (existing._tag === "None") {
-            return Effect.succeed(false);
-          }
-          const current = existing.value;
-          return validateWrite("DoerMemoryStore.updateById", {
-            scope: current.scope,
-            projectId: current.projectId,
-            content: input.content,
-            id: input.id,
-          }).pipe(
-            Effect.andThen(() =>
-              writeOneRow(
-                "DoerMemoryStore.updateById",
-                updateContentById(input).pipe(
-                  Effect.mapError(toPersistenceSqlError("DoerMemoryStore.updateById:query")),
-                ),
+    getByIdRow({ id: input.id }).pipe(
+      Effect.mapError(toPersistenceSqlError("DoerMemoryStore.updateById:query")),
+      Effect.flatMap((existing) => {
+        if (existing._tag === "None") {
+          return Effect.succeed(false);
+        }
+        const current = existing.value;
+        return validateWrite("DoerMemoryStore.updateById", {
+          scope: current.scope,
+          projectId: current.projectId,
+          content: input.content,
+          id: input.id,
+        }).pipe(
+          Effect.andThen(() =>
+            writeOneRow(
+              "DoerMemoryStore.updateById",
+              updateContentById(input).pipe(
+                Effect.mapError(toPersistenceSqlError("DoerMemoryStore.updateById:query")),
               ),
             ),
-          );
-        }),
-      );
+          ),
+        );
+      }),
+    );
 
   const deleteById: DoerMemoryStoreShape["deleteById"] = (input) =>
     writeOneRow(

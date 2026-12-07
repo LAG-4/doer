@@ -1,10 +1,19 @@
-import { createFileRoute, redirect, useLocation } from "@tanstack/react-router";
+import { createFileRoute, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
+import * as Option from "effect/Option";
 
 import { NoProjectsHero } from "../components/NoProjectsHero";
+import { useClientSettings } from "../hooks/useSettings";
 import { WelcomeWizard } from "../components/onboarding/WelcomeWizard";
+import { WelcomePage } from "../components/onboarding/WelcomePage";
+import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+import { useEnvironments, usePrimaryEnvironmentId } from "../state/environments";
 
-/** Onboarding overlays the workspace. Visiting /welcome reopens setup. */
+const decodeEnvironmentId = Schema.decodeOption(EnvironmentId);
+const decodeProviderInstanceId = Schema.decodeUnknownOption(ProviderInstanceId);
+
 export const Route = createFileRoute("/welcome")({
   beforeLoad: ({ context }) => {
     const { authGateState } = context;
@@ -12,31 +21,74 @@ export const Route = createFileRoute("/welcome")({
       throw redirect({ to: "/pair", replace: true });
     }
   },
+  // `setup` names an agent to start setting up, as a chat banner's Set up button asks.
+  validateSearch: (raw: Record<string, unknown>): { setup?: ProviderInstanceId | undefined } => ({
+    setup: Option.getOrUndefined(decodeProviderInstanceId(raw.setup)),
+  }),
   component: WelcomeRouteView,
 });
 
 function WelcomeRouteView() {
-  // The root shell can remount this pending outlet after the location changes.
-  // Never reopen setup while the destination route is still loading.
+  const navigate = useNavigate();
+  const hash = useLocation({ select: (location) => location.hash });
+  const { setup: setupInstanceId } = Route.useSearch();
+  const reviewProjects = hash.startsWith("projects:");
+  const resumeAgents = hash.startsWith("agents:");
+  // Sign-in and project import shortcuts carry the computer they were opened for.
+  const resumeEnvironmentId =
+    resumeAgents || reviewProjects
+      ? Option.getOrUndefined(decodeEnvironmentId(hash.slice(hash.indexOf(":") + 1)))
+      : undefined;
+  const simpleMode = useClientSettings((settings) => settings.simpleModeEnabled);
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const { environments, isReady } = useEnvironments();
+  // Trust the id only once the catalog has it.
+  const waitingForCatalog =
+    !isReady && (resumeEnvironmentId !== undefined || primaryEnvironmentId === null);
+  const resumeKnown =
+    resumeEnvironmentId !== undefined &&
+    environments.some((environment) => environment.environmentId === resumeEnvironmentId);
+  // An import shortcut must never silently switch to a different computer.
+  const environmentId =
+    (resumeKnown ? resumeEnvironmentId : undefined) ??
+    (reviewProjects ? null : primaryEnvironmentId);
+  // A Set up asked for one computer never starts on another.
+  const setupForEnvironment = resumeAgents && !resumeKnown ? undefined : setupInstanceId;
+  // The root can remount this pending outlet after navigation; do not reopen setup.
   const isWelcomeRoute = useLocation({ select: (location) => location.pathname === "/welcome" });
   const [dismissed, setDismissed] = useState(false);
+  const openNewThread = useNewThreadHandler();
+  if (simpleMode && !reviewProjects && setupForEnvironment === undefined && !resumeAgents) {
+    return (
+      <>
+        <NoProjectsHero />
+        {isWelcomeRoute && !dismissed ? (
+          <WelcomeWizard
+            localAvailable={primaryEnvironmentId !== null}
+            onDone={() => setDismissed(true)}
+          />
+        ) : null}
+      </>
+    );
+  }
+  if (waitingForCatalog) return null;
+  if (environmentId === null || !isWelcomeRoute || dismissed) return <NoProjectsHero />;
   return (
-    <>
-      <NoProjectsHero />
-      {isWelcomeRoute && !dismissed ? (
-        <WelcomeWizard
-          localAvailable
-          onDone={() => {
-            // The hero behind the wizard is the destination: dismissing
-            // reveals "Start chatting" with no navigation, so no
-            // intermediate screen can flash. Starting a chat opens the
-            // default folder (the auto-provisioned inbox); adding a folder
-            // stays optional. A submitted first task navigates itself to
-            // its conversation before calling back here.
-            setDismissed(true);
-          }}
-        />
-      ) : null}
-    </>
+    <WelcomePage
+      key={environmentId}
+      environmentId={environmentId}
+      reviewProjects={reviewProjects}
+      setupInstanceId={setupForEnvironment}
+      onDone={async (projectRef) => {
+        setDismissed(true);
+        if (projectRef !== undefined) {
+          await openNewThread(projectRef, { replace: true }).catch(() =>
+            navigate({ to: "/", replace: true }),
+          );
+          return;
+        }
+        await navigate({ to: "/", replace: true });
+      }}
+    />
   );
 }

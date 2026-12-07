@@ -376,7 +376,7 @@ it.layer(NodeServices.layer)("Store AppX packaging", (it) => {
         assert.deepStrictEqual(config.protocols, [{ name: "Doer", schemes: ["doer"] }]);
         // No NSIS payload and no app-update.yml feed: the Store owns updates.
         assert.notProperty(config, "nsis");
-        assert.notProperty(config, "publish");
+        assert.isNull(config.publish);
       }),
   );
 
@@ -415,7 +415,10 @@ it.layer(NodeServices.layer)("Store AppX packaging", (it) => {
       assert.notProperty(config, "appx");
       assert.notProperty(config, "protocols");
       assert.notProperty(config, "appxManifestCreated");
-      assert.deepStrictEqual(config.nsis, { differentialPackage: true });
+      assert.deepStrictEqual(config.nsis, {
+        differentialPackage: true,
+        include: "apps/desktop/resources/installer.nsh",
+      });
     }),
   );
 

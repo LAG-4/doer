@@ -1,3 +1,5 @@
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import type { EnvironmentId } from "@t3tools/contracts";
 import {
   base64ToBytes,
@@ -12,7 +14,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { CopyIcon, DownloadIcon, ExternalLinkIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
@@ -81,9 +83,10 @@ export function SpreadsheetSurface({
   const dirty = document ? isSpreadsheetDirty(document) : false;
   const dirtyRef = useRef(false);
   const saveInFlightRef = useRef(false);
-  const formulas = useMemo(() => collectSpreadsheetFormulas(document?.rows ?? []), [document]);
+  const formulas = collectSpreadsheetFormulas(document?.rows ?? []);
 
   // The formula engine loads lazily, only for sheets that contain formulas.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Load the optional formula engine before recalculating formula cells.
   useEffect(() => {
     if (formulas.length === 0 || formulaEngine) return;
     let cancelled = false;
@@ -100,7 +103,7 @@ export function SpreadsheetSurface({
 
   // Display grid: formula cells show live computed values, everything else
   // passes through. Without an engine the raw text shows, as before.
-  const displays = useMemo(() => {
+  const displays = (() => {
     if (!document) return null;
     if (formulas.length === 0) return document.rows;
     try {
@@ -114,24 +117,29 @@ export function SpreadsheetSurface({
     } catch {
       return document.rows;
     }
-  }, [document, formulas, formulaEngine]);
+  })();
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep the worksheet values available to the formula engine callbacks.
   useEffect(() => {
     displaysRef.current = displays;
   }, [displays]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Read the latest workbook from asynchronous save callbacks.
   useEffect(() => {
     documentRef.current = document;
   }, [document]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep external updates from overwriting edits pending in the editor.
   useEffect(() => {
     dirtyRef.current = dirty;
   }, [dirty]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Prevent a server refresh from replacing content while a write is in flight.
   useEffect(() => {
     saveInFlightRef.current = saveInFlight;
   }, [saveInFlight]);
 
   // The surface reports pending from its edit and save handlers. A goodbye
   // report on unmount keeps the tab dot from going stale.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Clear the sidebar pending badge when the editor closes.
   useEffect(() => {
     return () => {
       onPendingChange(relativePath, false);
@@ -145,6 +153,7 @@ export function SpreadsheetSurface({
     resourceKey: `spreadsheet:${environmentId}:${cwd}:${relativePath}`,
   });
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Refresh the editor from the server when there are no unsaved changes.
   useEffect(() => {
     if (file.data === null || file.data.truncated) return;
     // Never clobber unsaved edits with a background refresh.
@@ -174,7 +183,9 @@ export function SpreadsheetSurface({
         setLoadError(
           error instanceof Error && error.message
             ? error.message
-            : "This spreadsheet couldn't be opened. The file may be corrupt.",
+            : resolveDoerMessage(
+                doerMessage("This spreadsheet couldn't be opened. The file may be corrupt."),
+              ),
         );
       }
     })();
@@ -183,28 +194,25 @@ export function SpreadsheetSurface({
     };
   }, [file.data, sheetIndex]);
 
-  const handleSaved = useCallback(
-    (contents: string) => {
-      const pending = pendingSaveRef.current;
-      if (!pending || pending.base64 !== contents) {
-        setSaveInFlight(false);
-        return;
-      }
-      pendingSaveRef.current = null;
+  const handleSaved = (contents: string) => {
+    const pending = pendingSaveRef.current;
+    if (!pending || pending.base64 !== contents) {
       setSaveInFlight(false);
-      const liveRows = documentRef.current?.rows;
-      setDocument((current) =>
-        current ? applySpreadsheetSave(current, pending.rows, pending.bytes) : current,
-      );
-      // Edits typed while the save was in flight stay pending.
-      onPendingChange(relativePath, !spreadsheetGridsEqual(pending.rows, liveRows ?? pending.rows));
-    },
-    [onPendingChange, relativePath],
-  );
+      return;
+    }
+    pendingSaveRef.current = null;
+    setSaveInFlight(false);
+    const liveRows = documentRef.current?.rows;
+    setDocument((current) =>
+      current ? applySpreadsheetSave(current, pending.rows, pending.bytes) : current,
+    );
+    // Edits typed while the save was in flight stay pending.
+    onPendingChange(relativePath, !spreadsheetGridsEqual(pending.rows, liveRows ?? pending.rows));
+  };
 
   const saveCoordinatorRef = useRef<{ save: (contents: string) => void } | null>(null);
 
-  const handleSave = useCallback(async () => {
+  const handleSave = async () => {
     const current = documentRef.current;
     if (!current || !isSpreadsheetDirty(current) || saveInFlightRef.current) return;
     setSaveInFlight(true);
@@ -229,30 +237,32 @@ export function SpreadsheetSurface({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: "Couldn't save this sheet",
-          description: "The changes couldn't be packed back into the spreadsheet file.",
+          title: resolveDoerMessage(doerMessage("Couldn't save this sheet")),
+          description: resolveDoerMessage(
+            doerMessage("The changes couldn't be packed back into the spreadsheet file."),
+          ),
         }),
       );
     }
-  }, [onPendingChange, relativePath]);
+  };
 
-  const handleSaveError = useCallback(() => {
+  const handleSaveError = () => {
     setSaveInFlight(false);
     onPendingChange(relativePath, true);
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: "Couldn't save this sheet",
-        description: "Check your connection and try again.",
+        title: resolveDoerMessage(doerMessage("Couldn't save this sheet")),
+        description: resolveDoerMessage(doerMessage("Check your connection and try again.")),
         actionProps: {
-          children: "Retry",
+          children: resolveDoerMessage(doerMessage("Retry")),
           onClick: () => {
             void handleSave();
           },
         },
       }),
     );
-  }, [handleSave, onPendingChange, relativePath]);
+  };
 
   const saveCoordinator = useFileSaveCoordinator({
     environmentId,
@@ -264,32 +274,30 @@ export function SpreadsheetSurface({
     onSaveError: handleSaveError,
   });
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Route edits from the spreadsheet widget to the current file writer.
   useEffect(() => {
     saveCoordinatorRef.current = saveCoordinator;
   }, [saveCoordinator]);
 
-  const handleDiscard = useCallback(() => {
+  const handleDiscard = () => {
     setDocument((current) => (current ? discardSpreadsheetChanges(current) : current));
     onPendingChange(relativePath, false);
-  }, [onPendingChange, relativePath]);
+  };
 
-  const applyEdit = useCallback(
-    (edit: (current: SpreadsheetDocument) => SpreadsheetDocument) => {
-      const current = documentRef.current;
-      if (!current) return;
-      const next = edit(current);
-      setDocument(next);
-      onPendingChange(relativePath, isSpreadsheetDirty(next));
-    },
-    [onPendingChange, relativePath],
-  );
+  const applyEdit = (edit: (current: SpreadsheetDocument) => SpreadsheetDocument) => {
+    const current = documentRef.current;
+    if (!current) return;
+    const next = edit(current);
+    setDocument(next);
+    onPendingChange(relativePath, isSpreadsheetDirty(next));
+  };
 
   const openFileInExternalApp = useAtomCommand(shellEnvironment.openFile, {
     label: "open in excel",
     reportFailure: false,
   });
 
-  const handleOpenInExcel = useCallback(async () => {
+  const handleOpenInExcel = async () => {
     if (saveInFlightRef.current || !documentRef.current) return;
     // Excel opens the bytes on disk, not the grid: confirm instead of
     // silently opening stale data.
@@ -297,7 +305,9 @@ export function SpreadsheetSurface({
       const localApi = readLocalApi();
       const confirmed =
         (await localApi?.dialogs.confirm(
-          "Open the saved file in Excel? Unsaved changes won't be included.",
+          resolveDoerMessage(
+            doerMessage("Open the saved file in Excel? Unsaved changes won't be included."),
+          ),
         )) ?? false;
       if (!confirmed) return;
     }
@@ -308,16 +318,22 @@ export function SpreadsheetSurface({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: "Couldn't open in Excel",
-          description: error instanceof Error ? error.message : "An error occurred.",
+          title: resolveDoerMessage(doerMessage("Couldn't open in Excel")),
+          description:
+            error instanceof Error
+              ? error.message
+              : resolveDoerMessage(doerMessage("An error occurred.")),
         }),
       );
       return;
     }
-    toastManager.add({ type: "success", title: "Opened in Excel" });
-  }, [cwd, environmentId, openFileInExternalApp, relativePath]);
+    toastManager.add({
+      type: "success",
+      title: resolveDoerMessage(doerMessage("Opened in Excel")),
+    });
+  };
 
-  const handleDownload = useCallback(async () => {
+  const handleDownload = async () => {
     const current = documentRef.current;
     if (!current) return;
     const baseName = relativePath.split(/[\\/]/).at(-1)?.trim() || "sheet.xlsx";
@@ -337,58 +353,65 @@ export function SpreadsheetSurface({
           type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         }),
       );
-      try {
-        const anchor = window.document.createElement("a");
-        anchor.href = url;
-        anchor.download = baseName;
-        anchor.click();
-      } finally {
-        setTimeout(() => URL.revokeObjectURL(url), 30_000);
-      }
-      toastManager.add({ type: "success", title: "Download started" });
-    } catch {
-      toastManager.add(
-        stackedThreadToast({
-          type: "error",
-          title: "Couldn't download this sheet",
-          description: "The spreadsheet couldn't be packed up. Try again.",
-        }),
-      );
-    }
-  }, [relativePath]);
-
-  const handleCopySheet = useCallback(async () => {
-    const current = documentRef.current;
-    if (!current) return;
-    try {
-      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-        throw new Error("Clipboard unavailable");
-      }
-      const displayGrid = displaysRef.current ?? current.rows;
-      await navigator.clipboard.writeText(spreadsheetGridToTsv(displayGrid));
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      const anchor = window.document.createElement("a");
+      anchor.href = url;
+      anchor.download = baseName;
+      anchor.click();
       toastManager.add({
         type: "success",
-        title: "Copied — paste into Excel or Google Sheets",
+        title: resolveDoerMessage(doerMessage("Download started")),
       });
     } catch {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: "Couldn't copy this sheet",
-          description: "Clipboard access was denied. Download the file instead.",
+          title: resolveDoerMessage(doerMessage("Couldn't download this sheet")),
+          description: resolveDoerMessage(
+            doerMessage("The spreadsheet couldn't be packed up. Try again."),
+          ),
         }),
       );
     }
-  }, []);
+  };
 
-  const confirmDiscard = useCallback(async () => {
+  const handleCopySheet = async () => {
+    const current = documentRef.current;
+    if (!current) return;
+    try {
+      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+        return await Promise.reject(new Error("Clipboard unavailable"));
+      }
+      const displayGrid = displaysRef.current ?? current.rows;
+      await navigator.clipboard.writeText(spreadsheetGridToTsv(displayGrid));
+      toastManager.add({
+        type: "success",
+        title: resolveDoerMessage(doerMessage("Copied. paste into Excel or Google Sheets")),
+      });
+    } catch {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: resolveDoerMessage(doerMessage("Couldn't copy this sheet")),
+          description: resolveDoerMessage(
+            doerMessage("Clipboard access was denied. Download the file instead."),
+          ),
+        }),
+      );
+    }
+  };
+
+  const confirmDiscard = async () => {
     if (!dirtyRef.current || saveInFlightRef.current) return;
     const localApi = readLocalApi();
     const confirmed =
-      (await localApi?.dialogs.confirm("Discard unsaved changes to this sheet?")) ?? false;
+      (await localApi?.dialogs.confirm(
+        resolveDoerMessage(doerMessage("Discard unsaved changes to this sheet?")),
+      )) ?? false;
     if (confirmed) handleDiscard();
-  }, [handleDiscard]);
+  };
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Release the keyboard and pointer listeners when the spreadsheet closes.
   useEffect(() => {
     const root = surfaceRef.current;
     if (!root) return;
@@ -405,7 +428,7 @@ export function SpreadsheetSurface({
   if (!isSpreadsheetRuntimeSupported()) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-xs leading-relaxed text-muted-foreground">
-        Sheets need a newer browser runtime with compression support.
+        <T>Sheets need a newer browser runtime with compression support.</T>
       </div>
     );
   }
@@ -413,10 +436,12 @@ export function SpreadsheetSurface({
   return (
     <div ref={surfaceRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex h-9 min-h-9 shrink-0 items-center gap-2 border-b border-border/60 px-3">
-        <span className="rounded-sm bg-accent px-1.5 py-0.5 text-2xs font-medium">Sheet</span>
+        <span className="rounded-sm bg-accent px-1.5 py-0.5 text-2xs font-medium">
+          <T>Sheet</T>
+        </span>
         {document ? (
           <select
-            aria-label="Worksheet"
+            aria-label={resolveDoerMessage(doerMessage("Worksheet"))}
             className="min-w-0 rounded border border-input bg-background text-xs"
             value={sheetIndex}
             disabled={dirty || saveInFlight}
@@ -436,22 +461,22 @@ export function SpreadsheetSurface({
         {dirty && !saveInFlight ? (
           <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
             <span className="size-1.5 rounded-full bg-current" aria-hidden />
-            Unsaved changes
+            <T>Unsaved changes</T>
           </span>
         ) : null}
         {saveInFlight ? (
           <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
             <Spinner className="size-3" />
-            Saving
+            <T>Saving</T>
           </span>
         ) : null}
         {dirty && !saveInFlight ? (
           <Button variant="ghost" size="xs" onClick={handleDiscard}>
-            Discard changes
+            <T>Discard changes</T>
           </Button>
         ) : null}
         <Button size="xs" disabled={!dirty || saveInFlight} onClick={() => void handleSave()}>
-          Save
+          <T>Save</T>
         </Button>
         {canOpenInExternalApp ? (
           <Tooltip>
@@ -461,14 +486,16 @@ export function SpreadsheetSurface({
                   variant="ghost"
                   size="xs"
                   onClick={() => void handleOpenInExcel()}
-                  aria-label="Open in Excel"
+                  aria-label={resolveDoerMessage(doerMessage("Open in Excel"))}
                 >
                   <ExternalLinkIcon className="size-3.5" />
-                  Excel
+                  <T>Excel</T>
                 </Button>
               }
             />
-            <TooltipPopup>Open the saved file in Excel</TooltipPopup>
+            <TooltipPopup>
+              <T>Open the saved file in Excel</T>
+            </TooltipPopup>
           </Tooltip>
         ) : null}
         <Tooltip>
@@ -478,13 +505,15 @@ export function SpreadsheetSurface({
                 variant="ghost"
                 size="xs"
                 onClick={() => void handleDownload()}
-                aria-label="Download spreadsheet"
+                aria-label={resolveDoerMessage(doerMessage("Download spreadsheet"))}
               >
                 <DownloadIcon className="size-3.5" />
               </Button>
             }
           />
-          <TooltipPopup>Download spreadsheet</TooltipPopup>
+          <TooltipPopup>
+            <T>Download spreadsheet</T>
+          </TooltipPopup>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger
@@ -493,13 +522,17 @@ export function SpreadsheetSurface({
                 variant="ghost"
                 size="xs"
                 onClick={() => void handleCopySheet()}
-                aria-label="Copy sheet for Excel or Google Sheets"
+                aria-label={resolveDoerMessage(
+                  doerMessage("Copy sheet for Excel or Google Sheets"),
+                )}
               >
                 <CopyIcon className="size-3.5" />
               </Button>
             }
           />
-          <TooltipPopup>Copy sheet for Excel or Google Sheets</TooltipPopup>
+          <TooltipPopup>
+            <T>Copy sheet for Excel or Google Sheets</T>
+          </TooltipPopup>
         </Tooltip>
       </div>
       {document?.editingBlockedReason ? (
@@ -509,9 +542,11 @@ export function SpreadsheetSurface({
       ) : null}
       {formulas.length > 0 ? (
         <p className="border-b px-3 py-2 text-xs text-muted-foreground">
-          Some formulas use the workbook’s saved values. Calculations involving other sheets or
-          unsupported functions may be out of date after edits. Open your spreadsheet app to
-          recalculate.
+          <T>
+            Some formulas use the workbook’s saved values. Calculations involving other sheets or
+            unsupported functions may be out of date after edits. Open your spreadsheet app to
+            recalculate.
+          </T>
         </p>
       ) : null}
       {file.error && file.data === null ? (
@@ -520,7 +555,7 @@ export function SpreadsheetSurface({
         </div>
       ) : file.data?.truncated ? (
         <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-xs leading-relaxed text-muted-foreground">
-          This spreadsheet is too large to edit here.
+          <T>This spreadsheet is too large to edit here.</T>
         </div>
       ) : loadError ? (
         <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-xs leading-relaxed text-destructive">

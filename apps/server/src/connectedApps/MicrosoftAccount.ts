@@ -23,9 +23,10 @@ const DeviceCode = Schema.Struct({
 });
 const OAuthError = Schema.Struct({ error: Schema.String });
 export const GraphItems = Schema.Struct({ value: Schema.Array(Schema.Unknown) });
-export class MicrosoftAccountError extends Error {
-  readonly _tag = "MicrosoftAccountError";
-}
+export class MicrosoftAccountError extends Schema.TaggedError<MicrosoftAccountError>()(
+  "MicrosoftAccountError",
+  { message: Schema.String },
+) {}
 const decode = <S extends Schema.ConstraintDecoder<unknown>>(
   schema: S,
   value: unknown,
@@ -64,9 +65,10 @@ export class MicrosoftAccount {
   }
   private requireConfigured() {
     if (!this.dependencies.clientId)
-      throw new MicrosoftAccountError(
-        "Microsoft sign-in is not configured in this installation yet. You can still attach exported files to a Task.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          "Microsoft sign-in is not configured in this installation yet. You can still attach exported files to a Task.",
+      });
   }
   private async saved() {
     const bytes = await this.dependencies.storage.get(SECRET_NAME);
@@ -74,9 +76,10 @@ export class MicrosoftAccount {
     try {
       return decode(SavedToken, JSON.parse(new TextDecoder().decode(bytes)));
     } catch {
-      throw new MicrosoftAccountError(
-        "Your saved Microsoft connection could not be read. Disconnect it and sign in again.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          "Your saved Microsoft connection could not be read. Disconnect it and sign in again.",
+      });
     }
   }
   async status(): Promise<MicrosoftStatus> {
@@ -96,9 +99,10 @@ export class MicrosoftAccount {
         signal: AbortSignal.timeout(30_000),
       });
     } catch {
-      throw new MicrosoftAccountError(
-        "Could not reach Microsoft. Check this computer's internet connection and try again; your work is kept.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          "Could not reach Microsoft. Check this computer's internet connection and try again; your work is kept.",
+      });
     }
   }
   async start(sharePoint: boolean): Promise<MicrosoftSignIn> {
@@ -114,20 +118,21 @@ export class MicrosoftAccount {
       },
     );
     if (!response.ok)
-      throw new MicrosoftAccountError(
-        "Microsoft sign-in could not start. This installation's Microsoft app needs public-client sign-in enabled.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          "Microsoft sign-in could not start. This installation's Microsoft app needs public-client sign-in enabled.",
+      });
     const code = decode(DeviceCode, await response.json());
     const url = new URL(code.verification_uri);
     if (
       url.protocol !== "https:" ||
       !(url.hostname === "microsoft.com" || url.hostname.endsWith(".microsoft.com"))
     )
-      throw new MicrosoftAccountError(
-        "Microsoft returned an unexpected sign-in address. Try again.",
-      );
+      throw new MicrosoftAccountError({
+        message: "Microsoft returned an unexpected sign-in address. Try again.",
+      });
     if (generation !== this.generation)
-      throw new MicrosoftAccountError("This sign-in was cancelled. Start again.");
+      throw new MicrosoftAccountError({ message: "This sign-in was cancelled. Start again." });
     const expiresAt = this.now() + code.expires_in * 1000;
     const interval = Math.max(5, code.interval ?? 5);
     this.pending = {
@@ -149,9 +154,9 @@ export class MicrosoftAccount {
     const pending = this.pending;
     if (!pending || this.now() >= pending.expiresAt) {
       this.pending = null;
-      throw new MicrosoftAccountError(
-        "That sign-in expired or was cancelled. Start sign-in again; your Task is kept.",
-      );
+      throw new MicrosoftAccountError({
+        message: "That sign-in expired or was cancelled. Start sign-in again; your Task is kept.",
+      });
     }
     if (this.now() < pending.nextPoll)
       return {
@@ -180,31 +185,34 @@ export class MicrosoftAccount {
         };
       }
       this.pending = null;
-      throw new MicrosoftAccountError(
-        error === "authorization_declined"
-          ? "Microsoft sign-in was declined. Start again if you want to connect."
-          : "Microsoft did not approve the connection. If this is a work account, ask your administrator about consent, or try again without SharePoint.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          error === "authorization_declined"
+            ? "Microsoft sign-in was declined. Start again if you want to connect."
+            : "Microsoft did not approve the connection. If this is a work account, ask your administrator about consent, or try again without SharePoint.",
+      });
     }
     const token = decode(Token, payload);
     if (!token.refresh_token)
-      throw new MicrosoftAccountError(
-        "Microsoft did not grant ongoing access. Sign in again and allow the requested read access.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          "Microsoft did not grant ongoing access. Sign in again and allow the requested read access.",
+      });
     const accountResponse = await this.request(
       `${GRAPH_ROOT}/me?$select=displayName,mail,userPrincipalName`,
       { headers: { authorization: `Bearer ${token.access_token}` } },
     );
     if (!accountResponse.ok)
-      throw new MicrosoftAccountError(
-        "Microsoft signed you in but your account could not be read. Start again or ask your administrator about access.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          "Microsoft signed you in but your account could not be read. Start again or ask your administrator about access.",
+      });
     const account = decode(
       Schema.Struct({ displayName: Schema.String }),
       await accountResponse.json(),
     );
     if (pending.generation !== this.generation)
-      throw new MicrosoftAccountError("This sign-in was cancelled. Start again.");
+      throw new MicrosoftAccountError({ message: "This sign-in was cancelled. Start again." });
     const saved = {
       accessToken: token.access_token,
       refreshToken: token.refresh_token,
@@ -219,7 +227,7 @@ export class MicrosoftAccount {
     // Disconnect can arrive while storage is being updated; it wins.
     if (pending.generation !== this.generation) {
       await this.dependencies.storage.remove(SECRET_NAME);
-      throw new MicrosoftAccountError("This sign-in was cancelled.");
+      throw new MicrosoftAccountError({ message: "This sign-in was cancelled." });
     }
     this.pending = null;
     return { status: await this.status() };
@@ -234,9 +242,10 @@ export class MicrosoftAccount {
     this.requireConfigured();
     const saved = await this.saved();
     if (!saved)
-      throw new MicrosoftAccountError(
-        "Connect Microsoft in Settings → Connected apps, then return to this Task. No work has been discarded.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          "Connect Microsoft in Settings → Connected apps, then return to this Task. No work has been discarded.",
+      });
     if (saved.expiresAt > this.now() + 60_000) return saved;
     if (this.refresh) return this.refresh;
     const generation = this.generation;
@@ -250,9 +259,10 @@ export class MicrosoftAccount {
         }),
       });
       if (!response.ok)
-        throw new MicrosoftAccountError(
-          "Microsoft needs you to reconnect. Open Settings → Connected apps and sign in again; your Task is kept.",
-        );
+        throw new MicrosoftAccountError({
+          message:
+            "Microsoft needs you to reconnect. Open Settings → Connected apps and sign in again; your Task is kept.",
+        });
       const token = decode(Token, await response.json());
       const next = {
         ...saved,
@@ -261,14 +271,16 @@ export class MicrosoftAccount {
         expiresAt: this.now() + token.expires_in * 1000,
       };
       if (generation !== this.generation)
-        throw new MicrosoftAccountError("Microsoft was disconnected. Reconnect before continuing.");
+        throw new MicrosoftAccountError({
+          message: "Microsoft was disconnected. Reconnect before continuing.",
+        });
       await this.dependencies.storage.set(
         SECRET_NAME,
         new TextEncoder().encode(JSON.stringify(next)),
       );
       if (generation !== this.generation) {
         await this.dependencies.storage.remove(SECRET_NAME);
-        throw new MicrosoftAccountError("Microsoft was disconnected.");
+        throw new MicrosoftAccountError({ message: "Microsoft was disconnected." });
       }
       return next;
     })();
@@ -293,9 +305,9 @@ export class MicrosoftAccount {
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
       if (!location)
-        throw new MicrosoftAccountError(
-          "Microsoft did not return a file download. Search for the file again.",
-        );
+        throw new MicrosoftAccountError({
+          message: "Microsoft did not return a file download. Search for the file again.",
+        });
       const url = new URL(location);
       if (
         url.protocol !== "https:" ||
@@ -303,24 +315,27 @@ export class MicrosoftAccount {
           url.hostname.endsWith(suffix),
         )
       )
-        throw new MicrosoftAccountError(
-          "This file's download address is not supported. Open its source link or attach an exported copy.",
-        );
+        throw new MicrosoftAccountError({
+          message:
+            "This file's download address is not supported. Open its source link or attach an exported copy.",
+        });
       // The signed download URL authorizes this one file; never forward the account token.
       content = await this.request(url.toString(), {});
     }
     if (!content.ok || !content.body)
-      throw new MicrosoftAccountError(
-        content.status === 401
-          ? "Reconnect Microsoft in Settings → Connected apps, then retry this file."
-          : "Microsoft could not download this file. Check permission or attach an exported copy.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          content.status === 401
+            ? "Reconnect Microsoft in Settings → Connected apps, then retry this file."
+            : "Microsoft could not download this file. Check permission or attach an exported copy.",
+      });
     const limit = 10 * 1024 * 1024;
     if (Number(content.headers.get("content-length")) > limit) {
       await content.body.cancel();
-      throw new MicrosoftAccountError(
-        "This file is larger than 10 MB. Attach a smaller export or the sections you need.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          "This file is larger than 10 MB. Attach a smaller export or the sections you need.",
+      });
     }
     const reader = content.body.getReader();
     const chunks: Uint8Array[] = [];
@@ -331,9 +346,10 @@ export class MicrosoftAccount {
         if (item.done) break;
         length += item.value.length;
         if (length > limit)
-          throw new MicrosoftAccountError(
-            "This file is larger than 10 MB. Attach a smaller export or the sections you need.",
-          );
+          throw new MicrosoftAccountError({
+            message:
+              "This file is larger than 10 MB. Attach a smaller export or the sections you need.",
+          });
         chunks.push(item.value);
       }
     } finally {
@@ -351,11 +367,12 @@ export class MicrosoftAccount {
   async graph(path: string, body?: object): Promise<unknown> {
     const token = await this.access();
     if (!path.startsWith("/") || path.startsWith("//") || path.includes(".."))
-      throw new MicrosoftAccountError("The Microsoft request is invalid.");
+      throw new MicrosoftAccountError({ message: "The Microsoft request is invalid." });
     if (path.startsWith("/sites") && !token.sharePoint)
-      throw new MicrosoftAccountError(
-        "SharePoint access is off. Reconnect with SharePoint enabled; a work administrator may need to approve it.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          "SharePoint access is off. Reconnect with SharePoint enabled; a work administrator may need to approve it.",
+      });
     const response = await this.request(`${GRAPH_ROOT}${path}`, {
       ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
       headers: {
@@ -365,21 +382,24 @@ export class MicrosoftAccount {
       },
     });
     if (response.status === 401)
-      throw new MicrosoftAccountError(
-        "Microsoft needs you to reconnect in Settings → Connected apps. Your work is kept.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          "Microsoft needs you to reconnect in Settings → Connected apps. Your work is kept.",
+      });
     if (response.status === 403)
-      throw new MicrosoftAccountError(
-        "Microsoft did not allow this read. Your work administrator may need to approve access; you can attach exported files instead.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          "Microsoft did not allow this read. Your work administrator may need to approve access; you can attach exported files instead.",
+      });
     if (response.status === 429)
-      throw new MicrosoftAccountError(
-        "Microsoft is busy. Wait a little and retry; your work is kept.",
-      );
+      throw new MicrosoftAccountError({
+        message: "Microsoft is busy. Wait a little and retry; your work is kept.",
+      });
     if (!response.ok)
-      throw new MicrosoftAccountError(
-        "That Microsoft item could not be read. It may have moved or been removed; search again.",
-      );
+      throw new MicrosoftAccountError({
+        message:
+          "That Microsoft item could not be read. It may have moved or been removed; search again.",
+      });
     return response.json();
   }
 }

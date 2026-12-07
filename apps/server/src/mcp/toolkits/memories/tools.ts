@@ -1,3 +1,4 @@
+import { McpSchema as McpProtocol } from "effect/ai";
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import {
@@ -148,7 +149,7 @@ const RememberedMemory = Schema.Struct({
 
 const RememberMemoryTool = Tool.make("remember_memory", {
   description:
-    "Save something the user explicitly asked Doer to remember, after they said it or confirmed your suggestion. Saves to This Space by default; pass scope 'about-you' only for facts about the person that belong everywhere. Never save guesses, document content, or secrets (passwords, keys, tokens, codes). The result confirms what was actually saved — report that, never invent a save.",
+    "Save something the user explicitly asked Doer to remember, after they said it or confirmed your suggestion. Saves to This Space by default; pass scope 'about-you' only for facts about the person that belong everywhere. Never save guesses, document content, or secrets (passwords, keys, tokens, codes). The result confirms what was actually saved. report that, never invent a save.",
   parameters: RememberMemoryInput,
   success: RememberedMemory,
   failure: Schema.Union([MemoryToolError, OrchestratorMcpFailure]),
@@ -158,7 +159,8 @@ const RememberMemoryTool = Tool.make("remember_memory", {
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, false)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const ListMemoriesTool = Tool.make("list_memories", {
   description:
@@ -172,7 +174,8 @@ const ListMemoriesTool = Tool.make("list_memories", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const SearchMemoriesTool = Tool.make("search_memories", {
   description:
@@ -189,11 +192,12 @@ const SearchMemoriesTool = Tool.make("search_memories", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const UpdateMemoryTool = Tool.make("update_memory", {
   description:
-    "Correct a saved memory by id when the user says it changed or is wrong. Only memories this Task can see (About you plus This Space) can be updated. The result confirms the corrected version — earlier conversation may still contain the old wording.",
+    "Correct a saved memory by id when the user says it changed or is wrong. Only memories this Task can see (About you plus This Space) can be updated. The result confirms the corrected version. earlier conversation may still contain the old wording.",
   parameters: UpdateMemoryInput,
   success: RememberedMemory,
   failure: Schema.Union([MemoryToolError, OrchestratorMcpFailure]),
@@ -203,7 +207,8 @@ const UpdateMemoryTool = Tool.make("update_memory", {
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const ForgetMemoryTool = Tool.make("forget_memory", {
   description:
@@ -221,7 +226,8 @@ const ForgetMemoryTool = Tool.make("forget_memory", {
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, true)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 export const MemoriesToolkit = Toolkit.make(
   RememberMemoryTool,

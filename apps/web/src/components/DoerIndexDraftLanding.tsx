@@ -1,11 +1,10 @@
+import { T } from "gt-react";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { useAtomValue } from "@effect/atom-react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { LinkIcon, PlusIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
 
-import { isLocalEnvironmentDisabled } from "../localEnvironment";
+import { useEffect, useRef, useState } from "react";
+
 import { isElectron } from "../env";
 import { resolveLandingProject } from "../components/landingProject.logic";
 import { NoProjectsHero } from "../components/NoProjectsHero";
@@ -20,10 +19,8 @@ import {
   useProjects,
   useThreadShells,
 } from "../state/entities";
-import { useEnvironments } from "../state/environments";
+
 import { primaryServerWelcomeAtom } from "../state/server";
-import { APP_DISPLAY_NAME } from "~/branding";
-import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 
 export function DoerIndexDraftLanding() {
   const projects = useProjects();
@@ -37,12 +34,13 @@ export function DoerIndexDraftLanding() {
   const { prepareInboxProject, settleInboxProject, isInboxCapable } = useEnsureInboxProject();
   const preparedRef = useRef(false);
 
-  const mostRecentProject = useMemo(() => {
+  const mostRecentProject = (() => {
     return resolveLandingProject({ bootstrapped, inboxProjectId, projects, threads });
-  }, [bootstrapped, inboxProjectId, projects, threads]);
+  })();
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Open the most recent Space only after its server data is available.
   useEffect(() => {
-    if (mostRecentProject === null || startingRef.current) {
+    if (mostRecentProject === null || startingRef.current || startState.failed) {
       return;
     }
     startingRef.current = true;
@@ -52,12 +50,13 @@ export function DoerIndexDraftLanding() {
       startingRef.current = false;
       setStartState((state) => ({ ...state, failed: true }));
     });
-  }, [handleNewThread, mostRecentProject, startState.retryRequest]);
+  }, [handleNewThread, mostRecentProject, startState.failed]);
 
   // Zero projects is a broken state, not a destination: open the inbox
   // draft instantly with a locally minted id while creation settles behind
   // it. The draft shows a setup state until the row lands; a lost creation
   // race just remaps to the winning project when it arrives.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Provision the inbox once this computer has loaded its Spaces.
   useEffect(() => {
     if (!bootstrapped || projects.length > 0 || !isInboxCapable || preparedRef.current) {
       return;
@@ -111,14 +110,16 @@ function DraftStartError({ onRetry }: { readonly onRetry: () => void }) {
       {isElectron ? <WorkspacePageHeader electron /> : null}
       <Empty className="flex-1">
         <EmptyHeader className="max-w-md">
-          <EmptyTitle>Couldn’t start a new thread</EmptyTitle>
+          <EmptyTitle>
+            <T>Couldn’t start a new thread</T>
+          </EmptyTitle>
           <EmptyDescription>
-            The project is still available. Try opening the draft again.
+            <T>The project is still available. Try opening the draft again.</T>
           </EmptyDescription>
           <div className="mt-5 flex justify-center">
             <Button size="sm" onClick={onRetry}>
               <RefreshIcon size="md" />
-              Try again
+              <T>Try again</T>
             </Button>
           </div>
         </EmptyHeader>

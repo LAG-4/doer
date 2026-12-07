@@ -7,15 +7,15 @@ How Doer ships to users, for free. Agent-oriented rules live in
 
 - **Desktop app** (Windows x64, Linux x64, macOS arm64 + x64) from
   [GitHub Releases](https://github.com/LAG-4/doer/releases), with in-app
-  auto-update. Mac releases use a persistent self-signed update identity;
-  this authenticates future updates but is not Apple notarization. Windows
+  auto-update. Both Mac installers use Developer ID signing and Apple notarization.
+  Earlier releases used the persistent Doer update identity. Windows
   direct downloads remain unsigned unless a trusted signing service is configured.
 - **Terminal**: `npx @lag4/doer-cli@latest`. The package also installs a short
   `doer` command. Same backend, no desktop app needed.
 - **Website**: https://doer.lagaryan.click/download always shows the newest
   build per channel.
 
-## One-time setup (all free)
+## One-time setup
 
 1. **npm token**: on npmjs.com create a granular access token with publish
    access for the `@lag4/doer-cli` package (scope it to "All packages" until the
@@ -30,35 +30,24 @@ How Doer ships to users, for free. Agent-oriented rules live in
    `DOER_GMAIL_PUBLIC_READY` unset or false until Google approves public access
    and the packaged app has been checked. Other tools can ship while Gmail is
    unavailable in the default release.
-4. **Mac update identity**: configure `DOER_MACOS_UPDATE_SIGNING_P12` (base64
-   PKCS#12) and `DOER_MACOS_UPDATE_SIGNING_PASSWORD` in GitHub Actions. The
-   certificate must match `scripts/resources/macos-update-signing.pem`.
-   Back up the encrypted identity and its password outside the repository.
-   Never generate a replacement identity in a release job: installed Macs
-   trust the existing certificate. Preflight and packaging reject a missing
-   or mismatched identity rather than publishing another ad-hoc update.
+4. **Apple signing**: export the Developer ID Application identity as a password-protected
+   PKCS#12 and create a dedicated App Store Connect team API key with the Developer role.
+   In GitHub Actions, set `DOER_APPLE_CSC_LINK` to the base64-encoded PKCS#12,
+   `DOER_APPLE_CSC_KEY_PASSWORD` to its password, `DOER_APPLE_API_KEY` to the
+   complete .p8 file, and `DOER_APPLE_API_KEY_ID` and `DOER_APPLE_API_ISSUER` to
+   the corresponding IDs. Back up the credentials securely. Each architecture’s
+   DMG needs Apple’s stapled notarization ticket and Gatekeeper approval before
+   publication. The app inside the DMG and the app in the update ZIP both need
+   valid Developer ID signatures and stapled tickets.
 
-No Apple, Azure, Clerk, Cloudflare Workers, Expo, or Discord accounts are needed.
 Runners are free GitHub-hosted ones.
 
 ## Mac update migration
 
-Older ad-hoc installations cannot validate releases signed by the persistent
-update identity. Those users must download a release with the new signer and
-replace the application once. Keep the app ID and data locations unchanged;
-subsequent releases can use in-app updates with the same certificate.
-
-First launch still uses Apple's per-app **System Settings → Privacy & Security →
-Open Anyway** exception. Do not describe these builds as Apple-verified.
-Local builds without the update identity retain ad-hoc seals; stable release
-jobs require the identity. Developer ID builds continue to use the separate
-Apple signing path.
-
-The pinned certificate expires in 2046. If its private key is lost, compromised,
-or replaced, publish a new pinned identity and tell Mac users to replace the app
-manually once; old installations cannot authenticate a new leaf certificate.
-Restore the existing backed-up identity when recovering CI rather than rotating
-it during an ordinary release.
+For the first Developer ID release, users with an earlier Doer signing identity
+need to download the new installer and replace the app once. The app ID and data
+paths stay the same, so settings and Tasks carry over. The local build tooling
+still supports the earlier signing identity for development and recovery.
 
 ## Keeping the website Doer (not T3)
 
@@ -114,10 +103,7 @@ the live domain served a fresh upstream build (canonical `t3.codes`,
 
 ## Later, when it matters
 
-- **OS-trusted builds**: add Apple (`CSC_LINK`, `CSC_KEY_PASSWORD`,
-  `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`, `APPLE_TEAM_ID`,
-  `MACOS_PROVISIONING_PROFILE`) or Azure (`AZURE_*`) secrets — the workflow
-  signs automatically when they exist. No code change.
+- **OS-trusted builds**: set the Apple secrets above or add the Azure (`AZURE_*`) secrets for Windows.
 - **Package managers** (winget, Homebrew, AUR) need manual registry
   submissions; wire them up only on request.
 

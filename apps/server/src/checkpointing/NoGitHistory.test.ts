@@ -1,3 +1,5 @@
+import * as PlatformError from "effect/PlatformError";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import { CheckpointRef, VcsProcessSpawnError } from "@t3tools/contracts";
@@ -17,7 +19,12 @@ const noGit = Layer.mock(VcsProcess)({
         operation: input.operation,
         command: input.command,
         cwd: input.cwd,
-        cause: new Error("ENOENT: git is not installed"),
+        cause: PlatformError.systemError({
+          _tag: "NotFound",
+          module: "ChildProcess",
+          method: "spawn",
+          pathOrDescriptor: "git",
+        }),
       }),
     ),
 });
@@ -28,6 +35,7 @@ const testLayer = CheckpointStore.layer.pipe(
   Layer.provideMerge(noGit),
   Layer.provide(config),
   Layer.provideMerge(NodeServices.layer),
+  Layer.provide(SecureRandom.layerWebCrypto),
 );
 
 it.layer(testLayer)("History without Git installed", (it) => {

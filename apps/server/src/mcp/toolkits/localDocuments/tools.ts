@@ -1,7 +1,7 @@
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Schema from "effect/Schema";
-import { Tool, Toolkit } from "effect/ai";
+import { McpSchema as McpProtocol, Tool, Toolkit } from "effect/ai";
 
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import { ServerSettingsService } from "../../../serverSettings.ts";
@@ -35,7 +35,8 @@ const inspectSpreadsheet = Tool.make("inspect_spreadsheet", {
   dependencies,
 })
   .annotate(Tool.Title, "Inspect spreadsheet")
-  .annotate(Tool.Readonly, true);
+  .annotate(Tool.Readonly, true)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const replaceSpreadsheetCell = Tool.make("replace_spreadsheet_cell", {
   description:
@@ -51,7 +52,8 @@ const replaceSpreadsheetCell = Tool.make("replace_spreadsheet_cell", {
   dependencies,
 })
   .annotate(Tool.Title, "Edit spreadsheet cell")
-  .annotate(Tool.Readonly, false);
+  .annotate(Tool.Readonly, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const inspectPresentation = Tool.make("inspect_presentation", {
   description:
@@ -71,7 +73,8 @@ const inspectPresentation = Tool.make("inspect_presentation", {
   dependencies,
 })
   .annotate(Tool.Title, "Inspect presentation")
-  .annotate(Tool.Readonly, true);
+  .annotate(Tool.Readonly, true)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const replacePresentationText = Tool.make("replace_presentation_text", {
   description:
@@ -88,7 +91,8 @@ const replacePresentationText = Tool.make("replace_presentation_text", {
   dependencies,
 })
   .annotate(Tool.Title, "Edit presentation text")
-  .annotate(Tool.Readonly, false);
+  .annotate(Tool.Readonly, false)
+  .annotate(McpProtocol.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 export const LocalDocumentsToolkit = Toolkit.make(
   inspectSpreadsheet,

@@ -215,7 +215,7 @@ This fork ships a simplified build for non-developers. `main` must stay a pure
 mirror of upstream `pingdotgg/t3code` `main` so fixes flow in cleanly.
 
 - **Never commit to `main`.** Not directly, not via PR. The daily `Sync upstream
-main` workflow fast-forwards it; any direct commit breaks the sync.
+  main` workflow fast-forwards it; any direct commit breaks the sync.
 - **`lite` is the product branch (and repo default).** All custom work lives here.
 - **Feature work:** cut branches off `lite` (`feat/<name>`), PR them back into
   `lite`. Never base fork work on `main`, never target PRs at `main`.
@@ -247,14 +247,14 @@ main` workflow fast-forwards it; any direct commit breaks the sync.
 
 ## Distribution (Doer fork — `lite` only, never upstream this section)
 
-Doer ships free-tier only: unsigned desktop apps via GitHub Releases (in-app
-auto-update included), the `@lag4/doer-cli` npm package, and the marketing site at
-https://doer.lagaryan.click. No store builds, no signing certs, no Clerk/relay,
-no Discord, no AUR. Operator checklist: `docs/operations/doer-distribution.md`.
+Doer ships desktop apps via GitHub Releases (in-app auto-update included), the
+`@lag4/doer-cli` npm package, and the marketing site at https://doer.lagaryan.click.
+No store release workflows, Clerk/relay, Discord, or AUR. Operator checklist:
+`docs/operations/doer-distribution.md`.
 
 - **Release workflow** (`.github/workflows/release.yml`): free GitHub-hosted
   runners; jobs are `preflight → quality → build (+wsl
-prebuild) → publish_cli → release`. Triggers: a pushed `vX.Y.Z` tag, or manual
+  prebuild) → publish_cli → release`. Triggers: a pushed `vX.Y.Z` tag, or manual
   `workflow_dispatch` with an optional `version` input (defaults to
   `apps/desktop/package.json`). No nightlies, no `queue: max` pile-ups, no
   `production` environment gate, no relay/Clerk config — one run at a time in
@@ -293,9 +293,9 @@ prebuild) → publish_cli → release`. Triggers: a pushed `vX.Y.Z` tag, or manu
   `doer` binary (`packages/ssh/src/tunnel.ts`, `command.ts`); the desktop
   resolves the spec from its release channel. The pinned-runtime and
   service-launcher entry paths are `node_modules/@lag4/doer-cli/dist/bin.mjs`.
-- **Signing later**: adding `CSC_*`/`APPLE_*` or `AZURE_*` secrets re-enables
-  signed macOS/Windows builds with no code change (the workflow already
-  branches on their presence).
+- **Signing**: Mac releases require the `DOER_APPLE_*` signing and notarization
+  secrets. Both DMGs and their apps must pass Gatekeeper before upload. Windows
+  direct downloads use trusted signing when `AZURE_*` secrets are configured.
 - **Merging upstream**: if upstream touches `release.yml`, the build script,
   or CLI packaging, keep the fork gates/identity and re-verify with server
   typecheck, `vp test run scripts/build-desktop-artifact.test.ts`

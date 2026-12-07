@@ -2,13 +2,16 @@
 export function isAdvancedSettingsPath(path: string): boolean {
   return [
     "/settings/source-control",
+    "/settings/diffs",
+    "/settings/worktrees",
+    "/settings/secrets",
     "/settings/keybindings",
     "/settings/connections",
     "/settings/diagnostics",
   ].some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 export function isAdvancedPanel(kind: string): boolean {
-  return ["terminal", "diff", "pull-request", "pull-requests"].includes(kind);
+  return ["terminal", "diff", "pull-request", "pull-requests", "issue", "issues"].includes(kind);
 }
 export function isAdvancedCommand(command: string): boolean {
   return (
@@ -17,7 +20,8 @@ export function isAdvancedCommand(command: string): boolean {
     ["composer.workspace", "composer.branch", "composer.previousWorktree"].includes(command) ||
     command.startsWith("git.") ||
     command.startsWith("worktree.") ||
-    command.startsWith("pullRequest.")
+    command.startsWith("pullRequest.") ||
+    command.startsWith("issue.")
   );
 }
 const ADVANCED_SETTING_IDS = new Set([

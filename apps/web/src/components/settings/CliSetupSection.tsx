@@ -1,3 +1,5 @@
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -24,8 +26,10 @@ export function CliSetupSection(props: {
   if (!props.provider?.setup?.canInstall) {
     return props.provider?.installed ? null : (
       <SettingsRow
-        title="Setup"
-        description="Update Doer on this computer to install this AI service automatically."
+        title={resolveDoerMessage(doerMessage("Setup"))}
+        description={resolveDoerMessage(
+          doerMessage("Update Doer on this computer to install this AI service automatically."),
+        )}
       />
     );
   }
@@ -66,24 +70,34 @@ function CliSetupActions(props: Parameters<typeof CliSetupSection>[0]) {
     pendingRef.current = true;
     setPending(true);
     setError(null);
-    try {
-      const result =
-        action === "cancel" && installation?.operationId
-          ? await cancel({
-              environmentId: props.environmentId,
-              input: { instanceId: props.instanceId, operationId: installation.operationId },
-            })
-          : await start(target);
-      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-        const cause = squashAtomCommandFailure(result);
-        setError(cause instanceof Error ? cause.message : "Setup could not finish. Try again.");
+    return (async () => {
+      try {
+        const result =
+          action === "cancel" && installation?.operationId
+            ? await cancel({
+                environmentId: props.environmentId,
+                input: { instanceId: props.instanceId, operationId: installation.operationId },
+              })
+            : await start(target);
+        if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+          const cause = squashAtomCommandFailure(result);
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : resolveDoerMessage(doerMessage("Setup could not finish. Try again.")),
+          );
+        }
+      } catch {
+        setError(
+          resolveDoerMessage(
+            doerMessage("Could not connect to this computer. Try again when it reconnects."),
+          ),
+        );
       }
-    } catch {
-      setError("Could not connect to this computer. Try again when it reconnects.");
-    } finally {
+    })().finally(() => {
       pendingRef.current = false;
       setPending(false);
-    }
+    });
   }
   return (
     <SettingsRow
@@ -97,7 +111,7 @@ function CliSetupActions(props: Parameters<typeof CliSetupSection>[0]) {
             disabled={props.readOnly || pending || !installation?.operationId}
             onClick={() => void run("cancel")}
           >
-            Cancel setup
+            <T>Cancel setup</T>
           </Button>
         ) : !installed || !props.enabled || failed ? (
           <Button
@@ -107,10 +121,12 @@ function CliSetupActions(props: Parameters<typeof CliSetupSection>[0]) {
             onClick={() => void run("start")}
           >
             {pending
-              ? "Starting setup…"
+              ? resolveDoerMessage(doerMessage("Starting setup…"))
               : failed
-                ? "Try setup again"
-                : `Install and enable ${props.displayName}`}
+                ? resolveDoerMessage(doerMessage("Try setup again"))
+                : resolveDoerMessage(
+                    doerMessage`Install and enable ${{ value0: props.displayName }}`,
+                  )}
           </Button>
         ) : null
       }

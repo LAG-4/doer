@@ -75,18 +75,7 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
           </a>
           <div class="nav-right">
             <a class="nav-link" href="/download">Download</a>
-            <a
-              class="nav-stars"
-              href={GITHUB_REPOSITORY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Star Doer on GitHub"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 2.3l2.9 5.88 6.49.94-4.7 4.58 1.11 6.47L12 17.12l-5.8 3.05 1.11-6.47-4.7-4.58 6.49-.94L12 2.3z"/>
-              </svg>
-              <span>Star on GitHub</span>
-            </a>
+            <a class="nav-link" href="/#uses">What Doer does</a>
           </div>
         </div>
       </nav>
@@ -398,38 +387,6 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
     color: var(--fg);
   }
 
-  .nav-stars {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 36px;
-    padding: 0 14px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.02);
-    color: var(--fg-muted);
-    font-size: 13px;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
-  }
-
-  .nav-stars:hover {
-    color: var(--fg);
-    border-color: var(--border-strong);
-    background: rgba(255, 255, 255, 0.04);
-  }
-
-  .nav-stars strong {
-    color: var(--fg);
-    font-weight: 600;
-  }
-
-  .nav-stars svg {
-    color: var(--warn);
-    flex-shrink: 0;
-  }
-
   .main {
     flex: 1;
     display: flex;
@@ -536,11 +493,5 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
       gap: 12px;
     }
 
-    .nav-stars {
-      height: 34px;
-      gap: 6px;
-      padding: 0 12px;
-      font-size: 12px;
-    }
   }
 </style>

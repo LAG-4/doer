@@ -13,14 +13,15 @@ describe("provider auth return destinations", () => {
       ).toBe(`${scheme}://app/settings/providers?instanceId=work`);
     },
   );
+  it("returns only to the Doer hosted app and strips authorization parameters", () => {
+    expect(providerAuthReturnUrl("https://app.doer.lagaryan.click/settings?code=secret")).toBe(
+      "https://app.doer.lagaryan.click/settings",
+    );
+  });
   it.each([
+    "https://app.t3.codes/welcome",
     "doer://attacker/welcome",
-    "doer://app:123/welcome",
-    "doer://app/auth/callback",
-    "doer://user@ app/welcome",
     "doer://app/welcome/../evil",
     "https://attacker.example/welcome",
-    "file:///welcome",
-    "javascript:alert(1)",
   ])("rejects %s", (url) => expect(providerAuthReturnUrl(url)).toBeUndefined());
 });

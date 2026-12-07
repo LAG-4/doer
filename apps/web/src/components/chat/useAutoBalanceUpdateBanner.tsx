@@ -1,11 +1,12 @@
+import { useGT, useMessages, plural, part } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import type { ServerUpdateState } from "@t3tools/client-runtime/state/server";
-import { Atom } from "effect/reactivity";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { useClientSettings } from "~/hooks/useSettings";
+import { environmentIdsKey } from "~/state/environmentAtomList";
 import type { EnvironmentPresentation } from "~/state/environments";
-import { serverEnvironment } from "~/state/server";
+import { environmentUpdateStatesAtom } from "~/state/server";
 import {
   buildVersionMismatchDismissalKey,
   dismissServerUpdateFailure,
@@ -15,7 +16,6 @@ import {
   resolveServerConfigVersionMismatch,
   resolveServerSelfUpdateCapability,
   supportsDesktopAppUpdate,
-  supportsServerUpdateThreadContinuation,
 } from "~/versionSkew";
 import {
   ServerUpdateAction,
@@ -27,27 +27,26 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 import { ComposerServerUpdateIcon } from "./ComposerServerUpdateStatus";
 
-/** Keep every machine's update visible while auto balance has no single update target. */
 export function useAutoBalanceUpdateBanner(
   environments: readonly EnvironmentPresentation[],
 ): ComposerBannerStackItem | null {
-  const statesAtom = useMemo(
-    () =>
-      Atom.make((get) =>
-        environments.map((environment) => ({
-          environment,
-          state: get(serverEnvironment.updateStateAtom(environment.environmentId)),
-        })),
-      ),
-    [environments],
+  const gt = useGT();
+  const m = useMessages();
+  const updateStates = useAtomValue(
+    environmentUpdateStatesAtom(
+      environmentIdsKey(environments.map(({ environmentId }) => environmentId)),
+    ),
   );
-  const states = useAtomValue(statesAtom);
   const simpleMode = useClientSettings((settings) => settings.simpleModeEnabled);
+  const states = environments.flatMap((environment, index) => {
+    const state = updateStates[index];
+    return state ? [{ environment, state }] : [];
+  });
   const [dismissedNotices, setDismissedNotices] = useState<ReadonlySet<string | ServerUpdateState>>(
     () => new Set(),
   );
   const machines = states.flatMap(({ environment, state }) => {
-    const mismatch = resolveServerConfigVersionMismatch(environment.serverConfig);
+    const mismatch = resolveServerConfigVersionMismatch(environment.serverConfig, m);
     const dismissKey = mismatch
       ? buildVersionMismatchDismissalKey(environment.environmentId, mismatch)
       : null;
@@ -68,9 +67,6 @@ export function useAutoBalanceUpdateBanner(
         selfUpdate,
         installation: environment.serverConfig?.environment.capabilities.serverInstallation,
         desktopAppUpdate,
-        threadContinuation: supportsServerUpdateThreadContinuation(environment.serverConfig),
-        continueThreadsAfterServerUpdate:
-          environment.serverConfig?.settings.continueThreadsAfterServerUpdate ?? false,
         targetVersion: state.status === "idle" ? mismatch!.clientVersion : state.targetVersion,
         connected: environment.connection.phase === "connected",
         remoteUpdate: selfUpdate !== null && (selfUpdate !== "desktop-managed" || desktopAppUpdate),
@@ -93,28 +89,40 @@ export function useAutoBalanceUpdateBanner(
   // One-click updates (targets) and in-flight runs still show.
   if (simpleMode && running === 0 && targets.length === 0) return null;
   const status = running ? "running" : failed ? "failed" : "idle";
-  const prefix = running ? "Updating" : failed ? "Could not update" : "Update available for";
-  // Simple mode names the app and counts computers; Advanced keeps
-  // server/machine terms.
-  const unit = count === 1 ? "computer" : "computers";
-  const title = simpleMode
-    ? running
-      ? `Updating Doer on ${count} ${unit}`
-      : failed
-        ? `Could not update ${count} ${unit}`
-        : `Doer update available for ${count} ${unit}`
-    : `${prefix} ${count} ${count === 1 ? "machine" : "machines"}`;
+  const title = running
+    ? gt`${plural(
+        { count },
+        {
+          one: part`Updating ${{ count }} machine`,
+          other: part`Updating ${{ count }} machines`,
+        },
+      )}`
+    : failed
+      ? gt`${plural(
+          { count },
+          {
+            one: part`Could not update ${{ count }} machine`,
+            other: part`Could not update ${{ count }} machines`,
+          },
+        )}`
+      : gt`${plural(
+          { count },
+          {
+            one: part`Update available for ${{ count }} machine`,
+            other: part`Update available for ${{ count }} machines`,
+          },
+        )}`;
   return {
     id: `auto-balance-server-updates-${dismissedNotices.size}`,
     variant: failed ? "error" : "default",
-    priority: running ? "urgent" : "notice",
+    group: "environment",
     icon: <ComposerServerUpdateIcon status={status} />,
     title: (
       <Popover>
         <PopoverTrigger
           render={<InlineButton />}
           className="max-w-full"
-          aria-label={`${title}. View machines`}
+          aria-label={gt`${{ title }}. View machines`}
         >
           <span className="min-w-0 truncate">{title}</span>
         </PopoverTrigger>
@@ -129,16 +137,16 @@ export function useAutoBalanceUpdateBanner(
                   <>
                     <div className="text-muted-foreground">
                       {simpleMode
-                        ? "Advanced settings has the update steps"
-                        : "Manual update required"}
+                        ? gt`Advanced settings has the update steps`
+                        : gt`Manual update required`}
                     </div>
                     <ServerUpdateAction {...machine} />
                   </>
                 ) : (
                   <div className="text-muted-foreground">
                     {machine.connected
-                      ? `Ready to update to ${machine.targetVersion}`
-                      : "Reconnect this machine to update"}
+                      ? gt`Ready to update to ${{ version: machine.targetVersion }}`
+                      : gt`Reconnect this machine to update`}
                   </div>
                 )}
               </div>
@@ -148,7 +156,15 @@ export function useAutoBalanceUpdateBanner(
       </Popover>
     ),
     description:
-      manual > 0 ? `${manual} ${manual === 1 ? "needs" : "need"} a manual update` : undefined,
+      manual > 0
+        ? gt`${plural(
+            { manual },
+            {
+              one: part`${{ manual }} needs a manual update`,
+              other: part`${{ manual }} need a manual update`,
+            },
+          )}`
+        : undefined,
     actions:
       running === 0 && targets.length > 0 ? (
         <ServerUpdatesAction
@@ -156,14 +172,20 @@ export function useAutoBalanceUpdateBanner(
           variant="ghost"
           label={
             failed > 0
-              ? "Retry"
+              ? gt({ context: "verb, retries the server updates" })`Retry`
               : targets.length === machines.length
-                ? "Update all"
-                : `Update ${targets.length} ${targets.length === 1 ? "machine" : "machines"}`
+                ? gt`Update all`
+                : gt`${plural(
+                    { count: targets.length },
+                    {
+                      one: part`Update ${{ count: targets.length }} machine`,
+                      other: part`Update ${{ count: targets.length }} machines`,
+                    },
+                  )}`
           }
         />
       ) : undefined,
-    dismissLabel: "Dismiss update notice",
+    dismissLabel: gt`Dismiss update notice`,
     ...(running
       ? {}
       : {

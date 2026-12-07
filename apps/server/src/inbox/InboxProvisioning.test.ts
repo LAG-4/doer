@@ -1,3 +1,4 @@
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import { it, expect } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ProjectId, type Project } from "@t3tools/contracts";
@@ -29,16 +30,19 @@ it.effect.each([true, false])("provisions the inbox, existing=%s", (exists) =>
     let created = false;
     const result = yield* resolveInboxWelcomeTargets.pipe(
       Effect.provide(
-        Layer.mock(ProjectService.ProjectService)({
-          getByWorkspaceRoot: () => Effect.succeed(exists ? Option.some(project) : Option.none()),
-          bootstrap: (input) =>
-            Effect.sync(() => {
-              expect(input.workspaceRoot).toBe(root);
-              expect(input.createWorkspaceRootIfMissing).toBe(true);
-              created = true;
-              return { project, created: true };
-            }),
-        }),
+        Layer.merge(
+          SecureRandom.layerWebCrypto,
+          Layer.mock(ProjectService.ProjectService)({
+            getByWorkspaceRoot: () => Effect.succeed(exists ? Option.some(project) : Option.none()),
+            bootstrap: (input) =>
+              Effect.sync(() => {
+                expect(input.workspaceRoot).toBe(root);
+                expect(input.createWorkspaceRootIfMissing).toBe(true);
+                created = true;
+                return { project, created: true };
+              }),
+          }),
+        ),
       ),
       Effect.provideService(HostProcess.HomeDirectory, home),
     );

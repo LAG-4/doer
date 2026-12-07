@@ -1,5 +1,7 @@
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import { MessageSquareDashedIcon, PlusIcon } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import { openCommandPalette } from "../commandPaletteBus";
 import { useEnsureInboxProject } from "../hooks/useEnsureInboxProject";
@@ -13,7 +15,7 @@ import { SidebarInset } from "./ui/sidebar";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
 
 export function DoerNoProjectsHero() {
-  const openAddProject = useCallback(() => openCommandPalette({ open: "add-project" }), []);
+  const openAddProject = () => openCommandPalette({ open: "add-project" });
   const { handleNewThread } = useHandleNewThread();
   const { prepareInboxProject, settleInboxProject, isInboxCapable } = useEnsureInboxProject();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -23,7 +25,7 @@ export function DoerNoProjectsHero() {
 
   // Opens the inbox draft instantly; creation settles behind it. A null
   // draft is not a failure: another navigation already won the race.
-  const startChatting = useCallback(async () => {
+  const startChatting = async () => {
     setFailed(false);
     const prepared = prepareInboxProject();
     if (prepared === null) {
@@ -40,7 +42,7 @@ export function DoerNoProjectsHero() {
     } else if (finalRef.projectId !== prepared.ref.projectId) {
       await handleNewThread(finalRef, { replace: true }).catch(() => undefined);
     }
-  }, [handleNewThread, prepareInboxProject, settleInboxProject]);
+  };
 
   return (
     <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
@@ -50,32 +52,36 @@ export function DoerNoProjectsHero() {
         <Empty size="hero" className="flex-1">
           <div className="w-full max-w-lg px-8 py-12">
             <EmptyHeader className="max-w-none">
-              <EmptyTitle>What should we work on?</EmptyTitle>
+              <EmptyTitle>
+                <T>What should we work on?</T>
+              </EmptyTitle>
               <EmptyDescription className="mt-2">
                 {isInboxCapable
-                  ? "Start chatting right away, or add a folder as a Space first."
-                  : "Add a Space to start your first Task."}
+                  ? resolveDoerMessage(
+                      doerMessage("Start chatting right away, or add a folder as a Space first."),
+                    )
+                  : resolveDoerMessage(doerMessage("Add a Space to start your first Task."))}
               </EmptyDescription>
               {failed ? (
                 <p role="alert" className="mt-3 text-sm text-destructive">
-                  Could not set up your space. Try again or add a Space.
+                  <T>Could not set up your space. Try again or add a Space.</T>
                 </p>
               ) : null}
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 {isInboxCapable ? (
                   <>
                     <Button size="sm" onClick={() => void startChatting()}>
-                      Start chatting
+                      <T>Start chatting</T>
                     </Button>
                     <Button size="sm" variant="ghost-muted" onClick={openAddProject}>
                       <PlusIcon className="size-4" />
-                      Add Space
+                      <T>Add Space</T>
                     </Button>
                   </>
                 ) : (
                   <Button size="sm" onClick={openAddProject}>
                     <PlusIcon className="size-4" />
-                    Add Space
+                    <T>Add Space</T>
                   </Button>
                 )}
                 {scratchTargetEnvironmentId === null ? null : (
@@ -85,7 +91,7 @@ export function DoerNoProjectsHero() {
                     onClick={() => void startScratchThread(scratchTargetEnvironmentId)}
                   >
                     <MessageSquareDashedIcon className="size-4" />
-                    Start without a Space
+                    <T>Start without a Space</T>
                   </Button>
                 )}
               </div>

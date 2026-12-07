@@ -79,11 +79,7 @@ export function selectOnboardingProvidersByDriver(
 }
 
 /**
- * Official standalone installers. Neither needs Node or npm, and both land in
- * the paths the server's provider maintenance recognizes as native, so the
- * one-click updater in Settings keeps working after install. winget ships
- * with stock Windows 10/11; scoop does not, so it must never be the
- * suggested installer on a fresh machine.
+ * Official standalone installers.
  */
 const NATIVE_INSTALL_COMMANDS = {
   opencode: {
@@ -119,7 +115,7 @@ export function resolveOnboardingProviderLoginCommand(
   provider: ServerProvider,
   settings: ServerSettings,
   platform: ExecutionEnvironmentPlatformOs,
-): string {
+): string | null {
   const instance = settings.providerInstances[provider.instanceId];
 
   if (provider.driver === "claudeAgent") {
@@ -140,5 +136,5 @@ export function resolveOnboardingProviderLoginCommand(
     return `${quoteProviderBinary(binaryPath, "opencode", platform)} auth login`;
   }
 
-  return provider.driver;
+  return null;
 }

@@ -34,8 +34,9 @@ export function useFileSaveCoordinator({
 }: FileSaveOptions): Pick<FileSaveCoordinator, "change" | "save"> {
   const canWriteFiles = useEnvironmentScope(environmentId, AuthFilesystemWriteScope);
   const writeFile = useAtomCommand(projectEnvironment.writeFile);
+  // oxlint-disable-next-line t3code/no-manual-memo -- A coordinator owns pending writes across renders and retires when the file changes.
   const session = useMemo(() => {
-    const coordinatorRef = createRef<FileSaveCoordinator>();
+    const coordinatorRef = createRef<Pick<FileSaveCoordinator, "change" | "save" | "dispose">>();
     return {
       change: (contents: string) => coordinatorRef.current?.change(contents),
       save: (contents: string) => coordinatorRef.current?.save(contents),
@@ -84,7 +85,9 @@ export function useFileSaveCoordinator({
 
   // StrictMode replays effect setup. Retired file sessions stay inert, while the
   // replay gets a fresh coordinator instead of reusing a disposed one.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Create and dispose the debounced writer with the file session, including StrictMode replays.
   useEffect(session.setup, [session]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Recover unsaved content as soon as the environment grants write access.
   useEffect(() => {
     if (!canWriteFiles) return;
     let cancelled = false;

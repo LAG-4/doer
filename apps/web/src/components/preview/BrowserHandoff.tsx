@@ -1,3 +1,5 @@
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import { useState } from "react";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useComposerHandleContext } from "~/composerHandleContext";
@@ -20,7 +22,7 @@ export function BrowserHandoff({ threadRef }: { threadRef: ScopedThreadRef }) {
     if (!thread || busy) return;
     setBusy(true);
     setMessage(null);
-    try {
+    return (async () => {
       const result = await interrupt({
         environmentId: threadRef.environmentId,
         input: {
@@ -31,33 +33,47 @@ export function BrowserHandoff({ threadRef }: { threadRef: ScopedThreadRef }) {
       });
       setMessage(
         result._tag === "Failure"
-          ? "Could not pause Doer. Check the connection before taking control."
-          : "Pausing Doer. Wait for it to stop before signing in.",
+          ? resolveDoerMessage(
+              doerMessage("Could not pause Doer. Check the connection before taking control."),
+            )
+          : resolveDoerMessage(doerMessage("Pausing Doer. Wait for it to stop before signing in.")),
       );
-    } finally {
+    })().finally(() => {
       setBusy(false);
-    }
+    });
   }
   function continueWith(text: string) {
     if (!composer?.current?.insertTextAtEnd(text, { ensureLeadingBoundary: true })) {
-      setMessage("Tell Doer in the message box when you are ready to continue.");
+      setMessage(
+        resolveDoerMessage(
+          doerMessage("Tell Doer in the message box when you are ready to continue."),
+        ),
+      );
       return;
     }
     composer.current.focusAtEnd();
-    setMessage("Review the continuation request in the message box, then send it.");
+    setMessage(
+      resolveDoerMessage(
+        doerMessage("Review the continuation request in the message box, then send it."),
+      ),
+    );
   }
   return (
     <details className="shrink-0 border-t px-3 py-2 text-xs">
-      <summary className="cursor-pointer font-medium">Sign-in and site problems</summary>
+      <summary className="cursor-pointer font-medium">
+        <T>Sign-in and site problems</T>
+      </summary>
       <div className="flex flex-col gap-2 pt-2">
         <p className="text-muted-foreground">
-          Pause Doer before taking control. Sign in or complete verification on the site; keep
-          passwords and codes out of chat. Return here to continue the same Task.
+          <T>
+            Pause Doer before taking control. Sign in or complete verification on the site; keep
+            passwords and codes out of chat. Return here to continue the same Task.
+          </T>
         </p>
         <div className="flex flex-wrap gap-2">
           {running ? (
             <Button size="xs" variant="outline" disabled={busy} onClick={() => void pause()}>
-              Pause and take control
+              <T>Pause and take control</T>
             </Button>
           ) : null}
           <Button
@@ -70,7 +86,7 @@ export function BrowserHandoff({ threadRef }: { threadRef: ScopedThreadRef }) {
               )
             }
           >
-            I'm ready to continue
+            <T>I'm ready to continue</T>
           </Button>
           <Button
             size="xs"
@@ -82,7 +98,7 @@ export function BrowserHandoff({ threadRef }: { threadRef: ScopedThreadRef }) {
               )
             }
           >
-            This site isn't working
+            <T>This site isn't working</T>
           </Button>
         </div>
         {message ? <p role="status">{message}</p> : null}

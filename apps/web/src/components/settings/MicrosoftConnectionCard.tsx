@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
+import { useEffect, useRef, useState } from "react";
 import type {
   MicrosoftAction,
   MicrosoftSignIn,
@@ -19,18 +21,19 @@ import { Button } from "../ui/button";
 
 const requestMicrosoft = createEnvironmentCommand(connectionAtomRuntime, {
   label: "connected-apps:microsoft",
-  execute: (action: typeof MicrosoftAction.Type) =>
-    Effect.gen(function* () {
-      const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
-      const prepared = Option.getOrNull(yield* SubscriptionRef.get(supervisor.prepared));
-      if (!prepared)
-        return {
-          kind: "error" as const,
-          message: "Reconnect this computer to manage your Microsoft account.",
-        };
-      const client = yield* ConnectedAppsHttp;
-      return yield* client.microsoft(prepared, action);
-    }),
+  execute: Effect.fn("execute")(function* (action: typeof MicrosoftAction.Type) {
+    const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
+    const prepared = Option.getOrNull(yield* SubscriptionRef.get(supervisor.prepared));
+    if (!prepared)
+      return {
+        kind: "error" as const,
+        message: resolveDoerMessage(
+          doerMessage("Reconnect this computer to manage your Microsoft account."),
+        ),
+      };
+    const client = yield* ConnectedAppsHttp;
+    return yield* client.microsoft(prepared, action);
+  }),
 });
 export function MicrosoftConnectionCard({
   connectionsVisible = false,
@@ -47,7 +50,7 @@ export function MicrosoftConnectionCard({
     return <HiddenConnection key={environmentId} environmentId={environmentId} />;
   }
   return (
-    <SettingsSection title="Microsoft" id="microsoft">
+    <SettingsSection title={resolveDoerMessage(doerMessage("Microsoft"))} id="microsoft">
       <Connection key={environmentId} environmentId={environmentId} />
     </SettingsSection>
   );
@@ -63,6 +66,7 @@ function HiddenConnection({ environmentId }: { environmentId: EnvironmentId | nu
   const [loadedEnvironmentId, setLoadedEnvironmentId] = useState<EnvironmentId | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Refresh the Microsoft connection state from the selected computer.
   useEffect(() => {
     if (!environmentId) return;
     let cancelled = false;
@@ -82,11 +86,12 @@ function HiddenConnection({ environmentId }: { environmentId: EnvironmentId | nu
   const busy = (environmentId !== null && loadedEnvironmentId !== environmentId) || disconnecting;
   if (!status?.connected || environmentId === null) return null;
   return (
-    <SettingsSection title="Microsoft" id="microsoft">
+    <SettingsSection title={resolveDoerMessage(doerMessage("Microsoft"))} id="microsoft">
       <SettingsSectionBody>
         <p className="max-w-prose text-sm text-muted-foreground">
-          Connected as {status.account ?? "your Microsoft account"}. Experimental connections are
-          off; disconnecting still works here.
+          <T>Connected as </T>
+          {status.account ?? resolveDoerMessage(doerMessage("your Microsoft account"))}
+          <T>. Experimental connections are off; disconnecting still works here.</T>
         </p>
         <div>
           <Button
@@ -100,7 +105,11 @@ function HiddenConnection({ environmentId }: { environmentId: EnvironmentId | nu
               void request({ environmentId, input: { action: "disconnect" } }).then((result) => {
                 setDisconnecting(false);
                 if (result._tag === "Failure") {
-                  setMessage("Could not reach this computer. Reconnect and try again.");
+                  setMessage(
+                    resolveDoerMessage(
+                      doerMessage("Could not reach this computer. Reconnect and try again."),
+                    ),
+                  );
                   return;
                 }
                 if (result.value.kind === "status") setStatus(result.value.status);
@@ -108,7 +117,7 @@ function HiddenConnection({ environmentId }: { environmentId: EnvironmentId | nu
               });
             }}
           >
-            Disconnect Microsoft
+            <T>Disconnect Microsoft</T>
           </Button>
         </div>
         {message ? (
@@ -129,57 +138,72 @@ function Connection({ environmentId }: { environmentId: EnvironmentId | null }) 
   const [message, setMessage] = useState<string | null>(null);
   const mounted = useRef(true);
   const inFlight = useRef(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Ignore sign-in results after switching computers or closing Settings.
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
     };
   }, []);
-  const run = useCallback(
-    async (action: typeof MicrosoftAction.Type) => {
-      if (!environmentId || inFlight.current) return;
-      inFlight.current = true;
-      setBusy(true);
-      setMessage(null);
-      try {
-        const result = await request({ environmentId, input: action });
-        if (!mounted.current) return;
-        if (result._tag === "Failure") {
-          setMessage("Could not reach this computer. Reconnect and try again; your Task is kept.");
-          return;
-        }
-        const response = result.value;
-        if (response.kind === "status") {
-          setStatus(response.status);
-          setSharePoint(response.status.sharePoint);
-          setSignIn(null);
-        } else if (response.kind === "sign-in") setSignIn(response.signIn);
-        else setMessage(response.message);
-      } finally {
-        inFlight.current = false;
-        if (mounted.current) setBusy(false);
+  const run = async (action: typeof MicrosoftAction.Type) => {
+    if (!environmentId || inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setMessage(null);
+    return (async () => {
+      const result = await request({ environmentId, input: action });
+      if (!mounted.current) return;
+      if (result._tag === "Failure") {
+        setMessage(
+          resolveDoerMessage(
+            doerMessage(
+              "Could not reach this computer. Reconnect and try again; your Task is kept.",
+            ),
+          ),
+        );
+        return;
       }
-    },
-    [environmentId, request],
-  );
+      const response = result.value;
+      if (response.kind === "status") {
+        setStatus(response.status);
+        setSharePoint(response.status.sharePoint);
+        setSignIn(null);
+      } else if (response.kind === "sign-in") setSignIn(response.signIn);
+      else setMessage(response.message);
+    })().finally(() => {
+      inFlight.current = false;
+      if (mounted.current) setBusy(false);
+    });
+  };
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Fetch the selected computer's Microsoft account from the server.
   useEffect(() => {
-    void run({ action: "status" });
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void run({ action: "status" });
+    });
+    return () => {
+      active = false;
+    };
   }, [run]);
   return (
     <SettingsSectionBody>
       <p className="max-w-prose text-sm text-muted-foreground">
-        Find and read Outlook email, calendar events and OneDrive files when you ask. SharePoint is
-        optional. Doer does not send messages or change your account. Selected content is shared
-        with the AI service you choose for the Task.
+        <T>
+          Find and read Outlook email, calendar events and OneDrive files when you ask. SharePoint
+          is optional. Doer does not send messages or change your account. Selected content is
+          shared with the AI service you choose for the Task.
+        </T>
       </p>
       {!environmentId ? (
         <p className="max-w-prose text-sm text-muted-foreground">
-          Select a connected computer to manage its account.
+          <T>Select a connected computer to manage its account.</T>
         </p>
       ) : status === null ? (
         <div className="flex max-w-prose flex-wrap items-center gap-2">
           <p role="status" className="min-w-0 flex-1 text-sm text-muted-foreground">
-            {busy ? "Checking your connection…" : "Connection unavailable."}
+            {busy
+              ? resolveDoerMessage(doerMessage("Checking your connection…"))
+              : resolveDoerMessage(doerMessage("Connection unavailable."))}
           </p>
           {!busy ? (
             <Button
@@ -188,22 +212,28 @@ function Connection({ environmentId }: { environmentId: EnvironmentId | null }) 
               disabled={!environmentId}
               onClick={() => void run({ action: "status" })}
             >
-              Retry
+              <T>Retry</T>
             </Button>
           ) : null}
         </div>
       ) : !status.configured ? (
         <p className="max-w-prose text-sm text-muted-foreground">
-          Microsoft sign-in is not available on this computer yet. You can still attach exported
-          email or files to a Task and Doer will use them.
+          <T>
+            Microsoft sign-in is not available on this computer yet. You can still attach exported
+            email or files to a Task and Doer will use them.
+          </T>
         </p>
       ) : (
         <>
           <p className="max-w-prose text-sm">
             {status.connected
-              ? `Connected as ${status.account ?? "your Microsoft account"}`
-              : "Not connected"}
-            {status.connected && status.sharePoint ? " · SharePoint enabled" : ""}
+              ? resolveDoerMessage(
+                  doerMessage`Connected as ${{ value0: status.account ?? "your Microsoft account" }}`,
+                )
+              : resolveDoerMessage(doerMessage("Not connected"))}
+            {status.connected && status.sharePoint
+              ? resolveDoerMessage(doerMessage(" · SharePoint enabled"))
+              : ""}
           </p>
           <label className="flex max-w-prose items-center gap-2 text-sm">
             <input
@@ -212,17 +242,20 @@ function Connection({ environmentId }: { environmentId: EnvironmentId | null }) 
               disabled={busy || signIn !== null}
               onChange={(event) => setSharePoint(event.target.checked)}
             />{" "}
-            Include SharePoint work files
+            <T>Include SharePoint work files</T>
           </label>
           <p className="max-w-prose text-xs text-muted-foreground">
-            A work administrator may need to approve read access. You can connect without SharePoint
-            or attach files instead.
+            <T>
+              A work administrator may need to approve read access. You can connect without
+              SharePoint or attach files instead.
+            </T>
           </p>
           {signIn ? (
             <div className="flex max-w-prose flex-col gap-2 rounded-lg border border-border/60 p-3">
               <p className="max-w-prose text-sm">
-                Open Microsoft's sign-in page and enter <strong>{signIn.userCode}</strong>. Complete
-                sign-in there, then return here.
+                <T>Open Microsoft's sign-in page and enter </T>
+                <strong>{signIn.userCode}</strong>
+                <T>. Complete sign-in there, then return here.</T>
               </p>
               <a
                 href={signIn.verificationUrl}
@@ -230,15 +263,16 @@ function Connection({ environmentId }: { environmentId: EnvironmentId | null }) 
                 rel="noreferrer"
                 className="text-sm underline"
               >
-                Open Microsoft sign-in
+                <T>Open Microsoft sign-in</T>
               </a>
               <p className="text-xs text-muted-foreground">
-                Expires at {new Date(signIn.expiresAt).toLocaleTimeString()}. Keep passwords and
-                verification codes on Microsoft's page.
+                <T>Expires at </T>
+                {new Date(signIn.expiresAt).toLocaleTimeString()}
+                <T>. Keep passwords and verification codes on Microsoft's page.</T>
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" disabled={busy} onClick={() => void run({ action: "finish" })}>
-                  I've signed in · check connection
+                  <T>I've signed in · check connection</T>
                 </Button>
                 <Button
                   size="sm"
@@ -246,7 +280,7 @@ function Connection({ environmentId }: { environmentId: EnvironmentId | null }) 
                   disabled={busy}
                   onClick={() => void run({ action: "start", sharePoint })}
                 >
-                  Start again
+                  <T>Start again</T>
                 </Button>
               </div>
             </div>
@@ -257,7 +291,9 @@ function Connection({ environmentId }: { environmentId: EnvironmentId | null }) 
                 disabled={busy}
                 onClick={() => void run({ action: "start", sharePoint })}
               >
-                {status.connected ? "Reconnect Microsoft" : "Connect Microsoft"}
+                {status.connected
+                  ? resolveDoerMessage(doerMessage("Reconnect Microsoft"))
+                  : resolveDoerMessage(doerMessage("Connect Microsoft"))}
               </Button>
             </div>
           )}
@@ -269,7 +305,9 @@ function Connection({ environmentId }: { environmentId: EnvironmentId | null }) 
                 disabled={busy}
                 onClick={() => void run({ action: "disconnect" })}
               >
-                {signIn ? "Cancel sign-in and disconnect" : "Disconnect Microsoft"}
+                {signIn
+                  ? resolveDoerMessage(doerMessage("Cancel sign-in and disconnect"))
+                  : resolveDoerMessage(doerMessage("Disconnect Microsoft"))}
               </Button>
             </div>
           ) : null}
@@ -288,7 +326,7 @@ function Connection({ environmentId }: { environmentId: EnvironmentId | null }) 
             disabled={busy || !environmentId}
             onClick={() => void run({ action: "status" })}
           >
-            Check connection
+            <T>Check connection</T>
           </Button>
         </div>
       ) : null}

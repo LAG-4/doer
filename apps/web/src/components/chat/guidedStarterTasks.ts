@@ -1,3 +1,5 @@
+import { msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 export interface StarterQuestion {
   readonly id: string;
   readonly label: string;
@@ -21,24 +23,28 @@ export interface GuidedStarterTask {
 export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   {
     id: "understand",
-    title: "Understand a document",
-    startLabel: "Explain my document",
-    description: "Get a clear summary, key dates and useful next steps.",
+    title: resolveDoerMessage(doerMessage("Understand a document")),
+    startLabel: resolveDoerMessage(doerMessage("Explain my document")),
+    description: resolveDoerMessage(
+      doerMessage("Get a clear summary, key dates and useful next steps."),
+    ),
     questions: [
       {
         id: "goal",
-        label: "What would you like to understand?",
-        placeholder: "A plain-language summary, obligations, important dates…",
+        label: resolveDoerMessage(doerMessage("What would you like to understand?")),
+        placeholder: resolveDoerMessage(
+          doerMessage("A plain-language summary, obligations, important dates…"),
+        ),
         choices: ["Help me understand it", "What should I do next?"],
       },
       {
         id: "detail",
-        label: "How much detail would you like?",
-        placeholder: "Quick overview or detailed explanation",
+        label: resolveDoerMessage(doerMessage("How much detail would you like?")),
+        placeholder: resolveDoerMessage(doerMessage("Quick overview or detailed explanation")),
         choices: ["Quick overview", "Detailed explanation"],
       },
     ],
-    attachmentLabel: "Add the document",
+    attachmentLabel: resolveDoerMessage(doerMessage("Add the document")),
     minimumFiles: 1,
     result:
       "Summarize the attached document in plain language. Cite pages or sections, identify important dates and actions, and distinguish what the document says from your interpretation. When a downloadable summary would help, create one with the built-in output tools.",
@@ -47,28 +53,34 @@ export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   },
   {
     id: "application",
-    title: "Prepare a job application",
-    startLabel: "Prepare my application",
-    description: "Adapt your resume and draft a letter for a specific role.",
+    title: resolveDoerMessage(doerMessage("Prepare a job application")),
+    startLabel: resolveDoerMessage(doerMessage("Prepare my application")),
+    description: resolveDoerMessage(
+      doerMessage("Adapt your resume and draft a letter for a specific role."),
+    ),
     questions: [
       {
         id: "role",
-        label: "Which role are you applying for?",
-        placeholder: "Paste the job description or its link",
+        label: resolveDoerMessage(doerMessage("Which role are you applying for?")),
+        placeholder: resolveDoerMessage(doerMessage("Paste the job description or its link")),
       },
       {
         id: "experience",
-        label: "What experience should we highlight?",
-        placeholder: "Relevant experience, achievements or your resume below",
+        label: resolveDoerMessage(doerMessage("What experience should we highlight?")),
+        placeholder: resolveDoerMessage(
+          doerMessage("Relevant experience, achievements or your resume below"),
+        ),
       },
       {
         id: "format",
-        label: "What do you need?",
-        placeholder: "Resume, cover letter or both",
+        label: resolveDoerMessage(doerMessage("What do you need?")),
+        placeholder: resolveDoerMessage(doerMessage("Resume, cover letter or both")),
         choices: ["Resume and cover letter", "Cover letter", "Resume"],
       },
     ],
-    attachmentLabel: "Add your resume or the job description (optional)",
+    attachmentLabel: resolveDoerMessage(
+      doerMessage("Add your resume or the job description (optional)"),
+    ),
     result:
       "Prepare an application tailored to the supplied role, explain the changes and sources used, and create downloadable document drafts using the built-in output tools. If a tool fails, keep the draft and explain the failure.",
     guidance:
@@ -76,23 +88,31 @@ export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   },
   {
     id: "meeting",
-    title: "Prepare for a meeting",
-    startLabel: "Prepare my meeting",
-    description: "Turn notes into an agenda, questions and a briefing.",
+    title: resolveDoerMessage(doerMessage("Prepare for a meeting")),
+    startLabel: resolveDoerMessage(doerMessage("Prepare my meeting")),
+    description: resolveDoerMessage(
+      doerMessage("Turn notes into an agenda, questions and a briefing."),
+    ),
     questions: [
       {
         id: "purpose",
-        label: "What is the meeting about?",
-        placeholder: "Purpose and the decision you hope to make",
+        label: resolveDoerMessage(doerMessage("What is the meeting about?")),
+        placeholder: resolveDoerMessage(doerMessage("Purpose and the decision you hope to make")),
       },
-      { id: "people", label: "Who is attending?", placeholder: "Names or roles, if known" },
+      {
+        id: "people",
+        label: resolveDoerMessage(doerMessage("Who is attending?")),
+        placeholder: resolveDoerMessage(doerMessage("Names or roles, if known")),
+      },
       {
         id: "context",
-        label: "What should we cover?",
-        placeholder: "Key topics, concerns or reference notes below",
+        label: resolveDoerMessage(doerMessage("What should we cover?")),
+        placeholder: resolveDoerMessage(
+          doerMessage("Key topics, concerns or reference notes below"),
+        ),
       },
     ],
-    attachmentLabel: "Add notes or reports (optional)",
+    attachmentLabel: resolveDoerMessage(doerMessage("Add notes or reports (optional)")),
     result:
       "Prepare a short agenda, a briefing with source references, and useful questions. Create a downloadable document with the built-in output tools when helpful; if a tool fails, keep the draft and explain the failure.",
     guidance:
@@ -100,25 +120,27 @@ export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   },
   {
     id: "organize",
-    title: "Organize my files",
-    startLabel: "Review my files",
-    description: "Review a folder and approve a clear organization plan.",
+    title: resolveDoerMessage(doerMessage("Organize my files")),
+    startLabel: resolveDoerMessage(doerMessage("Review my files")),
+    description: resolveDoerMessage(
+      doerMessage("Review a folder and approve a clear organization plan."),
+    ),
     questions: [
       {
         id: "folder",
-        label: "Which folder should we organize?",
-        placeholder: "A folder in this Space",
+        label: resolveDoerMessage(doerMessage("Which folder should we organize?")),
+        placeholder: resolveDoerMessage(doerMessage("A folder in this Space")),
       },
       {
         id: "goal",
-        label: "How would you like it organized?",
-        placeholder: "By month, topic or type",
+        label: resolveDoerMessage(doerMessage("How would you like it organized?")),
+        placeholder: resolveDoerMessage(doerMessage("By month, topic or type")),
         choices: ["Suggest a simple organization", "By date", "By topic"],
       },
       {
         id: "keep",
-        label: "What should stay as it is?",
-        placeholder: "Folders, filenames or files to leave alone",
+        label: resolveDoerMessage(doerMessage("What should stay as it is?")),
+        placeholder: resolveDoerMessage(doerMessage("Folders, filenames or files to leave alone")),
       },
     ],
     result:
@@ -128,28 +150,34 @@ export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   },
   {
     id: "jobs",
-    title: "Find jobs for me",
-    startLabel: "Find jobs",
-    description: "Find suitable openings and help prepare applications.",
+    title: resolveDoerMessage(doerMessage("Find jobs for me")),
+    startLabel: resolveDoerMessage(doerMessage("Find jobs")),
+    description: resolveDoerMessage(
+      doerMessage("Find suitable openings and help prepare applications."),
+    ),
     questions: [
       {
         id: "work",
-        label: "What kind of work are you looking for?",
-        placeholder: "Marketing, sales, or something less stressful…",
+        label: resolveDoerMessage(doerMessage("What kind of work are you looking for?")),
+        placeholder: resolveDoerMessage(
+          doerMessage("Marketing, sales, or something less stressful…"),
+        ),
       },
       {
         id: "location",
-        label: "Where would you like to work?",
-        placeholder: "A city, country, or remote",
+        label: resolveDoerMessage(doerMessage("Where would you like to work?")),
+        placeholder: resolveDoerMessage(doerMessage("A city, country, or remote")),
         choices: ["Remote", "I'm not sure"],
       },
       {
         id: "experience",
-        label: "What experience do you have?",
-        placeholder: "Describe your experience, or add your resume below.",
+        label: resolveDoerMessage(doerMessage("What experience do you have?")),
+        placeholder: resolveDoerMessage(
+          doerMessage("Describe your experience, or add your resume below."),
+        ),
       },
     ],
-    attachmentLabel: "Add a resume (optional)",
+    attachmentLabel: resolveDoerMessage(doerMessage("Add a resume (optional)")),
     result:
       "Find five current job openings with links and reasons each fits. Offer application preparation as a next step.",
     guidance:
@@ -157,25 +185,29 @@ export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   },
   {
     id: "trip",
-    title: "Plan a trip",
-    startLabel: "Plan my trip",
-    description: "Build an itinerary with options and an estimated total cost.",
+    title: resolveDoerMessage(doerMessage("Plan a trip")),
+    startLabel: resolveDoerMessage(doerMessage("Plan my trip")),
+    description: resolveDoerMessage(
+      doerMessage("Build an itinerary with options and an estimated total cost."),
+    ),
     questions: [
       {
         id: "destination",
-        label: "Where would you like to go?",
-        placeholder: "A destination, or the kind of trip you want",
+        label: resolveDoerMessage(doerMessage("Where would you like to go?")),
+        placeholder: resolveDoerMessage(doerMessage("A destination, or the kind of trip you want")),
       },
       {
         id: "dates",
-        label: "When, and for how long?",
-        placeholder: "Dates or number of days; flexible is fine",
+        label: resolveDoerMessage(doerMessage("When, and for how long?")),
+        placeholder: resolveDoerMessage(doerMessage("Dates or number of days; flexible is fine")),
         choices: ["My dates are flexible", "I'm not sure"],
       },
       {
         id: "budget",
-        label: "Who is travelling, and what is your budget?",
-        placeholder: "Travellers, starting city, budget and currency (if known)",
+        label: resolveDoerMessage(doerMessage("Who is travelling, and what is your budget?")),
+        placeholder: resolveDoerMessage(
+          doerMessage("Travellers, starting city, budget and currency (if known)"),
+        ),
       },
     ],
     result:
@@ -185,27 +217,31 @@ export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   },
   {
     id: "document",
-    title: "Prepare a document",
-    startLabel: "Prepare my document",
-    description: "Turn your details or a reference file into a usable draft.",
+    title: resolveDoerMessage(doerMessage("Prepare a document")),
+    startLabel: resolveDoerMessage(doerMessage("Prepare my document")),
+    description: resolveDoerMessage(
+      doerMessage("Turn your details or a reference file into a usable draft."),
+    ),
     questions: [
       {
         id: "type",
-        label: "What document do you need?",
-        placeholder: "A resume, letter, application, proposal…",
+        label: resolveDoerMessage(doerMessage("What document do you need?")),
+        placeholder: resolveDoerMessage(doerMessage("A resume, letter, application, proposal…")),
       },
       {
         id: "audience",
-        label: "Who is it for, and what should it achieve?",
-        placeholder: "The audience and purpose",
+        label: resolveDoerMessage(doerMessage("Who is it for, and what should it achieve?")),
+        placeholder: resolveDoerMessage(doerMessage("The audience and purpose")),
       },
       {
         id: "details",
-        label: "What should it include?",
-        placeholder: "Key details, tone, or add a reference file below.",
+        label: resolveDoerMessage(doerMessage("What should it include?")),
+        placeholder: resolveDoerMessage(
+          doerMessage("Key details, tone, or add a reference file below."),
+        ),
       },
     ],
-    attachmentLabel: "Add reference files (optional)",
+    attachmentLabel: resolveDoerMessage(doerMessage("Add reference files (optional)")),
     reviewSummary: "Prepare a usable document draft from my details and reference files.",
     result:
       "Write a clean, usable draft. Use the built-in output tools to create a downloadable document; if a tool fails, keep the draft and explain the failure.",
@@ -214,24 +250,26 @@ export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   },
   {
     id: "prices",
-    title: "Compare prices",
-    startLabel: "Compare prices",
-    description: "Compare suitable options, differences and the full price.",
+    title: resolveDoerMessage(doerMessage("Compare prices")),
+    startLabel: resolveDoerMessage(doerMessage("Compare prices")),
+    description: resolveDoerMessage(
+      doerMessage("Compare suitable options, differences and the full price."),
+    ),
     questions: [
       {
         id: "item",
-        label: "What would you like to buy?",
-        placeholder: "An item, model, or what you need it to do",
+        label: resolveDoerMessage(doerMessage("What would you like to buy?")),
+        placeholder: resolveDoerMessage(doerMessage("An item, model, or what you need it to do")),
       },
       {
         id: "location",
-        label: "Where are you shopping?",
-        placeholder: "Country or city, and currency if known",
+        label: resolveDoerMessage(doerMessage("Where are you shopping?")),
+        placeholder: resolveDoerMessage(doerMessage("Country or city, and currency if known")),
       },
       {
         id: "preferences",
-        label: "What is your budget, and what matters to you?",
-        placeholder: "Budget, features, delivery, warranty…",
+        label: resolveDoerMessage(doerMessage("What is your budget, and what matters to you?")),
+        placeholder: resolveDoerMessage(doerMessage("Budget, features, delivery, warranty…")),
       },
     ],
     result:
@@ -241,24 +279,26 @@ export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   },
   {
     id: "reports",
-    title: "Compare reports",
-    startLabel: "Compare reports",
-    description: "Understand the important changes between two reports.",
+    title: resolveDoerMessage(doerMessage("Compare reports")),
+    startLabel: resolveDoerMessage(doerMessage("Compare reports")),
+    description: resolveDoerMessage(
+      doerMessage("Understand the important changes between two reports."),
+    ),
     questions: [
       {
         id: "goal",
-        label: "What matters in this comparison?",
-        placeholder: "What would you like to understand?",
+        label: resolveDoerMessage(doerMessage("What matters in this comparison?")),
+        placeholder: resolveDoerMessage(doerMessage("What would you like to understand?")),
         choices: ["Performance", "Spending", "Targets", "Help me understand the differences"],
       },
       {
         id: "detail",
-        label: "How much detail would you like?",
-        placeholder: "A quick overview or a detailed comparison",
+        label: resolveDoerMessage(doerMessage("How much detail would you like?")),
+        placeholder: resolveDoerMessage(doerMessage("A quick overview or a detailed comparison")),
         choices: ["Quick overview", "Detailed comparison"],
       },
     ],
-    attachmentLabel: "Add the two reports",
+    attachmentLabel: resolveDoerMessage(doerMessage("Add the two reports")),
     minimumFiles: 2,
     result:
       "Explain important changes and numerical comparisons with references to the provided reports. Identify uncertainties, mismatched periods or units, and missing information.",
@@ -267,24 +307,30 @@ export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   },
   {
     id: "device",
-    title: "Fix my printer or Wi-Fi",
-    startLabel: "Help fix my device",
-    description: "Work through a connection problem one step at a time.",
+    title: resolveDoerMessage(doerMessage("Fix my printer or Wi-Fi")),
+    startLabel: resolveDoerMessage(doerMessage("Help fix my device")),
+    description: resolveDoerMessage(
+      doerMessage("Work through a connection problem one step at a time."),
+    ),
     questions: [
       {
         id: "device",
-        label: "Which device needs help?",
-        placeholder: "Printer, Wi-Fi, or another device; model if known",
+        label: resolveDoerMessage(doerMessage("Which device needs help?")),
+        placeholder: resolveDoerMessage(
+          doerMessage("Printer, Wi-Fi, or another device; model if known"),
+        ),
       },
       {
         id: "problem",
-        label: "What happens when you try to use it?",
-        placeholder: "Describe the problem or error message",
+        label: resolveDoerMessage(doerMessage("What happens when you try to use it?")),
+        placeholder: resolveDoerMessage(doerMessage("Describe the problem or error message")),
       },
       {
         id: "tried",
-        label: "What computer do you use, and what have you tried?",
-        placeholder: "Any details you know",
+        label: resolveDoerMessage(
+          doerMessage("What computer do you use, and what have you tried?"),
+        ),
+        placeholder: resolveDoerMessage(doerMessage("Any details you know")),
       },
     ],
     result:
@@ -294,24 +340,26 @@ export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   },
   {
     id: "setup",
-    title: "Set up my computer",
-    startLabel: "Help set it up",
-    description: "Get help installing an app or changing a setting.",
+    title: resolveDoerMessage(doerMessage("Set up my computer")),
+    startLabel: resolveDoerMessage(doerMessage("Help set it up")),
+    description: resolveDoerMessage(
+      doerMessage("Get help installing an app or changing a setting."),
+    ),
     questions: [
       {
         id: "goal",
-        label: "What would you like to set up?",
-        placeholder: "An app, driver, or setting",
+        label: resolveDoerMessage(doerMessage("What would you like to set up?")),
+        placeholder: resolveDoerMessage(doerMessage("An app, driver, or setting")),
       },
       {
         id: "computer",
-        label: "What computer do you use?",
-        placeholder: "Windows, Mac, or any details you know",
+        label: resolveDoerMessage(doerMessage("What computer do you use?")),
+        placeholder: resolveDoerMessage(doerMessage("Windows, Mac, or any details you know")),
       },
       {
         id: "problem",
-        label: "What is happening today?",
-        placeholder: "What is missing or not working?",
+        label: resolveDoerMessage(doerMessage("What is happening today?")),
+        placeholder: resolveDoerMessage(doerMessage("What is missing or not working?")),
       },
     ],
     result:
@@ -321,24 +369,26 @@ export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   },
   {
     id: "slow",
-    title: "Fix a slow computer",
-    startLabel: "Help speed it up",
-    description: "Find what is slowing your computer down.",
+    title: resolveDoerMessage(doerMessage("Fix a slow computer")),
+    startLabel: resolveDoerMessage(doerMessage("Help speed it up")),
+    description: resolveDoerMessage(doerMessage("Find what is slowing your computer down.")),
     questions: [
       {
         id: "computer",
-        label: "What computer do you use?",
-        placeholder: "Windows, Mac, or any details you know",
+        label: resolveDoerMessage(doerMessage("What computer do you use?")),
+        placeholder: resolveDoerMessage(doerMessage("Windows, Mac, or any details you know")),
       },
       {
         id: "problem",
-        label: "What feels slow or full?",
-        placeholder: "Startup, an app, storage, updates…",
+        label: resolveDoerMessage(doerMessage("What feels slow or full?")),
+        placeholder: resolveDoerMessage(doerMessage("Startup, an app, storage, updates…")),
       },
       {
         id: "since",
-        label: "When did it start?",
-        placeholder: "When you noticed it and anything you already tried",
+        label: resolveDoerMessage(doerMessage("When did it start?")),
+        placeholder: resolveDoerMessage(
+          doerMessage("When you noticed it and anything you already tried"),
+        ),
       },
     ],
     result:
@@ -348,27 +398,31 @@ export const GUIDED_STARTER_TASKS: readonly GuidedStarterTask[] = [
   },
   {
     id: "form",
-    title: "Fill a boring form",
-    startLabel: "Help with my form",
-    description: "Prepare an online form or PDF for you to review.",
+    title: resolveDoerMessage(doerMessage("Fill a boring form")),
+    startLabel: resolveDoerMessage(doerMessage("Help with my form")),
+    description: resolveDoerMessage(
+      doerMessage("Prepare an online form or PDF for you to review."),
+    ),
     questions: [
       {
         id: "form",
-        label: "Where is the form?",
-        placeholder: "A website link, or attach the form below",
+        label: resolveDoerMessage(doerMessage("Where is the form?")),
+        placeholder: resolveDoerMessage(doerMessage("A website link, or attach the form below")),
       },
       {
         id: "purpose",
-        label: "What is the form for?",
-        placeholder: "An application, request, or something else",
+        label: resolveDoerMessage(doerMessage("What is the form for?")),
+        placeholder: resolveDoerMessage(doerMessage("An application, request, or something else")),
       },
       {
         id: "details",
-        label: "What details would you like to use?",
-        placeholder: "Share only what is needed; you can provide details later.",
+        label: resolveDoerMessage(doerMessage("What details would you like to use?")),
+        placeholder: resolveDoerMessage(
+          doerMessage("Share only what is needed; you can provide details later."),
+        ),
       },
     ],
-    attachmentLabel: "Add the form (optional)",
+    attachmentLabel: resolveDoerMessage(doerMessage("Add the form (optional)")),
     result: "Help fill the form and show the completed details for review before submission.",
     guidance:
       "Never guess personal details. Respect website restrictions and offer a user-controlled handoff when necessary. Submitting or paying requires a separate explicit review and user choice.",
@@ -422,7 +476,7 @@ export function buildStarterRequest(input: {
 export function starterFileRequirement(task: GuidedStarterTask, fileCount: number): string | null {
   return fileCount < (task.minimumFiles ?? 0)
     ? task.id === "reports"
-      ? "Add two reports before continuing."
-      : "Add the document before continuing."
+      ? resolveDoerMessage(doerMessage("Add two reports before continuing."))
+      : resolveDoerMessage(doerMessage("Add the document before continuing."))
     : null;
 }

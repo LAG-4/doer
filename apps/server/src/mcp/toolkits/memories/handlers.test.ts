@@ -1,8 +1,8 @@
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import type { DoerMemory } from "@t3tools/shared/doerMemory";
 import { describe, expect, it } from "@effect/vitest";
-import * as Crypto from "effect/Crypto";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -19,11 +19,6 @@ import { MemoriesToolkit } from "./tools.ts";
 const PROJECT_ID = ProjectId.make("project-1");
 const THREAD_ID = ThreadId.make("thread-1");
 const NOW = "2026-09-18T12:00:00.000Z";
-
-const testCrypto = Crypto.make({
-  randomBytes: (size) => new Uint8Array(size).fill(7),
-  digest: (_algorithm, data) => Effect.succeed(data),
-});
 
 const invocation = (): McpInvocationContext.McpInvocationScope => ({
   environmentId: EnvironmentId.make("environment-1"),
@@ -70,6 +65,7 @@ const makeHarness = Effect.fn("makeMemoriesToolkitHarness")(function* (
   const rows = yield* Ref.make(new Map(seed.map((row) => [row.id, row])));
   const read = Ref.get(rows).pipe(Effect.map((map) => [...map.values()]));
   const dependencies = Layer.mergeAll(
+    SecureRandom.layerWebCrypto,
     Layer.mock(ThreadManagementService.ThreadManagementService)({}),
     Layer.mock(ProjectionSnapshotQuery)({
       getThreadShellById: (threadId) =>
@@ -129,7 +125,6 @@ const makeHarness = Effect.fn("makeMemoriesToolkitHarness")(function* (
           return [true, next] as const;
         }),
     }),
-    Layer.succeed(Crypto.Crypto, testCrypto),
   );
   const toolkit = yield* MemoriesToolkit.pipe(
     Effect.provide(MemoriesToolkitHandlersLive.pipe(Layer.provide(dependencies))),

@@ -30,13 +30,6 @@ function stubFetchJson(body: unknown) {
   return fetchMock;
 }
 
-async function flushAnalyticsStart() {
-  // initProductAnalytics boots through fetch + a dynamic import; two macrotask
-  // turns settle both legs deterministically.
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await new Promise((resolve) => setTimeout(resolve, 0));
-}
-
 beforeEach(() => {
   vi.resetModules();
   stubBrowser();
@@ -52,8 +45,7 @@ describe("productAnalytics", () => {
     stubFetchJson({ enabled: false, host: "", key: "" });
     const { analytics, posthog } = await loadModule();
 
-    analytics.initProductAnalytics();
-    await flushAnalyticsStart();
+    await analytics.initProductAnalytics();
 
     expect(posthog.init).not.toHaveBeenCalled();
     expect(posthog.register).not.toHaveBeenCalled();
@@ -68,8 +60,7 @@ describe("productAnalytics", () => {
     );
     const { analytics, posthog } = await loadModule();
 
-    analytics.initProductAnalytics();
-    await flushAnalyticsStart();
+    await analytics.initProductAnalytics();
 
     expect(posthog.init).not.toHaveBeenCalled();
   });
@@ -80,8 +71,7 @@ describe("productAnalytics", () => {
     stubBrowser({ doNotTrack: "1" });
     const { analytics, posthog } = await loadModule();
 
-    analytics.initProductAnalytics();
-    await flushAnalyticsStart();
+    await analytics.initProductAnalytics();
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(posthog.init).not.toHaveBeenCalled();
@@ -95,8 +85,7 @@ describe("productAnalytics", () => {
     });
     const { analytics, posthog } = await loadModule();
 
-    analytics.initProductAnalytics();
-    await flushAnalyticsStart();
+    await analytics.initProductAnalytics();
 
     expect(posthog.init).toHaveBeenCalledOnce();
     const [key, options] = posthog.init.mock.calls[0] as [string, Record<string, unknown>];
@@ -122,8 +111,7 @@ describe("productAnalytics", () => {
     });
     const { analytics, posthog } = await loadModule();
 
-    analytics.initProductAnalytics();
-    await flushAnalyticsStart();
+    await analytics.initProductAnalytics();
 
     const options = posthog.init.mock.calls[0]?.[1] as {
       sanitize_properties: (

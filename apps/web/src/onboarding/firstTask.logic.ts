@@ -1,3 +1,5 @@
+import { msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts";
 
 /**
@@ -54,19 +56,9 @@ function isSessionStopped(status: OrchestrationSessionStatus | null | undefined)
 }
 
 /**
- * Classifies the latest turn of an onboarding task. Mirrors the sidebar's
- * failure rule (turn error or session error is terminal) and additionally
- * requires real visible assistant text before reporting success.
- *
- * Projection order: content streams in while the session runs, then the turn
- * checkpoint marks the turn completed and the session settles to ready in a
- * separate event — so `completed` while the session still shows
- * running/starting reads as `waiting` (detail still syncing). `completed`
- * with no useful text once the session is ready/idle/stopped/interrupted, or
- * with no session left to sync, reads as `failed`, so the follow-up can offer
- * the existing retry path instead of waiting forever. `interrupted` (turn or
- * session) reads as `stopped`. Only the latest turn is classified, so a retry
- * in the same task naturally replaces a previous stopped/failed outcome.
+ * Classifies the latest turn of an onboarding task. Mirrors the sidebar's failure rule (turn error or
+ * session error is terminal) and additionally requires real visible assistant text before reporting
+ * success. `interrupted` (turn or session) reads as `stopped`.
  */
 export function getFirstTaskTurnOutcome(
   thread: FirstTaskTurnSnapshot | null,
@@ -105,13 +97,20 @@ export type FirstTaskFileCheck =
  */
 export function checkFirstTaskFile(file: { readonly size: number }): FirstTaskFileCheck {
   if (file.size <= 0) {
-    return { ok: false, message: "That file is empty. Choose a file with content in it." };
+    return {
+      ok: false,
+      message: resolveDoerMessage(
+        doerMessage("That file is empty. Choose a file with content in it."),
+      ),
+    };
   }
   if (file.size > PROVIDER_SEND_TURN_MAX_FILE_BYTES) {
     const maxMb = Math.round(PROVIDER_SEND_TURN_MAX_FILE_BYTES / (1024 * 1024));
     return {
       ok: false,
-      message: `That file is too large to explain (limit ${maxMb} MB). Try a smaller document.`,
+      message: resolveDoerMessage(
+        doerMessage`That file is too large to explain (limit ${{ value0: maxMb }} MB). Try a smaller document.`,
+      ),
     };
   }
   return { ok: true };

@@ -1,17 +1,8 @@
 /**
- * Browser product analytics backed by the operator's own PostHog instance.
- *
- * The ingest host and project key are fetched at runtime from
- * `GET /api/telemetry/config` (resolved against the connected environment, so
- * desktop, remote, and tunneled clients all work) instead of being baked into
- * the build. When the server reports telemetry disabled or unconfigured — or
- * the fetch fails — this module stays completely silent and the app behaves
- * exactly as if analytics did not exist.
- *
- * What the SDK captures once enabled: autocaptured interactions, pageviews,
- * session recordings (form inputs masked), and unhandled errors. Pairing
- * tokens and other URL query/hash material are scrubbed from every event
- * before it leaves the browser.
+ * Browser product analytics backed by the operator's own PostHog instance. The ingest host and
+ * project key are fetched at runtime from `GET /api/telemetry/config` (resolved against the connected
+ * environment, so desktop, remote, and tunneled clients all work) instead of being baked into the
+ * build.
  */
 import { APP_VERSION } from "../branding";
 import { isElectron } from "../env";
@@ -25,20 +16,17 @@ interface TelemetryConfig {
 
 const CONFIG_FETCH_TIMEOUT_MS = 5_000;
 
-let initStarted = false;
+let initialization: Promise<void> | undefined;
 
 /**
  * Starts browser analytics in the background. Never throws and never blocks
  * rendering: call once during boot.
  */
-export function initProductAnalytics(): void {
-  if (initStarted) {
-    return;
-  }
-  initStarted = true;
-  void boot().catch(() => {
-    // Telemetry must never break the app; failures stay silent by design.
+export function initProductAnalytics(): Promise<void> {
+  initialization ??= boot().catch(() => {
+    // Telemetry failures stay silent.
   });
+  return initialization;
 }
 
 async function boot(): Promise<void> {

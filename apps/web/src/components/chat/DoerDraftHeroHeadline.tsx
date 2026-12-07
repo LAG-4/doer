@@ -1,3 +1,5 @@
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import type { DraftId } from "~/composerDraftStore";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { resolveEnvironmentMachineKind, type ScopedProjectRef } from "@t3tools/contracts";
@@ -5,7 +7,7 @@ import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/envir
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { FolderPlusIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { openCommandPalette } from "~/commandPaletteBus";
 import { useEnsureInboxProject } from "~/hooks/useEnsureInboxProject";
@@ -18,7 +20,7 @@ import { hasExplicitComposerModelSelection } from "~/lib/chatThreadActions";
 import {
   deriveLogicalProjectKeyFromSettings,
   selectProjectGroupingSettings,
-} from "~/logicalProject";
+} from "@t3tools/client-runtime/state/project-grouping";
 import {
   buildSidebarProjectPickerEntries,
   buildSidebarProjectSnapshots,
@@ -76,11 +78,11 @@ export function DoerDraftHeroHeadline({
   const getComposerDraft = useComposerDraftStore((store) => store.getComposerDraft);
   const applyStickyState = useComposerDraftStore((store) => store.applyStickyState);
   const setModelSelection = useComposerDraftStore((store) => store.setModelSelection);
-  const openAddProject = useCallback(() => openCommandPalette({ open: "add-project" }), []);
+  const openAddProject = () => openCommandPalette({ open: "add-project" });
   const { handleNewThread } = useHandleNewThread();
   const { prepareInboxProject, settleInboxProject, isInboxCapable, isEnsuring } =
     useEnsureInboxProject();
-  const startChatting = useCallback(async () => {
+  const startChatting = async () => {
     const prepared = prepareInboxProject();
     if (prepared === null) {
       openAddProject();
@@ -96,70 +98,42 @@ export function DoerDraftHeroHeadline({
     } else if (finalRef.projectId !== prepared.ref.projectId) {
       await handleNewThread(finalRef, { replace: true }).catch(() => undefined);
     }
-  }, [handleNewThread, openAddProject, prepareInboxProject, settleInboxProject]);
+  };
   const { scratchEnvironmentId, scratchWorkspaceRootFor, openScratchProject } = useScratchProject();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
 
-  const environmentLabelById = useMemo(
-    () =>
-      new Map(
-        environments.map((environment) => [environment.environmentId, environment.label] as const),
-      ),
-    [environments],
+  const environmentLabelById = new Map(
+    environments.map((environment) => [environment.environmentId, environment.label] as const),
   );
-  const projectGroups = useMemo(
-    () =>
-      sortLogicalProjectsForSidebar(
-        buildSidebarProjectSnapshots({
-          projects,
-          settings: projectGroupingSettings,
-          primaryEnvironmentId,
-          resolveEnvironmentLabel: (environmentId) =>
-            environmentLabelById.get(environmentId) ?? null,
-        }),
-        threads,
-        projectSortOrder,
-      ),
-    [
-      environmentLabelById,
-      primaryEnvironmentId,
-      projectGroupingSettings,
-      projectSortOrder,
+  const projectGroups = sortLogicalProjectsForSidebar(
+    buildSidebarProjectSnapshots({
       projects,
-      threads,
-    ],
+      settings: projectGroupingSettings,
+      primaryEnvironmentId,
+      resolveEnvironmentLabel: (environmentId) => environmentLabelById.get(environmentId) ?? null,
+    }),
+    threads,
+    projectSortOrder,
   );
   // Same-named projects on two machines are only told apart by where they
   // live, so rows on another machine carry its icon once the catalog spans
   // more than one environment; a single-machine catalog stays as it was.
-  const showProjectEnvironments = useMemo(
-    () => projectGroupsSpanEnvironments(projectGroups),
-    [projectGroups],
+  const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
+  const environmentMachineById = new Map(
+    environments.map(
+      (environment) =>
+        [
+          environment.environmentId,
+          resolveEnvironmentMachineKind(environment.serverConfig),
+        ] as const,
+    ),
   );
-  const environmentMachineById = useMemo(
-    () =>
-      new Map(
-        environments.map(
-          (environment) =>
-            [
-              environment.environmentId,
-              resolveEnvironmentMachineKind(environment.serverConfig),
-            ] as const,
-        ),
-      ),
-    [environments],
-  );
-  const projectPickerEntries = useMemo(
-    () =>
-      buildSidebarProjectPickerEntries({
-        groups: projectGroups,
-        preferredProjectRef: activeProjectRef,
-      }),
-    [activeProjectRef, projectGroups],
-  );
-  const projectEntryByKey = useMemo(
-    () => new Map(projectPickerEntries.map((entry) => [entry.group.projectKey, entry] as const)),
-    [projectPickerEntries],
+  const projectPickerEntries = buildSidebarProjectPickerEntries({
+    groups: projectGroups,
+    preferredProjectRef: activeProjectRef,
+  });
+  const projectEntryByKey = new Map(
+    projectPickerEntries.map((entry) => [entry.group.projectKey, entry] as const),
   );
   const activeProjectGroup =
     activeProjectRef === null
@@ -195,20 +169,17 @@ export function DoerDraftHeroHeadline({
   const isScratchDraft =
     activeProject !== null && isScratchProject(activeProject, scratchWorkspaceRoot);
 
-  const pickerItems = useMemo<readonly PickerItem[]>(
-    () => [
-      ...(scratchTargetEnvironmentId !== null
-        ? [{ value: NO_PROJECT_VALUE, label: "No Space" }]
-        : []),
-      ...menuEntries.map(({ group }) => ({ value: group.projectKey, label: group.displayName })),
-      { value: ADD_PROJECT_VALUE, label: "New Space" },
-    ],
-    [menuEntries, scratchTargetEnvironmentId],
-  );
+  const pickerItems = [
+    ...(scratchTargetEnvironmentId !== null
+      ? [{ value: NO_PROJECT_VALUE, label: resolveDoerMessage(doerMessage("No Space")) }]
+      : []),
+    ...menuEntries.map(({ group }) => ({ value: group.projectKey, label: group.displayName })),
+    { value: ADD_PROJECT_VALUE, label: resolveDoerMessage(doerMessage("New Space")) },
+  ];
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState("");
   const pickerFilter = useComboboxFilter();
-  const filteredPickerItems = useMemo(() => {
+  const filteredPickerItems = (() => {
     const query = pickerQuery.trim();
     if (query.length === 0) return pickerItems;
     return pickerItems.filter(
@@ -216,7 +187,7 @@ export function DoerDraftHeroHeadline({
         item.value !== ADD_PROJECT_VALUE &&
         pickerFilter.contains(item, query, (candidate) => candidate.label),
     );
-  }, [pickerFilter, pickerItems, pickerQuery]);
+  })();
   const selectedPickerItem =
     pickerItems.find(
       (item) => item.value === (isScratchDraft ? NO_PROJECT_VALUE : activeProjectKey),
@@ -225,6 +196,7 @@ export function DoerDraftHeroHeadline({
   // The picker can change the draft's target while the no-project home is
   // still being opened; a stale continuation must not retarget it again.
   const latestTargetRef = useRef({ draftId, activeProjectKey, scratchTargetEnvironmentId });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Ignore late draft creation results after the selected Space or draft changes.
   useEffect(() => {
     latestTargetRef.current = { draftId, activeProjectKey, scratchTargetEnvironmentId };
   }, [activeProjectKey, scratchTargetEnvironmentId, draftId]);
@@ -327,7 +299,9 @@ export function DoerDraftHeroHeadline({
           }
         >
           <span className="min-w-0 truncate">
-            {isScratchDraft ? "No Space" : (activeProjectDisplayName ?? "Choose a Space")}
+            {isScratchDraft
+              ? resolveDoerMessage(doerMessage("No Space"))
+              : (activeProjectDisplayName ?? resolveDoerMessage(doerMessage("Choose a Space")))}
           </span>
         </TooltipTrigger>
         {activeProjectDisplayName && !isScratchDraft ? (
@@ -336,12 +310,14 @@ export function DoerDraftHeroHeadline({
       </Tooltip>
       <ComboboxPopup align="center" className="w-72 overflow-hidden">
         <ComboboxSearchInput
-          aria-label="Search Spaces"
-          placeholder="Search Spaces..."
+          aria-label={resolveDoerMessage(doerMessage("Search Spaces"))}
+          placeholder={resolveDoerMessage(doerMessage("Search Spaces..."))}
           value={pickerQuery}
           onChange={(event) => setPickerQuery(event.target.value)}
         />
-        <ComboboxEmpty>No matching Spaces.</ComboboxEmpty>
+        <ComboboxEmpty>
+          <T>No matching Spaces.</T>
+        </ComboboxEmpty>
         <ComboboxList>
           {(item: PickerItem) => {
             const entry = projectEntryByKey.get(item.value);
@@ -379,10 +355,10 @@ export function DoerDraftHeroHeadline({
       className="pointer-events-auto inline cursor-pointer border-muted-foreground/35 border-b border-dotted text-muted-foreground/60 transition-colors hover:border-muted-foreground/60 hover:text-muted-foreground/80 focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-wait disabled:opacity-60"
     >
       {isEnsuring
-        ? "Setting up…"
+        ? resolveDoerMessage(doerMessage("Setting up…"))
         : isInboxCapable
-          ? "Start chatting"
-          : (activeProjectTitle ?? "Add a Space")}
+          ? resolveDoerMessage(doerMessage("Start chatting"))
+          : (activeProjectTitle ?? resolveDoerMessage(doerMessage("Add a Space")))}
     </button>
   );
 
@@ -420,7 +396,7 @@ export function DoerDraftHeroHeadline({
             />
           }
         >
-          or start without a Space
+          <T>or start without a Space</T>
         </TooltipTrigger>
         {noProjectShortcut ? <TooltipPopup side="bottom">{noProjectShortcut}</TooltipPopup> : null}
       </Tooltip>
@@ -433,13 +409,23 @@ export function DoerDraftHeroHeadline({
         className="w-full text-center font-normal text-2xl text-foreground tracking-tight sm:text-3xl"
       >
         {isScratchDraft || isInboxProject ? (
-          <>What can Doer help you with?</>
+          <>
+            <T>What can Doer help you with?</T>
+          </>
         ) : hasResolvedProject ? (
-          <>What would you like to do in {projectSelector}?</>
+          <>
+            <T>What would you like to do in </T>
+            {projectSelector}?
+          </>
         ) : canChooseProject || isInboxCapable ? (
-          <>{projectSelector} to start</>
+          <>
+            {projectSelector}
+            <T> to start</T>
+          </>
         ) : (
-          <>Add a Space to start</>
+          <>
+            <T>Add a Space to start</T>
+          </>
         )}
       </h1>
       {/* Reserved whenever threads can skip a project, so the heading does not

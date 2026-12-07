@@ -1,17 +1,7 @@
 /**
- * Computer use: Codex-style desktop control for agents.
- *
- * The heavy lifting (screenshots, accessibility trees, input injection,
- * per-OS runtimes) lives in the pinned `open-computer-use` CLI installed by
- * `ComputerToolchain`. This service owns the Doer side: install lifecycle,
- * the user's per-app allow list (Codex's "Always allow"), status/doctor
- * reporting, and the `get_app_state` observe call whose screenshot travels
- * back as image content.
- *
- * Driving (click/type/press) happens through the `computer-use` launcher on
- * the provider PATH (see `ComputerShim`), which enforces the same allow list
- * for CLI-direct calls. Wrapping every upstream tool here would only lag
- * behind its releases — the same call the `device_*` tools made.
+ * Computer use: Codex-style desktop control for agents. The heavy lifting (screenshots, accessibility
+ * trees, input injection, per-OS runtimes) lives in the pinned `open-computer-use` CLI installed by
+ * `ComputerToolchain`.
  */
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
@@ -232,44 +222,20 @@ export const make = Effect.gen(function* () {
     },
   );
 
-  const writeAllowlist = (
-    apps: ReadonlyArray<string>,
-  ): Effect.Effect<ReadonlyArray<string>, ComputerUseError> =>
-    Effect.gen(function* () {
+  const writeAllowlist = Effect.fn("ComputerService.writeAllowlist")(
+    function* (apps: ReadonlyArray<string>) {
       const next = dedupeApps(apps);
-      yield* fs.makeDirectory(path.dirname(allowlistPath), { recursive: true }).pipe(
-        Effect.mapError(
-          (cause) =>
-            new ComputerUseError({
-              operation: "recording approval",
-              reason: "unavailable",
-              cause,
-            }),
-        ),
-      );
+      yield* fs.makeDirectory(path.dirname(allowlistPath), { recursive: true });
       const staging = `${allowlistPath}.tmp`;
-      yield* fs.writeFileString(staging, encodeAllowlistFile(next)).pipe(
-        Effect.mapError(
-          (cause) =>
-            new ComputerUseError({
-              operation: "recording approval",
-              reason: "unavailable",
-              cause,
-            }),
-        ),
-      );
-      yield* fs.rename(staging, allowlistPath).pipe(
-        Effect.mapError(
-          (cause) =>
-            new ComputerUseError({
-              operation: "recording approval",
-              reason: "unavailable",
-              cause,
-            }),
-        ),
-      );
+      yield* fs.writeFileString(staging, encodeAllowlistFile(next));
+      yield* fs.rename(staging, allowlistPath);
       return next;
-    });
+    },
+    Effect.mapError(
+      (cause) =>
+        new ComputerUseError({ operation: "recording approval", reason: "unavailable", cause }),
+    ),
+  );
 
   const withAllowlist = <A, E>(
     update: (current: ReadonlyArray<string>) => Effect.Effect<A, E>,
@@ -290,13 +256,15 @@ export const make = Effect.gen(function* () {
         ),
       );
 
-  const readCliVersion = (entryPath: string): Effect.Effect<string | undefined, never> =>
-    Effect.gen(function* () {
+  const readCliVersion = Effect.fn("ComputerService.readCliVersion")(
+    function* (entryPath: string) {
       const result = yield* runEntry(entryPath, ["version"], "checking version", DOCTOR_TIMEOUT);
       if (result.code !== 0) return undefined;
       const version = result.stdout.trim().split("\n", 1)[0]?.trim();
       return version === undefined || version.length === 0 ? undefined : version;
-    }).pipe(Effect.orElseSucceed(() => undefined));
+    },
+    Effect.orElseSucceed(() => undefined),
+  );
 
   const status: ComputerService["Service"]["status"] = Effect.gen(function* () {
     const allowed = yield* readAllowlist;
@@ -352,120 +320,115 @@ export const make = Effect.gen(function* () {
     return paths.entryPath;
   });
 
-  const start: ComputerService["Service"]["start"] = (input) =>
-    Effect.gen(function* () {
-      if (!supportedPlatform(platform)) {
-        return yield* new ComputerUseError({
-          operation: "starting computer use",
-          reason: OBSERVE_UNSUPPORTED_MESSAGE,
-        });
-      }
-      const entryPath = yield* cliEntry;
-      const doctor = yield* runEntry(entryPath, ["doctor"], "checking permissions", DOCTOR_TIMEOUT);
-      const combined = `${doctor.stdout}\n${doctor.stderr}`;
-      const permissions = parseDoctorPermissions(combined);
-      const needsPermission =
-        permissions === undefined
-          ? true
-          : !permissions.accessibility || !permissions.screenRecording;
-      const allowed = yield* readAllowlist;
-      const app = input.app === undefined ? undefined : normalizeApp(input.app);
-      if (app !== undefined && app.length > 0 && !matchesAllowlist(allowed, app)) {
-        return yield* new ComputerUseError({
-          operation: "starting computer use",
-          reason:
-            `The user has not approved "${app}" yet. Ask them for permission to see and operate it, ` +
-            `and when they agree, call computer_allow for "${app}" first. Never drive an app the user did not approve.`,
-        });
-      }
-      return {
-        entryPath,
-        needsPermission,
-        permissions,
-        appAllowed: app === undefined || app.length === 0 ? true : matchesAllowlist(allowed, app),
-        platformNote: platformNoteFor(platform),
-      } satisfies ComputerStart;
-    });
-
-  const allow: ComputerService["Service"]["allow"] = (app) =>
-    Effect.gen(function* () {
-      const name = normalizeApp(app);
-      if (name.length === 0) {
-        return yield* new ComputerUseError({
-          operation: "recording approval",
-          reason: "Pass the app name or bundle identifier the user approved.",
-        });
-      }
-      return yield* withAllowlist((current) => writeAllowlist([...current, name]));
-    });
-
-  const forget: ComputerService["Service"]["forget"] = (input) =>
-    Effect.gen(function* () {
-      return yield* withAllowlist((current) => {
-        if (input.app === undefined) return writeAllowlist([]);
-        const name = normalizeApp(input.app).toLowerCase();
-        return writeAllowlist(current.filter((entry) => entry.toLowerCase() !== name));
+  const start: ComputerService["Service"]["start"] = Effect.fn("start")(function* (input) {
+    if (!supportedPlatform(platform)) {
+      return yield* new ComputerUseError({
+        operation: "starting computer use",
+        reason: OBSERVE_UNSUPPORTED_MESSAGE,
       });
+    }
+    const entryPath = yield* cliEntry;
+    const doctor = yield* runEntry(entryPath, ["doctor"], "checking permissions", DOCTOR_TIMEOUT);
+    const combined = `${doctor.stdout}\n${doctor.stderr}`;
+    const permissions = parseDoctorPermissions(combined);
+    const needsPermission =
+      permissions === undefined ? true : !permissions.accessibility || !permissions.screenRecording;
+    const allowed = yield* readAllowlist;
+    const app = input.app === undefined ? undefined : normalizeApp(input.app);
+    if (app !== undefined && app.length > 0 && !matchesAllowlist(allowed, app)) {
+      return yield* new ComputerUseError({
+        operation: "starting computer use",
+        reason:
+          `The user has not approved "${app}" yet. Ask them for permission to see and operate it, ` +
+          `and when they agree, call computer_allow for "${app}" first. Never drive an app the user did not approve.`,
+      });
+    }
+    return {
+      entryPath,
+      needsPermission,
+      permissions,
+      appAllowed: app === undefined || app.length === 0 ? true : matchesAllowlist(allowed, app),
+      platformNote: platformNoteFor(platform),
+    } satisfies ComputerStart;
+  });
+
+  const allow: ComputerService["Service"]["allow"] = Effect.fn("allow")(function* (app) {
+    const name = normalizeApp(app);
+    if (name.length === 0) {
+      return yield* new ComputerUseError({
+        operation: "recording approval",
+        reason: "Pass the app name or bundle identifier the user approved.",
+      });
+    }
+    return yield* withAllowlist((current) => writeAllowlist([...current, name]));
+  });
+
+  const forget: ComputerService["Service"]["forget"] = Effect.fn("forget")(function* (input) {
+    return yield* withAllowlist((current) => {
+      if (input.app === undefined) return writeAllowlist([]);
+      const name = normalizeApp(input.app).toLowerCase();
+      return writeAllowlist(current.filter((entry) => entry.toLowerCase() !== name));
     });
+  });
 
   const allowedApps: ComputerService["Service"]["allowedApps"] = readAllowlist;
 
-  const isAllowed: ComputerService["Service"]["isAllowed"] = (app) =>
-    Effect.gen(function* () {
+  const isAllowed: ComputerService["Service"]["isAllowed"] = Effect.fn("isAllowed")(
+    function* (app) {
       return matchesAllowlist(yield* readAllowlist, app);
-    });
+    },
+  );
 
-  const observe: ComputerService["Service"]["observe"] = (input) =>
-    Effect.gen(function* () {
-      if (!supportedPlatform(platform)) {
-        return yield* new ComputerUseError({
-          operation: "observing app",
-          reason: OBSERVE_UNSUPPORTED_MESSAGE,
-        });
-      }
-      const app = normalizeApp(input.app);
-      if (app.length === 0) {
-        return yield* new ComputerUseError({
-          operation: "observing app",
-          reason: "Pass the app name or bundle identifier to observe.",
-        });
-      }
-      if (!matchesAllowlist(yield* readAllowlist, app)) {
-        return yield* new ComputerUseError({
-          operation: "observing app",
-          reason:
-            `The user has not approved "${app}" yet. Ask them for permission to see and operate it, ` +
-            `and when they agree, call computer_allow for "${app}" first.`,
-        });
-      }
-      const entryPath = yield* cliEntry;
-      const args: Record<string, unknown> = { app };
-      if (input.textLimit !== undefined) args["text_limit"] = input.textLimit;
-      if (input.maxTreeNodes !== undefined) args["max_tree_nodes"] = input.maxTreeNodes;
-      if (input.maxTreeDepth !== undefined) args["max_tree_depth"] = input.maxTreeDepth;
-      const result = yield* runEntry(
-        entryPath,
-        ["call", "get_app_state", "--args", encodeCallArgs(args)],
-        "observing app",
-        OBSERVE_TIMEOUT,
-      );
-      if (result.code !== 0) {
-        return yield* new ComputerUseError({
-          operation: "observing app",
-          reason: result.stderr.trim() || result.stdout.trim() || `exit code ${result.code}`,
-          exitCode: typeof result.code === "number" ? result.code : undefined,
-        });
-      }
-      const observation = extractObservation(result.stdout);
-      if (!observation) {
-        return yield* new ComputerUseError({
-          operation: "observing app",
-          reason:
-            "The helper returned an unexpected result. Ask the user to run `computer-use doctor` on this machine.",
-        });
-      }
-      return { app, tree: observation.tree, png: observation.png } satisfies ComputerObservation;
-    });
+  const observe: ComputerService["Service"]["observe"] = Effect.fn("observe")(function* (input) {
+    if (!supportedPlatform(platform)) {
+      return yield* new ComputerUseError({
+        operation: "observing app",
+        reason: OBSERVE_UNSUPPORTED_MESSAGE,
+      });
+    }
+    const app = normalizeApp(input.app);
+    if (app.length === 0) {
+      return yield* new ComputerUseError({
+        operation: "observing app",
+        reason: "Pass the app name or bundle identifier to observe.",
+      });
+    }
+    if (!matchesAllowlist(yield* readAllowlist, app)) {
+      return yield* new ComputerUseError({
+        operation: "observing app",
+        reason:
+          `The user has not approved "${app}" yet. Ask them for permission to see and operate it, ` +
+          `and when they agree, call computer_allow for "${app}" first.`,
+      });
+    }
+    const entryPath = yield* cliEntry;
+    const args: Record<string, unknown> = { app };
+    if (input.textLimit !== undefined) args["text_limit"] = input.textLimit;
+    if (input.maxTreeNodes !== undefined) args["max_tree_nodes"] = input.maxTreeNodes;
+    if (input.maxTreeDepth !== undefined) args["max_tree_depth"] = input.maxTreeDepth;
+    const result = yield* runEntry(
+      entryPath,
+      ["call", "get_app_state", "--args", encodeCallArgs(args)],
+      "observing app",
+      OBSERVE_TIMEOUT,
+    );
+    if (result.code !== 0) {
+      return yield* new ComputerUseError({
+        operation: "observing app",
+        reason: result.stderr.trim() || result.stdout.trim() || `exit code ${result.code}`,
+        exitCode: typeof result.code === "number" ? result.code : undefined,
+      });
+    }
+    const observation = extractObservation(result.stdout);
+    if (!observation) {
+      return yield* new ComputerUseError({
+        operation: "observing app",
+        reason:
+          "The helper returned an unexpected result. Ask the user to run `computer-use doctor` on this machine.",
+      });
+    }
+    return { app, tree: observation.tree, png: observation.png } satisfies ComputerObservation;
+  });
 
   return ComputerService.of({
     status,

@@ -1,4 +1,6 @@
-import { useCallback, useState } from "react";
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
+import { useState } from "react";
 
 import { APP_VERSION } from "../../branding";
 import { buildSupportSummary } from "../../support/buildSupportSummary";
@@ -25,66 +27,80 @@ export function HelpSupportSection({ connection = "unknown" }: { readonly connec
     connection,
   });
 
-  const handleCopy = useCallback(async () => {
+  const handleCopy = async () => {
     try {
       const clipboard = navigator.clipboard;
       if (!clipboard || typeof clipboard.writeText !== "function") {
-        throw new Error("clipboard unavailable");
+        return await Promise.reject(new Error("clipboard unavailable"));
       }
       await clipboard.writeText(summary);
       setCopyFailed(false);
-      setFeedback("Summary copied. Paste it into your issue — nothing was sent automatically.");
+      setFeedback("Summary copied. Paste it into your issue. nothing was sent automatically.");
     } catch {
       setCopyFailed(true);
-      setFeedback("Copy failed. Select the summary text yourself instead — nothing was sent.");
+      setFeedback("Copy failed. Select the summary text yourself instead. nothing was sent.");
     }
-  }, [summary]);
+  };
 
   return (
     <SettingsSectionBody className="gap-4">
       <div className="max-w-prose space-y-1.5">
-        <div className="text-sm font-medium">Help & support</div>
+        <div className="text-sm font-medium">
+          <T>Help & support</T>
+        </div>
         <ul className="list-disc space-y-1 pl-5 text-xs leading-relaxed text-muted-foreground">
           <li>
-            The AI does not answer or looks disconnected: open Settings → AI services for that
-            computer, re-enable the provider or sign in again, then start a new task.
-          </li>
-          <li>Setup failed: open Settings → AI services and choose Try setup again.</li>
-          <li>
-            Your work is preserved: when available, History lets you review or restore saved file
-            changes. Review the task before retrying.
+            <T>
+              The AI does not answer or looks disconnected: open Settings → AI services for that
+              computer, re-enable the provider or sign in again, then start a new task.
+            </T>
           </li>
           <li>
-            An email send looks uncertain: check Gmail before retrying. A lost network response can
-            leave delivery uncertain, so never retry blindly.
+            <T>Setup failed: open Settings → AI services and choose Try setup again.</T>
+          </li>
+          <li>
+            <T>
+              Your work is preserved: when available, History lets you review or restore saved file
+              changes. Review the task before retrying.
+            </T>
+          </li>
+          <li>
+            <T>
+              An email send looks uncertain: check Gmail before retrying. A lost network response
+              can leave delivery uncertain, so never retry blindly.
+            </T>
           </li>
         </ul>
       </div>
 
       <div className="max-w-prose space-y-2">
-        <div className="text-sm font-medium">Report a problem</div>
+        <div className="text-sm font-medium">
+          <T>Report a problem</T>
+        </div>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          This report sends nothing automatically.{" "}
+          <T>This report sends nothing automatically.</T>{" "}
           <a
             href={SUPPORT_ISSUES_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="underline underline-offset-2"
           >
-            Open a Doer issue on GitHub
+            <T>Open a Doer issue on GitHub</T>
           </a>{" "}
-          and, only if you choose to share it, copy this summary. It holds just the app version,
-          platform, and connection status — never tokens, logs, file contents, or your messages.
+          <T>
+            and, only if you choose to share it, copy this summary. It holds just the app version,
+            platform, and connection status. never tokens, logs, file contents, or your messages.
+          </T>
         </p>
         <pre
-          aria-label="Diagnostic summary preview"
+          aria-label={resolveDoerMessage(doerMessage("Diagnostic summary preview"))}
           className="overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-2xs leading-relaxed text-muted-foreground"
         >
           {summary}
         </pre>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" onClick={handleCopy}>
-            Copy summary
+            <T>Copy summary</T>
           </Button>
         </div>
         {feedback ? (

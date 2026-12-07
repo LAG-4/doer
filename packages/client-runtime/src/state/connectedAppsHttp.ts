@@ -1,3 +1,4 @@
+import { mFallback, msg } from "gt-i18n";
 // @effect-diagnostics globalFetch:off - The browser fetch supplies the connection's HttpClient transport.
 import { MicrosoftAction, MicrosoftResponse } from "@t3tools/shared/microsoftConnection";
 import {
@@ -13,7 +14,10 @@ import { HttpClient, HttpClientRequest } from "effect/http";
 import { ManagedRelayDpopSigner } from "../relay/managedRelay.ts";
 import { RemoteEnvironmentAuthorization } from "../authorization/service.ts";
 import type { PreparedConnection } from "../connection/model.ts";
-import { executeAuthenticatedEnvironmentHttpRequest } from "./environmentHttpAuth.ts";
+import {
+  executeAuthenticatedEnvironmentHttpRequest,
+  type EnvironmentHttpAuthHeaders,
+} from "./environmentHttpAuth.ts";
 import { layerRemoteHttpClient, type RemoteEnvironmentRequestError } from "../rpc/http.ts";
 
 export class ConnectedAppsHttp extends Context.Service<
@@ -48,7 +52,9 @@ export class GmailHttpError extends Schema.TaggedError<GmailHttpError>()("GmailH
 /** Bounded server-provided conflict message. */
 const boundConflictMessage = (message: string): string => {
   const trimmed = message.trim();
-  return trimmed.length > 0 ? trimmed.slice(0, 300) : "Gmail reported a conflict on this computer.";
+  return trimmed.length > 0
+    ? trimmed.slice(0, 300)
+    : mFallback(msg("Gmail reported a conflict on this computer."));
 };
 
 type GmailEndpointResult<A> =
@@ -60,9 +66,7 @@ const checkGmailConflict = Schema.is(EnvironmentHttpConflictError);
 const isGmailConflict = (error: unknown): error is EnvironmentHttpConflictError =>
   checkGmailConflict(error);
 
-const gmailResultToEffect = <A>(
-  result: GmailEndpointResult<A>,
-): Effect.Effect<A, GmailHttpError> =>
+const gmailResultToEffect = <A>(result: GmailEndpointResult<A>): Effect.Effect<A, GmailHttpError> =>
   result.ok
     ? Effect.succeed(result.value)
     : Effect.fail(new GmailHttpError({ message: result.message }));
@@ -73,13 +77,8 @@ export const connectedAppsHttpLayer = Layer.effect(
     const signer = yield* Effect.serviceOption(ManagedRelayDpopSigner);
     const remoteAuthorization = yield* Effect.serviceOption(RemoteEnvironmentAuthorization);
     return ConnectedAppsHttp.of({
-      // The typed client decodes declared endpoint errors itself. A 409
-      // conflict becomes a success-channel value inside the request callback
-      // so the shared normalizer never wraps it; common errors (401
-      // invalid_credential, timeouts) pass through untouched, preserving DPoP
-      // refresh and transport semantics. GmailHttpError is only raised
-      // outside the normalizer, where the UI can match it.
-      gmailStatus: (prepared) =>
+      // Keep Gmail conflicts outside the transport normalizer so 401 and DPoP retries still work.
+      gmailStatus: Effect.fn("ConnectedAppsHttp.gmailStatus")((prepared) =>
         executeAuthenticatedEnvironmentHttpRequest({
           prepared,
           signer,
@@ -109,7 +108,8 @@ export const connectedAppsHttpLayer = Layer.effect(
           ),
           Effect.flatMap(gmailResultToEffect),
         ),
-      gmailBegin: (prepared) =>
+      ),
+      gmailBegin: Effect.fn("ConnectedAppsHttp.gmailBegin")((prepared) =>
         executeAuthenticatedEnvironmentHttpRequest({
           prepared,
           signer,
@@ -139,7 +139,8 @@ export const connectedAppsHttpLayer = Layer.effect(
           ),
           Effect.flatMap(gmailResultToEffect),
         ),
-      gmailDisconnect: (prepared) =>
+      ),
+      gmailDisconnect: Effect.fn("ConnectedAppsHttp.gmailDisconnect")((prepared) =>
         executeAuthenticatedEnvironmentHttpRequest({
           prepared,
           signer,
@@ -177,8 +178,9 @@ export const connectedAppsHttpLayer = Layer.effect(
               : Effect.fail(new GmailHttpError({ message: result.message })),
           ),
         ),
-      microsoft: (prepared, input) => {
-        return executeAuthenticatedEnvironmentHttpRequest({
+      ),
+      microsoft: Effect.fn("ConnectedAppsHttp.microsoft")((prepared, input) =>
+        executeAuthenticatedEnvironmentHttpRequest({
           prepared,
           signer,
           remoteAuthorization,
@@ -186,28 +188,31 @@ export const connectedAppsHttpLayer = Layer.effect(
           url: (urls) => new URL("/api/doer/microsoft", urls.descriptor()).toString(),
           timeoutMs: 35_000,
           group: "metadata",
-          request: ({ headers, requestUrl }) =>
-            Effect.gen(function* () {
-              const client = yield* HttpClient.HttpClient;
-              const request = yield* HttpClientRequest.bodyJson(
-                HttpClientRequest.post(requestUrl).pipe(
-                  HttpClientRequest.setHeaders({ ...headers }),
-                ),
-                input,
-              );
-              const response = yield* client.execute(request);
-              return yield* response.json.pipe(
-                Effect.flatMap(Schema.decodeUnknownEffect(MicrosoftResponse)),
-              );
-            }),
+          request: Effect.fn("ConnectedAppsHttp.microsoftRequest")(function* ({
+            headers,
+            requestUrl,
+          }: {
+            readonly headers: EnvironmentHttpAuthHeaders;
+            readonly requestUrl: string;
+          }) {
+            const client = yield* HttpClient.HttpClient;
+            const request = yield* HttpClientRequest.bodyJson(
+              HttpClientRequest.post(requestUrl).pipe(HttpClientRequest.setHeaders({ ...headers })),
+              input,
+            );
+            const response = yield* client.execute(request);
+            return yield* response.json.pipe(
+              Effect.flatMap(Schema.decodeUnknownEffect(MicrosoftResponse)),
+            );
+          }),
         }).pipe(
           Effect.provide(
             layerRemoteHttpClient((input, init) =>
               globalThis.fetch(input, { ...init, credentials: "include" }),
             ),
           ),
-        );
-      },
+        ),
+      ),
     });
   }),
 );

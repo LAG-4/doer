@@ -3,7 +3,7 @@
 Ask Doer to repeat work, including the timing, files or connected accounts to use,
 and the result you want. For example: “Every Monday at 9am, review my bills and
 list anything due this week.” You can also create and manage routines in
-**Settings → Scheduled Tasks**. Choose a repeating interval or a time of day,
+**Settings → Reminders**. Choose a repeating interval or a time of day,
 and select the days it should run. Webhooks can trigger work when another service
 sends a request.
 

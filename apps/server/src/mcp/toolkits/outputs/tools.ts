@@ -1,9 +1,10 @@
+import { McpSchema as McpProtocol } from "effect/ai";
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
-import { McpInvocationContext } from "../../McpInvocationContext.ts";
+import { McpInvocationContext, hiddenFromOutsideClients } from "../../McpInvocationContext.ts";
 import { DoerTaskContext as ProjectionSnapshotQuery } from "../../../memory/DoerTaskContext.ts";
 import { WorkspaceFileSystem } from "../../../workspace/WorkspaceFileSystem.ts";
 
@@ -45,7 +46,8 @@ const document = Tool.make("create_document", {
 })
   .annotate(Tool.Title, "Create document")
   .annotate(Tool.Destructive, false)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, hiddenFromOutsideClients);
 const spreadsheet = Tool.make("create_spreadsheet", {
   description:
     "Create an Excel workbook in this Task's Space with named sheets, headings and rows. Use strings for cells and precomputed numbers for totals. Label calculation methods; formula-like text is stored as text for safety. Supply all source data; label assumptions. Each call saves a new copy. Returns a relative file path: link it in your response.",
@@ -68,7 +70,8 @@ const spreadsheet = Tool.make("create_spreadsheet", {
 })
   .annotate(Tool.Title, "Create spreadsheet")
   .annotate(Tool.Destructive, false)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, hiddenFromOutsideClients);
 const presentation = Tool.make("create_presentation", {
   description:
     "Create an editable PowerPoint presentation with simple slides using Doer's bundled tools. Keep each slide to one idea, concise bullet points and optional speaker notes. Include sources and dates in notes or a source slide. Each call saves a new copy. Returns a relative file path: link it in your response.",
@@ -90,5 +93,6 @@ const presentation = Tool.make("create_presentation", {
 })
   .annotate(Tool.Title, "Create presentation")
   .annotate(Tool.Destructive, false)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpProtocol.EnabledWhen, hiddenFromOutsideClients);
 export const OutputsToolkit = Toolkit.make(document, spreadsheet, presentation);

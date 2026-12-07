@@ -1,3 +1,5 @@
+import { T, msg as doerMessage } from "gt-react";
+import { m as resolveDoerMessage } from "~/i18n/messages";
 import { columnIndexToLetters } from "@t3tools/shared/spreadsheetWorkbook";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
@@ -47,7 +49,7 @@ export function SpreadsheetGridEditor({
           <span className="shrink-0 text-2xs font-medium text-muted-foreground">fx</span>
           {selected === null ? (
             <span className="truncate text-xs text-muted-foreground">
-              Select a cell to see its formula
+              <T>Select a cell to see its formula</T>
             </span>
           ) : (
             <>
@@ -55,8 +57,10 @@ export function SpreadsheetGridEditor({
               <input
                 value={selectedRaw}
                 onChange={(event) => onCellChange?.(selected.row, selected.col, event.target.value)}
-                aria-label={`Formula for ${selectedRef}`}
-                placeholder="Type a value or formula starting with ="
+                aria-label={resolveDoerMessage(doerMessage`Formula for ${{ value0: selectedRef }}`)}
+                placeholder={resolveDoerMessage(
+                  doerMessage("Type a value or formula starting with ="),
+                )}
                 className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/50"
               />
             </>
@@ -70,7 +74,9 @@ export function SpreadsheetGridEditor({
               {/* Sticky headers need an opaque background: the theme's muted
                   tint is translucent, so scrolled data bleeds through it. */}
               <th className="sticky left-0 w-10 min-w-10 border-r border-b border-border/60 bg-background px-1 py-1 text-center text-2xs font-medium text-muted-foreground">
-                <span className="sr-only">Row</span>
+                <span className="sr-only">
+                  <T>Row</T>
+                </span>
               </th>
               {columns.map((colIndex) => (
                 <th
@@ -87,9 +93,8 @@ export function SpreadsheetGridEditor({
             </tr>
           </thead>
           <tbody>
-            {/* Rows are positional data (the header shows row numbers), so the
-                index is the stable identity here. */}
             {grid.map((row, rowIndex) => (
+              // oxlint-disable-next-line react/no-array-index-key -- Spreadsheet rows are addressed by position, including blank rows.
               <tr key={rowIndex} className="group/row">
                 <th
                   scope="row"
@@ -107,7 +112,9 @@ export function SpreadsheetGridEditor({
                       disabled={readOnly}
                       onChange={(event) => onCellChange?.(rowIndex, colIndex, event.target.value)}
                       onFocus={() => setSelected({ row: rowIndex, col: colIndex })}
-                      aria-label={`Row ${rowIndex + 1}, column ${columnIndexToLetters(colIndex)}`}
+                      aria-label={resolveDoerMessage(
+                        doerMessage`Row ${{ value0: rowIndex + 1 }}, column ${{ value1: columnIndexToLetters(colIndex) }}`,
+                      )}
                       className={cn(
                         "h-8 w-full min-w-28 bg-transparent px-2 text-sm outline-none",
                         "placeholder:text-muted-foreground/50",
@@ -125,7 +132,9 @@ export function SpreadsheetGridEditor({
                     <button
                       type="button"
                       onClick={() => onDeleteRow?.(rowIndex)}
-                      aria-label={`Delete row ${rowIndex + 1}`}
+                      aria-label={resolveDoerMessage(
+                        doerMessage`Delete row ${{ value0: rowIndex + 1 }}`,
+                      )}
                       className="mx-auto flex size-6 items-center justify-center rounded-sm text-muted-foreground opacity-0 group-hover/row:opacity-100 hover:bg-accent hover:text-foreground focus-visible:opacity-100"
                     >
                       <X className="size-3.5" />
@@ -138,7 +147,7 @@ export function SpreadsheetGridEditor({
         </table>
         {grid.length === 0 ? (
           <p className="px-4 py-6 text-center text-xs text-muted-foreground">
-            This sheet is empty. Add a row to get started.
+            <T>This sheet is empty. Add a row to get started.</T>
           </p>
         ) : null}
       </div>
@@ -147,13 +156,13 @@ export function SpreadsheetGridEditor({
           {onAddRow ? (
             <Button variant="ghost" size="xs" onClick={onAddRow}>
               <Plus className="size-3.5" />
-              Add row
+              <T>Add row</T>
             </Button>
           ) : null}
           {onAddColumn ? (
             <Button variant="ghost" size="xs" onClick={onAddColumn}>
               <Plus className="size-3.5" />
-              Add column
+              <T>Add column</T>
             </Button>
           ) : null}
         </div>

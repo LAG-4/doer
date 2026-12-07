@@ -3,11 +3,7 @@ import * as NodeURL from "node:url";
 import * as NodePath from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
-// FORK (Doer): pins the fork's marketing identity. Upstream's marketing pages
-// constantly gain T3-branded content (hero copy, endorsement marquee, store
-// links, t3.codes canonical URLs) that must never ship on doer.lagaryan.click.
-// Every upstream catch-up merge touches apps/marketing, so this test fails
-// loudly when a conflict resolution accidentally keeps the upstream side.
+// Upstream integrations must preserve the Doer site and its installer links.
 
 const marketingDir = NodePath.join(
   NodePath.dirname(NodeURL.fileURLToPath(import.meta.url)),
@@ -53,7 +49,7 @@ describe("doer marketing identity", () => {
     expect(astroConfig).not.toContain("t3.codes");
 
     const releases = readSource("src/lib/releases.ts");
-    expect(releases).toContain("LAG-4/doer");
+    expect(releases).toContain("https://api.github.com/repos/LAG-4/doer/releases/latest");
     expect(releases).not.toContain("pingdotgg");
 
     // Deleted on purpose: upstream's endorsement marquee has no place on the

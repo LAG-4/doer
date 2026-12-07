@@ -1,6 +1,8 @@
+import { T, msg as doerMessage } from "gt-react-native";
+import { m as resolveDoerMessage } from "../../i18n/messages";
 import {
   createDoerMemory,
-  DoerMemoryRequestError,
+  isDoerMemoryRequestError,
   forgetDoerMemory,
   listDoerMemories,
   updateDoerMemory,
@@ -16,16 +18,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AppText as Text, AppTextInput } from "../../components/AppText";
-import { ScreenScrollView as ScrollView } from "../../components/ScreenScrollView";
+import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
+import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import type { SavedRemoteConnection } from "../../lib/connection";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsScreen } from "./components/SettingsScreen";
-import {
-  AndroidSettingsEnvironmentFilter,
-  SettingsEnvironmentFilterHeader,
-} from "./components/SettingsEnvironmentFilterHeader";
+import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
 
 function transportFor(
@@ -90,16 +89,25 @@ function MemorySettingsSection(props: {
       if (loadGeneration.current !== generation) return;
       // Keep previously loaded entries: a failed refresh is not an empty list.
       setError(
-        cause instanceof DoerMemoryRequestError
+        isDoerMemoryRequestError(cause)
           ? cause.message
-          : "Could not load memories. Check the connection and try again.",
+          : resolveDoerMessage(
+              doerMessage("Could not load memories. Check the connection and try again."),
+            ),
       );
     }
   }, [load]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Load memories from the selected computer when this keyed view mounts.
   useEffect(() => {
-    setEntries(null);
-    void refresh();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void refresh();
+    });
+    return () => {
+      active = false;
+      loadGeneration.current += 1;
+    };
   }, [refresh]);
 
   const mutate = useCallback(
@@ -113,24 +121,33 @@ function MemorySettingsSection(props: {
         await work(transport);
       } catch (cause) {
         setError(
-          cause instanceof DoerMemoryRequestError
+          isDoerMemoryRequestError(cause)
             ? cause.message
-            : "Could not confirm the change. Refresh the list before trying again.",
+            : resolveDoerMessage(
+                doerMessage("Could not confirm the change. Refresh the list before trying again."),
+              ),
         );
         setBusy(false);
         return;
       }
       setNotice(done);
+      // No try/finally: React Compiler cannot lower a finalizer, and every path
+      // below reaches the trailing setBusy(false) (state setters do not throw).
       try {
         const generation = (loadGeneration.current += 1);
         const loaded = await load();
         if (loadGeneration.current === generation) setEntries(loaded);
       } catch {
         // The save succeeded; only the refresh failed.
-        setError("Saved, but the list could not be refreshed. Reopen this screen to see it.");
-      } finally {
-        setBusy(false);
+        setError(
+          resolveDoerMessage(
+            doerMessage(
+              "Saved, but the list could not be refreshed. Reopen this screen to see it.",
+            ),
+          ),
+        );
       }
+      setBusy(false);
     },
     [busy, load, resolved],
   );
@@ -141,11 +158,15 @@ function MemorySettingsSection(props: {
   const add = useCallback(() => {
     const content = draft.trim();
     if (content === "") {
-      setError("Write the memory first.");
+      setError(resolveDoerMessage(doerMessage("Write the memory first.")));
       return;
     }
     if (props.scope !== "about-you" && writeProjectId === undefined) {
-      setError("This Space is not available right now. Reconnect and try again.");
+      setError(
+        resolveDoerMessage(
+          doerMessage("This Space is not available right now. Reconnect and try again."),
+        ),
+      );
       return;
     }
     const scope = props.scope;
@@ -166,8 +187,10 @@ function MemorySettingsSection(props: {
     return (
       <SettingsSection title={props.title}>
         <Text className="text-base text-foreground-muted">
-          Memory settings are not available over this relay connection yet. Ask Doer in chat to
-          remember, change, or forget things instead.
+          <T>
+            Memory settings are not available over this relay connection yet. Ask Doer in chat to
+            remember, change, or forget things instead.
+          </T>
         </Text>
       </SettingsSection>
     );
@@ -177,10 +200,12 @@ function MemorySettingsSection(props: {
     <SettingsSection title={props.title}>
       <Text className="text-base text-foreground-muted">{props.description}</Text>
       {entries === null ? (
-        <Text className="text-base text-foreground-muted">Loading saved memories…</Text>
+        <Text className="text-base text-foreground-muted">
+          <T>Loading saved memories…</T>
+        </Text>
       ) : entries.length === 0 ? (
         <Text className="text-base text-foreground-muted">
-          Nothing saved here yet. Ask Doer to remember something in chat, or add one below.
+          <T>Nothing saved here yet. Ask Doer to remember something in chat, or add one below.</T>
         </Text>
       ) : (
         <View className="gap-2">
@@ -194,11 +219,15 @@ function MemorySettingsSection(props: {
                     multiline
                     maxLength={DOER_MEMORY_MAX_CONTENT_CHARS}
                     editable={!busy}
-                    accessibilityLabel="Correct this memory"
+                    accessibilityLabel={resolveDoerMessage(doerMessage("Correct this memory"))}
                   />
                   <View className="flex-row gap-2">
                     <MemoryButton
-                      label={busy ? "Saving…" : "Save correction"}
+                      label={
+                        busy
+                          ? resolveDoerMessage(doerMessage("Saving…"))
+                          : resolveDoerMessage(doerMessage("Save correction"))
+                      }
                       disabled={busy}
                       onPress={() =>
                         void mutate(
@@ -212,7 +241,7 @@ function MemorySettingsSection(props: {
                       }
                     />
                     <MemoryButton
-                      label="Discard"
+                      label={resolveDoerMessage(doerMessage("Discard"))}
                       disabled={busy}
                       onPress={() => setEditingId(null)}
                     />
@@ -222,12 +251,15 @@ function MemorySettingsSection(props: {
                 <View className="gap-1">
                   <Text className="text-base">{entry.content}</Text>
                   <Text className="text-sm text-foreground-muted">
-                    {entry.sourceThreadId === "settings" ? "Added in Settings" : "Saved in a task"}{" "}
-                    · Updated {new Date(entry.updatedAt).toLocaleDateString()}
+                    {entry.sourceThreadId === "settings"
+                      ? resolveDoerMessage(doerMessage("Added in Settings"))
+                      : resolveDoerMessage(doerMessage("Saved in a task"))}{" "}
+                    <T>· Updated </T>
+                    {new Date(entry.updatedAt).toLocaleDateString()}
                   </Text>
                   <View className="flex-row gap-2">
                     <MemoryButton
-                      label="Correct"
+                      label={resolveDoerMessage(doerMessage("Correct"))}
                       disabled={busy}
                       onPress={() => {
                         setEditingId(entry.id);
@@ -237,21 +269,27 @@ function MemorySettingsSection(props: {
                     />
                     {confirmingId === entry.id ? (
                       <MemoryButton
-                        label={busy ? "Forgetting…" : "Confirm forget"}
+                        label={
+                          busy
+                            ? resolveDoerMessage(doerMessage("Forgetting…"))
+                            : resolveDoerMessage(doerMessage("Confirm forget"))
+                        }
                         disabled={busy}
                         onPress={() =>
                           void mutate(
                             () =>
-                              forgetDoerMemory(resolved, entry.id, {
-                                ...(entry.projectId ? { projectId: entry.projectId } : {}),
-                              }).then(() => setConfirmingId(null)),
+                              forgetDoerMemory(
+                                resolved,
+                                entry.id,
+                                entry.projectId ? { projectId: entry.projectId } : {},
+                              ).then(() => setConfirmingId(null)),
                             "Forgotten. It will not appear in future messages.",
                           )
                         }
                       />
                     ) : (
                       <MemoryButton
-                        label="Forget"
+                        label={resolveDoerMessage(doerMessage("Forget"))}
                         disabled={busy}
                         onPress={() => {
                           setConfirmingId(entry.id);
@@ -261,7 +299,7 @@ function MemorySettingsSection(props: {
                     )}
                     {confirmingId === entry.id ? (
                       <MemoryButton
-                        label="Keep"
+                        label={resolveDoerMessage(doerMessage("Keep"))}
                         disabled={busy}
                         onPress={() => setConfirmingId(null)}
                       />
@@ -282,30 +320,38 @@ function MemorySettingsSection(props: {
           editable={!busy}
           placeholder={
             props.scope === "about-you"
-              ? "Goes by Sam, prefers concise summaries…"
-              : "Garden renovation budget is 4000…"
+              ? resolveDoerMessage(doerMessage("Goes by Sam, prefers concise summaries…"))
+              : resolveDoerMessage(doerMessage("Garden renovation budget is 4000…"))
           }
           accessibilityLabel={
             props.scope === "about-you"
-              ? "Remember something about you"
-              : "Remember something for this Space"
+              ? resolveDoerMessage(doerMessage("Remember something about you"))
+              : resolveDoerMessage(doerMessage("Remember something for this Space"))
           }
         />
         <MemoryButton
-          label={busy ? "Saving…" : "Remember this"}
+          label={
+            busy
+              ? resolveDoerMessage(doerMessage("Saving…"))
+              : resolveDoerMessage(doerMessage("Remember this"))
+          }
           disabled={busy || draft.trim() === ""}
           onPress={add}
         />
       </View>
       <Text className="text-sm text-foreground-muted">
-        Memories cannot keep secrets safe — never store passwords, keys, or sign-in codes.{" "}
+        <T>Memories cannot keep secrets safe. never store passwords, keys, or sign-in codes.</T>{" "}
         {DOER_MEMORY_COPY.localDisclosure}
       </Text>
       {notice !== null ? <Text className="text-base text-foreground-muted">{notice}</Text> : null}
       {error !== null ? (
         <View className="flex-row items-center gap-2">
           <Text className="text-base text-danger-foreground">{error}</Text>
-          <MemoryButton label="Retry" disabled={busy} onPress={() => void refresh()} />
+          <MemoryButton
+            label={resolveDoerMessage(doerMessage("Retry"))}
+            disabled={busy}
+            onPress={() => void refresh()}
+          />
         </View>
       ) : null}
     </SettingsSection>
@@ -332,6 +378,7 @@ function MemoryButton(props: {
 
 export function SettingsMemoriesRouteScreen() {
   const insets = useSafeAreaInsets();
+  const scopeMenu = useSettingsEnvironmentMenu();
   const { savedConnectionsById } = useSavedRemoteConnections();
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
   const connections = useMemo(
@@ -346,8 +393,7 @@ export function SettingsMemoriesRouteScreen() {
 
   return (
     <>
-      <SettingsEnvironmentFilterHeader />
-      <SettingsScreen title="Memories" trailing={<AndroidSettingsEnvironmentFilter />}>
+      <SettingsScreen title={resolveDoerMessage(doerMessage("Memories"))} menus={[scopeMenu]}>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           showsVerticalScrollIndicator={false}
@@ -357,7 +403,7 @@ export function SettingsMemoriesRouteScreen() {
         >
           {connections.length === 0 ? (
             <Text className="px-2 text-base text-foreground-muted">
-              Connect an environment to see what Doer remembers.
+              <T>Connect an environment to see what Doer remembers.</T>
             </Text>
           ) : (
             connections.map((connection) => {
@@ -374,16 +420,28 @@ export function SettingsMemoriesRouteScreen() {
                   <MemorySettingsSection
                     key={`${connection.environmentId}:about-you`}
                     connection={connection}
-                    title={`About you · ${connection.environmentLabel}`}
-                    description="Used across your Spaces on this computer. You choose what Doer remembers — ask in chat or add it here."
+                    title={resolveDoerMessage(
+                      doerMessage`About you · ${{ value0: connection.environmentLabel }}`,
+                    )}
+                    description={resolveDoerMessage(
+                      doerMessage(
+                        "Used across your Spaces on this computer. You choose what Doer remembers. ask in chat or add it here.",
+                      ),
+                    )}
                     scope="about-you"
                   />
                   {members.map((member) => (
                     <MemorySettingsSection
                       key={`${connection.environmentId}:${member.id}`}
                       connection={connection}
-                      title={`This Space · ${member.title}`}
-                      description="Used for Tasks in this Space on this computer. Review, correct, or forget it any time."
+                      title={resolveDoerMessage(
+                        doerMessage`This Space · ${{ value0: member.title }}`,
+                      )}
+                      description={resolveDoerMessage(
+                        doerMessage(
+                          "Used for Tasks in this Space on this computer. Review, correct, or forget it any time.",
+                        ),
+                      )}
                       scope="space"
                       projectIds={[String(member.id)]}
                     />

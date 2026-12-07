@@ -1,6 +1,22 @@
-import { act, type ReactNode } from "react";
-import { create, type ReactTestRenderer } from "react-test-renderer";
+import { type ReactNode } from "react";
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+vi.mock("gt-react", async (importOriginal) => {
+  const original = await importOriginal<typeof import("gt-react")>();
+  return {
+    ...original,
+    T: ({ children }: { children?: import("react").ReactNode }) => children,
+    useMessages: () => original.mFallback,
+    useGT:
+      () =>
+      (strings: TemplateStringsArray, ...values: Array<Record<string, unknown>>) =>
+        strings.reduce(
+          (text, part, index) => text + part + Object.values(values[index] ?? {}).join(""),
+          "",
+        ),
+  };
+});
 import { EnvironmentId } from "@t3tools/contracts";
 import { DraftId, useComposerDraftStore, type ComposerFileAttachment } from "~/composerDraftStore";
 import type { AttachmentUploadState } from "~/lib/attachmentUploadState";
@@ -62,13 +78,16 @@ function mount(overrides: Partial<Parameters<typeof DraftHeroSuggestions>[0]> = 
     else renderer = create(view(overrides));
   });
 }
+function text(node: ReactTestInstance | string): string {
+  return typeof node === "string" ? node : node.children.map(text).join("");
+}
 function button(label: string) {
   return renderer!.root
     .findAllByType("button")
     .findLast(
       (node) =>
-        node.children.some((child) => child === label) ||
-        node.findAllByType("span").some((span) => span.children.includes(label)),
+        text(node).trim() === label ||
+        node.findAllByType("span").some((span) => text(span).trim() === label),
     )!;
 }
 function click(label: string) {
@@ -93,6 +112,7 @@ function file(id: string): ComposerFileAttachment {
 }
 
 beforeEach(() => {
+  // oxlint-disable-next-line t3code/require-disposable-render -- The non-DOM React test renderer uses this flag for act.
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   target = DraftId.make(`starter-test-${++counter}`);
   uploadState.uploadsByImageId = {};
@@ -207,7 +227,7 @@ describe("guided Task lifecycle", () => {
     expect(onStart).toHaveBeenCalledTimes(2);
   });
 
-  it("requires two reports and prevents Start while uploads are pending or failed", () => {
+  it("requires two reports and prevents Start while uploads are pending (failed allows retry)", () => {
     mount();
     click("Compare reports");
     expect(button("Review Task").props.disabled).toBe(true);
@@ -219,7 +239,8 @@ describe("guided Task lifecycle", () => {
       after: { status: "failed", environmentId, reason: "Offline" },
     };
     mount();
-    expect(button("Compare reports").props.disabled).toBe(true);
+    // Failed uploads don't block Start — Send retries them, and Retry is explicit.
+    expect(button("Compare reports").props.disabled).toBe(false);
     click("Retry");
     expect(uploadState.retry).toHaveBeenCalledTimes(1);
     uploadState.uploadsByImageId.after = {

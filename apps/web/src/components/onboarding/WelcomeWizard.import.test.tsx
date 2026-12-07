@@ -12,6 +12,21 @@ import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
+vi.mock("gt-react", async (importOriginal) => {
+  const original = await importOriginal<typeof import("gt-react")>();
+  return {
+    ...original,
+    T: ({ children }: { children?: import("react").ReactNode }) => children,
+    useMessages: () => original.mFallback,
+    useGT:
+      () =>
+      (strings: TemplateStringsArray, ...values: Array<Record<string, unknown>>) =>
+        strings.reduce(
+          (text, part, index) => text + part + Object.values(values[index] ?? {}).join(""),
+          "",
+        ),
+  };
+});
 type SessionResult = AsyncResult.AsyncResult<AuthSessionState, Error>;
 type Project = { id: ProjectId; environmentId: EnvironmentId; workspaceRoot: string };
 type CreateProjectInput = {
@@ -56,7 +71,7 @@ vi.mock("../../hooks/useCopyToClipboard", () => ({
 vi.mock("../../cloud/publicConfig", () => ({ hasCloudPublicConfig: () => false }));
 vi.mock("../clerk/useT3ConnectAuthPrompt", () => ({ useT3ConnectAuthPrompt: vi.fn() }));
 vi.mock("../../onboarding/firstRun", () => ({
-  useCompleteOnboarding: () => state.completeOnboarding,
+  completeSimpleOnboarding: state.completeOnboarding,
 }));
 vi.mock("../../env", () => ({ isElectron: false }));
 vi.mock("../../state/environments", () => {
@@ -181,7 +196,7 @@ function candidate(path: string): AgentSessionProjectCandidate {
     title: path.split("/").at(-1)!,
     sources: ["codex"],
     threadCount: 10,
-    lastActiveAt: new Date(Date.now() - 60_000).toISOString(),
+    lastActiveAt: "2026-09-30T00:00:00.000Z",
     alreadyImported: false,
   };
 }
@@ -229,10 +244,13 @@ async function mountImport(remote = false) {
   });
   await click("Continue");
   await click("Continue");
-  expect(text(renderer!.root)).toContain("Import your projects");
+  expect(text(renderer!.root)).toContain("Bring over earlier work");
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-01T00:00:00.000Z"));
+  // oxlint-disable-next-line t3code/require-disposable-render -- The non-DOM React test renderer uses this flag for act.
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("document", { activeElement: null, body: {}, getElementById: () => null });
   state.registry = AtomRegistry.make();
@@ -263,6 +281,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   await act(async () => renderer?.unmount());
   renderer = undefined;
   state.registry?.dispose();
