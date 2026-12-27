@@ -6623,6 +6623,8 @@
   "c404674ac931b4cd": "연결 중…",
   "90f46dbf8782cfde": "연결",
   "1787dd2b8d4ac56f": "기기 연결",
+  "9c75bf9b23846076": "고급 모드에서 사용할 수 있습니다",
+  "713df371c0c01aee": "Turn off Simple Mode in Settings → Labs to use this feature.",
   "f86e230035fbc5eb": "이슈 필터",
   "34bb3200495d37ad": "풀 리퀘스트 필터",
   "51e4c77f8ed218f0": [["list", "select", { "other": "이슈 보기를 적용할 수 없습니다", "pullRequest": "PR 보기를 적용할 수 없습니다" }]],

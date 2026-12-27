@@ -38,7 +38,7 @@ jobs:
   publish_assets:
     name: Publish release assets
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       DOER_RELEASE_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.DOER_GMAIL_PUBLIC_READY == 'true' && secrets.DOER_RELEASE_GOOGLE_OAUTH_CLIENT_ID || '' }}

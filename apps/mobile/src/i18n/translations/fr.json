@@ -7363,6 +7363,8 @@
   "c404674ac931b4cd": "Connexion…",
   "90f46dbf8782cfde": "Connecter",
   "1787dd2b8d4ac56f": "Connecter des appareils",
+  "9c75bf9b23846076": "Disponible en mode avancé",
+  "713df371c0c01aee": "Turn off Simple Mode in Settings → Labs to use this feature.",
   "f86e230035fbc5eb": "Filtrer les tickets",
   "34bb3200495d37ad": "Filtrer les pull requests",
   "51e4c77f8ed218f0": [["list", "select", { "other": "Impossible d’appliquer la vue de tickets", "pullRequest": "Impossible d’appliquer la vue de PR" }]],

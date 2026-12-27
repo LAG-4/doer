@@ -761,7 +761,8 @@ jobs:
     needs: [preflight, quality, build]
     if: ${{ !failure() && !cancelled() && needs.preflight.result == 'success' && needs.quality.result == 'success' && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    # Building takes a few minutes, and npm scanning can hold the package back for up to 45.
+    timeout-minutes: 60
     permissions:
       contents: read
     env:

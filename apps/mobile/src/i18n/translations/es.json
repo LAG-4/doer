@@ -7339,6 +7339,8 @@
   "c404674ac931b4cd": "Conectando…",
   "90f46dbf8782cfde": "Conectar",
   "1787dd2b8d4ac56f": "Conectar dispositivos",
+  "9c75bf9b23846076": "Disponible en el modo avanzado",
+  "713df371c0c01aee": "Turn off Simple Mode in Settings → Labs to use this feature.",
   "f86e230035fbc5eb": "Filtrar issues",
   "34bb3200495d37ad": "Filtrar pull requests",
   "51e4c77f8ed218f0": [["list", "select", { "other": "No se pudo aplicar la vista de issues", "pullRequest": "No se pudo aplicar la vista de PR" }]],

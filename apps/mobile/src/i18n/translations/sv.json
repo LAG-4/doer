@@ -7103,6 +7103,8 @@
   "c404674ac931b4cd": "Ansluter…",
   "90f46dbf8782cfde": "Anslut",
   "1787dd2b8d4ac56f": "Anslut enheter",
+  "9c75bf9b23846076": "Tillgängligt i avancerat läge",
+  "713df371c0c01aee": "Turn off Simple Mode in Settings → Labs to use this feature.",
   "f86e230035fbc5eb": "Filtrera ärenden",
   "34bb3200495d37ad": "Filtrera pull requests",
   "51e4c77f8ed218f0": [["list", "select", { "other": "Kunde inte tillämpa ärendevyn", "pullRequest": "Kunde inte tillämpa PR-vyn" }]],

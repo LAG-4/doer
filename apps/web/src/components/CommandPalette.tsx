@@ -1280,8 +1280,8 @@ function OpenCommandPaletteDialog(props: {
         kind: "action",
         value: localFolderItemValue,
         searchTerms: ["local", "folder", "directory", "browse"],
-        title: gt`Local folder`,
-        description: gt`Browse a folder on disk`,
+        title: simpleMode ? gt`Choose a folder` : gt`Local folder`,
+        description: simpleMode ? gt`Use a folder as a Space` : gt`Browse a folder on disk`,
         icon: <FolderPlusIcon className={ITEM_ICON_CLASS} />,
         keepOpen: true,
         run: async () => {
@@ -1290,7 +1290,8 @@ function OpenCommandPaletteDialog(props: {
       },
     ];
 
-    if (newProjectsRootFor(environmentId) !== null) {
+    // Simple Mode adds a Space from a folder only; Git repositories and clones are Advanced.
+    if (!simpleMode && newProjectsRootFor(environmentId) !== null) {
       sourceItems.unshift({
         kind: "action",
         value: `action:add-project:${environmentId}:new`,
@@ -1305,10 +1306,12 @@ function OpenCommandPaletteDialog(props: {
       });
     }
 
-    const orderedSources: ReadonlyArray<AddProjectRemoteSource> = [
-      "url",
-      ...sortAddProjectProviderSources(readinessBySource, offeredProvidersFor(environmentId)),
-    ];
+    const orderedSources: ReadonlyArray<AddProjectRemoteSource> = simpleMode
+      ? []
+      : [
+          "url",
+          ...sortAddProjectProviderSources(readinessBySource, offeredProvidersFor(environmentId)),
+        ];
 
     for (const source of orderedSources) {
       const label = addProjectRemoteSourceLabel(source, messages);
@@ -1374,7 +1377,13 @@ function OpenCommandPaletteDialog(props: {
       });
     }
 
-    return [{ value: `sources:${environmentId}`, label: gt`Sources`, items: sourceItems }];
+    return [
+      {
+        value: `sources:${environmentId}`,
+        label: simpleMode ? gt`Choose a folder for your Space` : gt`Sources`,
+        items: sourceItems,
+      },
+    ];
   };
 
   const startAddProjectSourceSelection = (environmentId: EnvironmentId): void => {
@@ -1416,8 +1425,12 @@ function OpenCommandPaletteDialog(props: {
     title: option.label,
     description: option.isConnected
       ? option.isPrimary
-        ? gt`This device`
-        : option.environmentId
+        ? simpleMode
+          ? gt`This computer`
+          : gt`This device`
+        : simpleMode
+          ? option.label
+          : option.environmentId
       : option.status,
     disabled: !option.isConnected,
     icon: <EnvironmentMachineIcon kind={option.machine} className={ITEM_ICON_CLASS} />,
@@ -1450,7 +1463,7 @@ function OpenCommandPaletteDialog(props: {
   const addProjectEnvironmentGroups = [
     {
       value: "environments",
-      label: gt`Environments`,
+      label: simpleMode ? gt`Computers` : gt`Environments`,
       items: addProjectEnvironmentItems,
     },
   ];
@@ -2289,7 +2302,7 @@ function OpenCommandPaletteDialog(props: {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Failed to add project`,
+          title: simpleMode ? gt`Failed to add Space` : gt`Failed to add project`,
           description: gt`This folder's name ends in whitespace, which project paths cannot keep. Rename the folder, then choose it again.`,
         }),
       );
@@ -2357,7 +2370,7 @@ function OpenCommandPaletteDialog(props: {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Failed to add project`,
+          title: simpleMode ? gt`Failed to add Space` : gt`Failed to add project`,
           description: gt`Windows-style paths are only supported on Windows.`,
         }),
       );
@@ -2368,8 +2381,10 @@ function OpenCommandPaletteDialog(props: {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Failed to add project`,
-          description: gt`Relative paths require an active project.`,
+          title: simpleMode ? gt`Failed to add Space` : gt`Failed to add project`,
+          description: simpleMode
+            ? gt`Relative paths require an active Space.`
+            : gt`Relative paths require an active project.`,
         }),
       );
       return;
@@ -2459,7 +2474,7 @@ function OpenCommandPaletteDialog(props: {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Failed to add project`,
+            title: simpleMode ? gt`Failed to add Space` : gt`Failed to add project`,
             description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
           }),
         );
@@ -2479,7 +2494,7 @@ function OpenCommandPaletteDialog(props: {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Failed to add project`,
+          title: simpleMode ? gt`Failed to add Space` : gt`Failed to add project`,
           description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
         }),
       );
@@ -3735,7 +3750,11 @@ function OpenCommandPaletteDialog(props: {
             : addProjectCloneFlow?.step === "confirm"
               ? { emptyStateMessage: gt`Choose a destination path and press Enter to clone.` }
               : relativePathNeedsActiveProject
-                ? { emptyStateMessage: gt`Relative paths require an active project.` }
+                ? {
+                    emptyStateMessage: simpleMode
+                      ? gt`Relative paths require an active Space.`
+                      : gt`Relative paths require an active project.`,
+                  }
                 : willCreateProjectPath
                   ? {
                       emptyStateMessage: gt`Press Enter to create this folder and add it as a project.`,

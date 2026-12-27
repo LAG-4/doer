@@ -26,6 +26,7 @@ const scopes = vi.hoisted(() => ({
   denied: undefined as string | undefined,
   sourceControl: undefined as unknown,
   isBrowsePending: false,
+  simpleMode: false,
   lookupRepository: vi.fn(),
   hasRemote: false,
   projects: [] as EnvironmentProject[],
@@ -43,6 +44,7 @@ const scopes = vi.hoisted(() => ({
     >(),
   waitForProject: vi.fn<() => Promise<EnvironmentProject | undefined>>(),
 }));
+const ADVANCED_CLIENT_SETTINGS = { ...DEFAULT_CLIENT_SETTINGS, simpleModeEnabled: false };
 const setup = (deniedScope?: string, sourceControl?: unknown, isBrowsePending = false) => {
   scopes.denied = deniedScope;
   scopes.sourceControl = sourceControl;
@@ -58,6 +60,7 @@ const setup = (deniedScope?: string, sourceControl?: unknown, isBrowsePending = 
     value: { id: ProjectId.make("project-cloned") },
   });
   scopes.isBrowsePending = isBrowsePending;
+  scopes.simpleMode = false;
   scopes.waitForProject.mockReset().mockResolvedValue(undefined);
 };
 
@@ -78,7 +81,10 @@ vi.mock("../hooks/useCustomThemes", () => ({ useCustomThemes: () => [] }));
 vi.mock("../hooks/useEnvironmentTheme", () => ({ useEnvironmentThemeDefinitions: () => [] }));
 vi.mock("../hooks/useSettings", async (original) => ({
   ...(await original<typeof import("../hooks/useSettings")>()),
-  useClientSettings: () => DEFAULT_CLIENT_SETTINGS,
+  useClientSettings: <T,>(select?: (settings: typeof DEFAULT_CLIENT_SETTINGS) => T) => {
+    const settings = scopes.simpleMode ? DEFAULT_CLIENT_SETTINGS : ADVANCED_CLIENT_SETTINGS;
+    return select ? select(settings) : settings;
+  },
   useUpdateEnvironmentSettings: () => () => undefined,
 }));
 vi.mock("../hooks/useScratchProject", () => ({
@@ -214,6 +220,17 @@ async function submitProjectAdd(source: string, input: string, draftId?: DraftId
 }
 
 const environmentId = EnvironmentId.make("local");
+
+it("offers only a folder when adding a Space in Simple Mode", async () => {
+  setup();
+  scopes.simpleMode = true;
+  await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+  await act(() => openCommandPalette({ open: "add-project" }));
+  await expect.element(page.getByText("Choose a folder", { exact: true })).toBeVisible();
+  for (const developerOption of ["New project", "Git URL", "GitHub repository"]) {
+    expect(page.getByText(developerOption, { exact: true }).elements()).toHaveLength(0);
+  }
+});
 
 it("rejects a picked POSIX folder whose name ends in a space instead of adding its sibling", async () => {
   setup();

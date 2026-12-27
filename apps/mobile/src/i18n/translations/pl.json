@@ -7865,6 +7865,8 @@
   "c404674ac931b4cd": "Łączenie…",
   "90f46dbf8782cfde": "Połącz",
   "1787dd2b8d4ac56f": "Połącz urządzenia",
+  "9c75bf9b23846076": "Dostępne w trybie zaawansowanym",
+  "713df371c0c01aee": "Turn off Simple Mode in Settings → Labs to use this feature.",
   "f86e230035fbc5eb": "Filtruj zgłoszenia",
   "34bb3200495d37ad": "Filtruj pull requesty",
   "51e4c77f8ed218f0": [["list", "select", { "other": "Nie udało się zastosować widoku zgłoszeń", "pullRequest": "Nie udało się zastosować widoku PR" }]],

@@ -7499,6 +7499,8 @@
   "c404674ac931b4cd": "Wird verbunden…",
   "90f46dbf8782cfde": "Verbinden",
   "1787dd2b8d4ac56f": "Geräte verbinden",
+  "9c75bf9b23846076": "Im erweiterten Modus verfügbar",
+  "713df371c0c01aee": "Turn off Simple Mode in Settings → Labs to use this feature.",
   "f86e230035fbc5eb": "Issues filtern",
   "34bb3200495d37ad": "Pull Requests filtern",
   "51e4c77f8ed218f0": [["list", "select", { "other": "Issue-Ansicht konnte nicht angewendet werden", "pullRequest": "PR-Ansicht konnte nicht angewendet werden" }]],
