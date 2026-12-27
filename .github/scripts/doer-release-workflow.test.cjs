@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { existsSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { test } = require("node:test");
 const { parse } = require("yaml");
@@ -53,4 +53,19 @@ test("fork releases do not depend on upstream hosted services", () => {
   assert.ok(workflow.on.workflow_dispatch);
   assert.ok(workflow.on.push.tags.includes("v*.*.*"));
   assert.doesNotMatch(source, /pingdotgg\/t3code|finalize:/);
+});
+
+// Upstream moves and deletes scripts; the release only finds out after its tag is public.
+test("every script the release runs exists", () => {
+  const scripts = Object.values(jobs)
+    .flatMap((job) => job.steps ?? [])
+    .flatMap((step) => [
+      ...(step.run ?? "").matchAll(/(?:node|vp test run) ([\w./-]+\.(?:ts|mjs|cjs|js))\b/g),
+    ])
+    .map((match) => match[1])
+    .filter((script) => !script.includes("node_modules/"));
+  assert.ok(scripts.length > 0);
+  for (const script of scripts) {
+    assert.ok(existsSync(join(__dirname, "../..", script)), `${script} does not exist`);
+  }
 });
