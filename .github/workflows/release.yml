@@ -331,7 +331,7 @@ jobs:
             rust_target: aarch64-apple-darwin
             resource_key: darwin-arm64
           - label: macOS x64
-            runner: macos-15
+            runner: macos-15-intel
             platform: mac
             target: dmg
             arch: x64
@@ -380,6 +380,14 @@ jobs:
           install-args: --filter=@t3tools/desktop... --filter=@t3tools/web... --filter=@lag4/doer-cli... --filter=@t3tools/scripts... --filter=@t3tools/monorepo
         env:
           pnpm_config_cache_dir: ${{ runner.temp }}/pnpm-metadata
+
+      # The Apple Speech helper needs the macOS 26 SDK. These images default to Xcode 16.4.
+      - name: Select Xcode 26
+        if: matrix.platform == 'mac'
+        shell: bash
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.3.app
+          xcodebuild -version
 
       - name: Ensure Rosetta for macOS x64 bytecode generation
         if: matrix.platform == 'mac' && matrix.arch == 'x64'
