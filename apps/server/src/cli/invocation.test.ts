@@ -103,9 +103,18 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
       ).toBe("sudo /opt/t3/t3 browser setup");
 
       // The POSIX install script execs the versioned runtime instead of symlinking it.
-      const runtime = path.join(home, "data/runtime/versions/1.0.0/t3");
-      const otherRuntime = path.join(home, "data/runtime/versions/0.9.0/t3");
-      const runtimeAlias = path.join(home, ".t3/runtime/versions/1.0.0/t3");
+      const runtime = path.join(
+        home,
+        "data/runtime/versions/1.0.0/node_modules/@lag4/doer-cli/dist/bin.mjs",
+      );
+      const otherRuntime = path.join(
+        home,
+        "data/runtime/versions/0.9.0/node_modules/@lag4/doer-cli/dist/bin.mjs",
+      );
+      const runtimeAlias = path.join(
+        home,
+        ".t3/runtime/versions/1.0.0/node_modules/@lag4/doer-cli/dist/bin.mjs",
+      );
       const installBin = path.join(home, "install-bin");
       yield* fs.makeDirectory(path.dirname(runtime), { recursive: true });
       yield* fs.makeDirectory(path.dirname(otherRuntime), { recursive: true });
@@ -113,7 +122,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
       yield* fs.writeFileString(runtime, "", { mode: 0o755 });
       yield* fs.writeFileString(otherRuntime, "", { mode: 0o755 });
       yield* fs.symlink(path.join(home, "data"), path.join(home, ".t3"));
-      const installLauncher = path.join(installBin, "t3");
+      const installLauncher = path.join(installBin, "doer");
       const installed = { node: runtime, entry: runtime, executable: true, path: installBin };
       yield* fs.writeFileString(installLauncher, posixLauncherScript(runtimeAlias), {
         mode: 0o755,
@@ -121,7 +130,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
       expect(yield* rootCommand(installed)).toBe('sudo env "PATH=$PATH" doer browser setup');
       const launcherAlias = path.join(home, "launcher-alias");
       yield* fs.makeDirectory(launcherAlias, { recursive: true });
-      yield* fs.symlink(installLauncher, path.join(launcherAlias, "t3"));
+      yield* fs.symlink(installLauncher, path.join(launcherAlias, "doer"));
       expect(yield* rootCommand({ ...installed, path: launcherAlias })).toBe(
         'sudo env "PATH=$PATH" doer browser setup',
       );
@@ -293,8 +302,11 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
       const path = yield* Path.Path;
       const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
       const baseDir = path.join(root, ".t3");
-      const executable = path.join(root, "data/t3/runtime/versions/1.0.0/t3");
-      const launcher = path.join(root, "real/bin/t3");
+      const executable = path.join(
+        root,
+        "data/t3/runtime/versions/1.0.0/node_modules/@lag4/doer-cli/dist/bin.mjs",
+      );
+      const launcher = path.join(root, "real/bin/doer");
       yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
       yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
       yield* fs.makeDirectory(path.join(root, "alias"));
@@ -302,9 +314,12 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
       yield* fs.writeFileString(executable, "", { mode: 0o755 });
       yield* fs.symlink(path.join(root, "data/t3"), baseDir);
       // `..` in a relative target counts from the link's real directory, not the one PATH named.
-      yield* fs.symlink("../../.t3/runtime/versions/1.0.0/t3", launcher);
+      yield* fs.symlink(
+        "../../.t3/runtime/versions/1.0.0/node_modules/@lag4/doer-cli/dist/bin.mjs",
+        launcher,
+      );
       yield* fs.symlink(path.dirname(launcher), path.join(root, "bin"));
-      yield* fs.symlink("../bin/t3", path.join(root, "alias/t3"));
+      yield* fs.symlink("../bin/doer", path.join(root, "alias/doer"));
       yield* fs.symlink("b", path.join(root, "loop/a"));
       yield* fs.symlink("a", path.join(root, "loop/b"));
       const resolve = (invokedAs: string) =>
@@ -318,7 +333,7 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
           Effect.provideService(HostProcess.Platform, "linux"),
         );
 
-      expect(yield* resolve("t3")).toEqual({ kind: "t3-launcher", launcher, baseDir });
+      expect(yield* resolve("doer")).toEqual({ kind: "t3-launcher", launcher, baseDir });
       expect(yield* resolve(path.join(root, "loop/a"))).toBeNull();
     }),
   );

@@ -1,5 +1,4 @@
 import * as HostProcess from "@t3tools/shared/HostProcess";
-// oxlint-disable effecttsgo/node-builtin-import -- This boundary needs Node APIs.
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

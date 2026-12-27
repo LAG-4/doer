@@ -11,7 +11,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 import { GmailConnection } from "../../../integrations/GmailConnection.ts";
-import { McpSchema } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
 import * as DateTime from "effect/DateTime";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import { DoerTaskContext as ProjectionSnapshotQuery } from "../../../memory/DoerTaskContext.ts";

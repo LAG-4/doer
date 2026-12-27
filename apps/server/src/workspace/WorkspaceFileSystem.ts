@@ -638,17 +638,12 @@ export const make = Effect.gen(function* () {
               relativePath: input.relativePath,
               resolvedPath: realTargetPath,
             });
-          const base64 = input.encoding === "base64";
-          if (!base64 && fileBytes.includes(0)) return yield* binaryFileError();
+          if (fileBytes.includes(0)) return yield* binaryFileError();
           // Fatal decoding rejects invalid UTF-8, since U+FFFD contents would corrupt the file on save.
           // Streaming decode drops a character the byte limit split, instead of rejecting it.
           const contents = yield* Effect.try({
             try: () =>
-              base64
-                ? fileBytes.toString("base64")
-                : new TextDecoder("utf-8", { fatal: true }).decode(fileBytes, {
-                    stream: truncated,
-                  }),
+              new TextDecoder("utf-8", { fatal: true }).decode(fileBytes, { stream: truncated }),
             catch: binaryFileError,
           });
           return {

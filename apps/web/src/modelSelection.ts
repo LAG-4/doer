@@ -442,15 +442,22 @@ export function resolveAppModelSelectionState(
       : ProviderInstanceId.make("codex"),
     model: DEFAULT_TEXT_GENERATION_MODEL,
   };
+  const candidates = scopedEntries
+    ? providers.filter((candidate) =>
+        scopedEntries.some(
+          (scoped) => scoped.instanceId === candidate.instanceId && scoped.enabled,
+        ),
+      )
+    : providers;
   const provider = resolveTextGenerationProvider(
     selection.instanceId,
-    scopedEntries
-      ? providers.filter((candidate) =>
-          scopedEntries.some(
-            (scoped) => scoped.instanceId === candidate.instanceId && scoped.enabled,
-          ),
-        )
-      : providers,
+    // Simple Mode falls back to the free OpenCode model before any paid provider.
+    settings.simpleModeEnabled
+      ? [
+          ...candidates.filter((candidate) => candidate.driver === "opencode"),
+          ...candidates.filter((candidate) => candidate.driver !== "opencode"),
+        ]
+      : candidates,
   );
   const entry = provider && deriveProviderInstanceEntries([provider])[0];
   const selectedEntry = entry?.instanceId === selection.instanceId ? entry : undefined;

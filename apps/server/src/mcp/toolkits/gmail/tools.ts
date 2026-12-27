@@ -1,7 +1,9 @@
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpSchema from "effect/Schema";
-import { McpSchema as McpProtocol, Tool, Toolkit } from "effect/ai";
+import * as McpProtocol from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import { ServerSettingsService } from "../../../serverSettings.ts";

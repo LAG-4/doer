@@ -88,7 +88,7 @@ import {
   threadWithHistory,
   type FakeDriver,
 } from "../../test/fakeEnvironment";
-import { openApp } from "../../test/openApp";
+import { openApp, showAdvancedMode } from "../../test/openApp";
 import { trackPendingWorkspaceDefault } from "~/lib/draftWorkspaceDefaults";
 import { act, fakeTimers, stubGlobal } from "../../test/render";
 
@@ -357,6 +357,7 @@ it("a waiting send follows Auto balance to another machine, but not a project sw
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
     loadBalancingEnabled: true,
+    simpleModeEnabled: false,
   });
   const connectionId = "bearer:other";
   await runAtomCommand(
@@ -1297,7 +1298,7 @@ it("opening the right panel keeps the chat on screen", async () => {
   const thread = threadWithHistory("thread-panel", 1);
   using _environment = installFakeEnvironment([thread]);
   await page.viewport(1400, 900);
-  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`, showAdvancedMode);
   await expect.element(page.getByTestId("composer-editor")).toBeVisible();
 
   act(() => useRightPanelStore.getState().open(scopeThreadRef(ENVIRONMENT_ID, thread.id), "diff"));

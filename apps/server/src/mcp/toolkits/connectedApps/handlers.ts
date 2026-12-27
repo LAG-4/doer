@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 import * as McpToolAccess from "../../McpToolAccess.ts";
-// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date-in-effect, effecttsgo/prefer-schema-over-json -- This boundary needs Node APIs.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date-in-effect -- This boundary needs Node APIs.
 import * as NodeCrypto from "node:crypto";
 import * as Option from "effect/Option";
 import { DoerTaskContext as ProjectionSnapshotQuery } from "../../../memory/DoerTaskContext.ts";

@@ -275,7 +275,7 @@ it.layer(NodeServices.layer)("doer update launcher", (it) => {
       yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
       yield* fs.symlink(oldExe, launcher);
       const command = throughAlias ? path.join(root, "t3") : launcher;
-      if (throughAlias) yield* fs.symlink("bin/t3", command);
+      if (throughAlias) yield* fs.symlink("bin/doer", command);
       const script = path.join(root, "bin/t3-script");
       yield* fs.writeFileString(script, posixLauncherScript(oldExe), { mode: 0o755 });
       yield* fs.writeFileString(path.join(home, "runtime/launchers"), `${script}\n`);
@@ -287,7 +287,7 @@ it.layer(NodeServices.layer)("doer update launcher", (it) => {
       });
 
       assert.deepStrictEqual(Option.getOrUndefined(repointed), launcher);
-      if (throughAlias) assert.equal(yield* fs.readLink(command), "bin/t3");
+      if (throughAlias) assert.equal(yield* fs.readLink(command), "bin/doer");
       for (const file of [launcher, script]) {
         assert.equal(yield* fs.readFileString(file), posixLauncherScript(newExe));
       }
@@ -311,11 +311,11 @@ it.layer(NodeServices.layer)("doer update launcher", (it) => {
       yield* fs.writeFileString(launcher, `@echo off\r\n"${launchedAs}" %*`);
       yield* fs.writeFileString(path.join(runtimeDir, "launchers"), `${launcher}\r\n`);
       // The shim on PATH runs the same runtime and moves with it.
-      const onPath = path.join(root, "path bin", "t3.cmd");
+      const onPath = path.join(root, "path bin", "doer.cmd");
       yield* fs.makeDirectory(path.dirname(onPath), { recursive: true });
       yield* fs.writeFileString(onPath, `@echo off\r\n"${launchedAs}" %*`);
       // An edited shim is the user's own wrapper.
-      const wrapper = path.join(root, "wrapper bin", "t3.cmd");
+      const wrapper = path.join(root, "wrapper bin", "doer.cmd");
       const wrapped = `@echo off\r\nset T3_FLAG=1\r\n"${launchedAs}" %*`;
       yield* fs.makeDirectory(path.dirname(wrapper), { recursive: true });
       yield* fs.writeFileString(wrapper, wrapped);
@@ -348,7 +348,7 @@ it.layer(NodeServices.layer)("doer update launcher", (it) => {
         yield* fs.symlink(physicalHome, linkedHome);
         const launchedAs = path.join(physicalVersions, "1.0.0", "t3.exe");
         const targetEntryPath = path.join(linkedHome, "runtime", "versions", "2.0.0", "t3.exe");
-        const shim = path.join(root, "bin", "t3.cmd");
+        const shim = path.join(root, "bin", "doer.cmd");
         yield* fs.makeDirectory(path.dirname(shim), { recursive: true });
         yield* fs.writeFileString(shim, `@echo off\r\n"${launchedAs}" %*`);
 
@@ -378,7 +378,7 @@ it.layer(NodeServices.layer)("doer update launcher", (it) => {
         yield* fs.symlink(physicalHome, linkedHome);
         const launchedAs = path.join(linkedHome, "runtime", "versions", "1.0.0", "t3.exe");
         const targetEntryPath = path.join(physicalVersions, "2.0.0", "t3.exe");
-        const shim = path.join(root, "bin", "t3.cmd");
+        const shim = path.join(root, "bin", "doer.cmd");
         yield* fs.makeDirectory(path.dirname(shim), { recursive: true });
         yield* fs.writeFileString(shim, `@echo off\r\n"${launchedAs}" %*`);
 

@@ -410,6 +410,11 @@ function Panel({
 }
 
 it("updates the draft base branch instead of checking out a previous worktree when forceNewWorktree is set", async () => {
+  // Imported lazily: this file mocks ~/state/session, and a top-level import of
+  // ~/hooks/useSettings would pull that mock into a cycle and break mock setup.
+  // Before setup: nothing keeps the config that setup stores alive across an await.
+  const { __setClientSettingsForTests, getClientSettings } = await import("~/hooks/useSettings");
+  __setClientSettingsForTests({ ...getClientSettings(), simpleModeEnabled: false });
   const worktreePath = "/work/repo/.t3/worktrees/prev";
   const draftId = DraftId.make("multi-model-draft");
   using fixture = setup({
@@ -437,10 +442,6 @@ it("updates the draft base branch instead of checking out a previous worktree wh
     envMode: "worktree",
   });
 
-  // Imported lazily: this file mocks ~/state/session, and a top-level import of
-  // ~/hooks/useSettings would pull that mock into a cycle and break mock setup.
-  const { __setClientSettingsForTests, getClientSettings } = await import("~/hooks/useSettings");
-  __setClientSettingsForTests({ ...getClientSettings(), simpleModeEnabled: false });
   await using _screen = await render(
     <Panel
       fixture={fixture}

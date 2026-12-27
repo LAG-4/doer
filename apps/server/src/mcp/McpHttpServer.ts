@@ -1778,7 +1778,7 @@ export const layerDeviceToolkit = Layer.mergeAll(
 );
 
 export const ComputerToolkitRegistrationLive = Layer.mergeAll(
-  toolkitRegistration(ComputerStandardToolkit, ComputerHandlers.layerStandard),
+  servedToolkitRegistration(ComputerStandardToolkit, ComputerHandlers.layerStandard),
   imageToolRegistration(registerComputerObserve, ComputerHandlers.layerObserve),
 );
 

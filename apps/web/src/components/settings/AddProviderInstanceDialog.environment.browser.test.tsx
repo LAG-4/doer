@@ -5,6 +5,7 @@ import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { advancedMode } from "../../../test/advancedMode";
 import { act, render } from "../../../test/render";
 
 const actions = vi.hoisted(() => ({
@@ -167,6 +168,7 @@ describe("AddProviderInstanceDialog environment routing", () => {
 
   // regression: #2813 the wizard advanced past an invalid instance id
   it("opens Advanced on an invalid ID, then keeps a failed save open with its reason", async () => {
+    using _advanced = advancedMode();
     setup();
     settingsHooks.mutate.mockResolvedValueOnce({ _tag: "Failure" });
     await using _screen = await render(dialog());

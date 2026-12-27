@@ -40,7 +40,7 @@ Each event has its own ID and timestamp. Minimal omits custom model names. No le
 Usage events use pseudonymous IDs.
 
 - **Install ID.** When telemetry is enabled, each server or desktop install creates a random ID in the `anonymous-id` file in its state directory (`~/.t3/userdata/anonymous-id` by default). Events carry a SHA-256 hash of it. Anyone with the raw ID and the stored events can match them.
-- **Device and account IDs.** As a client connects, it can give the host hashes of a random device ID and the signed-in T3 Connect account ID. The web and desktop apps do this only when their telemetry is on. The mobile app always does, and the host sends them on only at Minimal or Full. A host can also read its own linked account. The host sends these hashes to ingest only in a link event. Ingest replaces each with a keyed hash before storing or forwarding the event.
+- **Device and account IDs.** As a client connects, it can give the host hashes of a random device ID and the signed-in T3 Connect account ID. The web and desktop apps do this only when their telemetry is on. The mobile app always does, and the host sends them on only at Minimal or Full. A host can also read its own linked account. The host sends these hashes only in a link event.
 
 These IDs let us estimate how many people use T3 Code across devices. They link usage events from one install over time. T3 Code does not use your Claude, OpenAI, or other provider account to identify you.
 
@@ -93,15 +93,13 @@ These go to a different place than usage events.
 
 ## Where data goes and how long we keep it
 
-- **Current builds** send usage events to `ingest.t3.codes/v2/events`. The ingest service keeps only the fields it allows for each event and level. It does not store your IP address, location, network, or user agent with these events. Our network provider and the ingest service see your IP address to deliver requests and limit abuse.
-- **Older builds** use an earlier endpoint. For those events, the ingest service also stores IP address, city, region, country, timezone, network owner, and user agent. IP address, city, and user agent are set to expire after about 30 days, but this can take longer. The other fields stay with the event.
-- **Usage events** are set to expire five years after we receive them. Removal runs in the background, so it can take longer. Archive copies are cleaned in a separate pass after the same five years. The links between an install and its devices or account have no fixed expiry, because we need them to find your events when you ask for a copy or a deletion.
-- **PostHog.** Very old builds sent events directly to PostHog, and earlier events may still be there. The ingest service can also forward events to PostHog.
+- **Usage events** go to Doer's own project on PostHog's US cloud, not to T3. PostHog sees your IP address when it receives a request. Events ask PostHog not to look up a location or create a person profile.
+- PostHog keeps events for the period set on Doer's project. [Ask us](#your-data) for the current period or to delete your data.
 - **Axiom** connection traces and mobile crash reports are set to expire after about 30 days.
 
 ## Your data
 
-Email [privacy@t3.tools](mailto:privacy@t3.tools) to ask for a copy of your data or to delete it. Include:
+Use the contact in the [privacy policy](https://doer.lagaryan.click/privacy-policy) to ask for a copy of your data or to delete it. Include:
 
 - the contents of the `anonymous-id` file from each computer that runs T3 Code,
 - your T3 Connect account email, if you signed in.
@@ -110,17 +108,17 @@ We use these IDs to find your usage events. Mobile crash reports, connection tra
 
 ## Agent feedback
 
-Ask your agent to report a T3 Code bug or missing capability to the T3 team. Choose how reports are sent in **Settings → Maintenance → Agent feedback**.
+Ask your agent to report a T3 Code bug or missing capability to the Doer team. Choose how reports are sent in **Settings → Maintenance → Agent feedback**.
 
 - **When I ask** (default) shows you a report when you ask for one. Nothing is sent until you approve it.
-- **Off** disables feedback tools and `t3 feedback`.
-- **Automatic** also lets agents report T3 Code problems on their own. These reports can include the problem kind, tool or command name, error code, provider, and model. They exclude report and conversation text. This mode enables `t3 feedback` CLI reporting (up to 10 reports per hour).
+- **Off** disables feedback tools and `doer feedback`.
+- **Automatic** also lets agents report T3 Code problems on their own. These reports can include the problem kind, tool or command name, error code, provider, and model. They exclude report and conversation text. This mode enables `doer feedback` CLI reporting (up to 10 reports per hour).
 
 A report you approve contains what the agent expected, what happened, and any workaround (up to 300 characters each), plus an outline of recent turns without their text. If you select **Include the conversation**, it also contains up to 16 KB of conversation text. A report sent without a card contains only the problem kind, the tool or command name, the error code when known, and the provider and model.
 
 Before saving a report, T3 Code tries to remove your home folder, username, hostname, workspace paths, branch, project title, Git remotes, and secret-like strings. This is best effort, so read the preview. Reports are sent without your install ID or host details.
 
-T3 Code keeps a copy of each report on your machine. See them with `t3 feedback list [--json]`. Reports leave your machine only while telemetry is Minimal or Full. When it is Off, the card says the report was not sent.
+T3 Code keeps a copy of each report on your machine. See them with `doer feedback list [--json]`. Reports leave your machine only while telemetry is Minimal or Full. When it is Off, the card says the report was not sent.
 
 ## Agent activity for mobile notifications
 

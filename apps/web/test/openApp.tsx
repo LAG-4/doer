@@ -2,11 +2,16 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 
 import { AppRoot } from "~/AppRoot";
-import { __setClientSettingsForTests } from "~/hooks/useSettings";
+import { __setClientSettingsForTests, getClientSettings } from "~/hooks/useSettings";
 import { getRouter } from "~/router";
 import { render } from "./render";
 
 type AppRouter = ReturnType<typeof getRouter>;
+
+/** Pass to `openApp` as `beforeRender` to boot with Simple Mode off. */
+export function showAdvancedMode() {
+  __setClientSettingsForTests({ ...getClientSettings(), simpleModeEnabled: false });
+}
 
 /**
  * Boots the whole app at `path`, with onboarding done. Install the fake environment first.

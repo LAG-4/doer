@@ -375,6 +375,11 @@ const T3_MCP_TOOL_DEFINITIONS = {
     "device",
   ),
   device_close: tool(["Close", "Closing", "Closed", "a device"], "device", "device"),
+  computer_status: tool(["Check", "Checking", "Checked", "computer access"], "device"),
+  computer_start: tool(["Start", "Starting", "Started", "using the computer"], "device"),
+  computer_allow: tool(["Allow", "Allowing", "Allowed", "an app"], "device"),
+  computer_forget: tool(["Stop allowing", "Removing", "Stopped allowing", "an app"], "device"),
+  computer_observe: tool(["Look at", "Looking at", "Looked at", "an app"], "device"),
   run_scheduled_task_now: tool(
     ["Run", "Running", "Requested a run of", "a scheduled task"],
     "schedule-run",

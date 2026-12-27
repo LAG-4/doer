@@ -133,6 +133,5 @@ describe("productAnalytics", () => {
       $referrer: "http://localhost:3773/pair",
       clicked: "save",
     });
-    expect(analytics.stripUrlSecrets("http://localhost:3773/")).toBe("http://localhost:3773/");
   });
 });

@@ -14,7 +14,9 @@ import {
   ComputerToolStatusInput,
   ComputerToolStatusResult,
 } from "@t3tools/contracts/computer";
-import { McpSchema as McpProtocol, Tool, Toolkit } from "effect/ai";
+import * as McpProtocol from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import { ServerConfig } from "../../../config.ts";

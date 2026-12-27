@@ -1,4 +1,3 @@
-// oxlint-disable effecttsgo/node-builtin-import -- Gmail MIME bodies use Node's base64url decoder.
 import * as Schema from "effect/Schema";
 
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";

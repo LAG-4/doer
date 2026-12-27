@@ -26,22 +26,49 @@ import * as AnalyticsService from "./AnalyticsService.ts";
 
 const SentBatch = Schema.fromJsonString(
   Schema.Struct({
-    schemaVersion: Schema.Literal(2),
-    tier: Schema.Literals(["minimal", "full"]),
-    installId: Schema.NullOr(Schema.String),
-    context: Schema.Record(Schema.String, Schema.String),
-    events: Schema.Array(
+    api_key: Schema.Literal("phc_test"),
+    batch: Schema.NonEmptyArray(
       Schema.Struct({
         uuid: Schema.String,
         event: Schema.String,
+        distinct_id: Schema.String,
         timestamp: Schema.String,
-        properties: Schema.Record(Schema.String, Schema.Unknown),
+        properties: Schema.StructWithRest(
+          Schema.Struct({
+            host: Schema.Record(Schema.String, Schema.String),
+            telemetryTier: Schema.Literals(["minimal", "full"]),
+            $process_person_profile: Schema.Literal(false),
+            $geoip_disable: Schema.Literal(true),
+          }),
+          [Schema.Record(Schema.String, Schema.Unknown)],
+        ),
       }),
     ),
   }),
 );
-type SentBatch = typeof SentBatch.Type;
-const decodeSentBatch = Schema.decodeSync(SentBatch);
+const decodePostHogBatch = Schema.decodeSync(SentBatch);
+
+/** What one PostHog request says about its events, their install and their host. */
+const decodeSentBatch = (body: string) => {
+  const { batch } = decodePostHogBatch(body);
+  const [first] = batch;
+  return {
+    tier: first.properties.telemetryTier,
+    installId: first.distinct_id === first.uuid ? null : first.distinct_id,
+    context: first.properties.host,
+    events: batch.map(({ uuid, event, timestamp, properties }) => {
+      const {
+        host: _host,
+        telemetryTier: _tier,
+        $process_person_profile: _profile,
+        $geoip_disable: _geoip,
+        ...own
+      } = properties;
+      return { uuid, event, timestamp, properties: own as Record<string, unknown> };
+    }),
+  };
+};
+type SentBatch = ReturnType<typeof decodeSentBatch>;
 
 interface Harness {
   readonly env?: NodeJS.ProcessEnv;
@@ -79,7 +106,8 @@ const sentBy = <E>(
               ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "t3-telemetry-" }),
               ConfigProvider.layer(
                 ConfigProvider.fromUnknown({
-                  T3CODE_TELEMETRY_HOST: "http://localhost",
+                  T3CODE_POSTHOG_KEY: "phc_test",
+                  T3CODE_POSTHOG_HOST: "http://localhost",
                   // A name its user chose; only the family may leave the machine.
                   WSL_DISTRO_NAME: "Acme-Client-Secret-Ubuntu",
                 }),
@@ -98,7 +126,7 @@ const sentBy = <E>(
     // Decode outside the sender so best-effort delivery cannot hide an unexpected request.
     return requests.map(({ url, body, method }) => {
       assert.equal(method, "POST");
-      assert.isTrue(url.endsWith("/v2/events"));
+      assert.equal(url, "http://localhost/batch/");
       if (body._tag !== "Uint8Array") assert.fail("Expected a JSON body");
       return decodeSentBatch(new TextDecoder().decode(body.body));
     });

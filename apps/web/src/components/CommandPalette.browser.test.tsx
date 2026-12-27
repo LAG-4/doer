@@ -2,6 +2,7 @@ import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchem
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import { advancedMode } from "../../test/advancedMode";
 import { render } from "../../test/render";
 import { openCommandPalette } from "../commandPaletteBus";
 import { useCommandPaletteStore } from "../commandPaletteStore";
@@ -250,6 +251,7 @@ describe("CommandPalette open intents", () => {
   });
 
   it("preloads the linked items panel when hover after typing highlights its row", async () => {
+    using _advanced = advancedMode();
     setupThreadWithLinkedPullRequest();
     await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
 
@@ -263,6 +265,7 @@ describe("CommandPalette open intents", () => {
   });
 
   it("highlights the first row after typing, and one ArrowDown reaches and preloads the second", async () => {
+    using _advanced = advancedMode();
     setupThreadWithLinkedPullRequest();
     await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
 

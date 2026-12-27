@@ -114,8 +114,12 @@ function retryDelayMs(failures: number, random: number): number {
 }
 
 const TelemetryEnvConfig = Config.all({
-  ingestHost: Config.String("T3CODE_TELEMETRY_HOST").pipe(
-    Config.withDefault("https://ingest.t3.codes"),
+  // Doer's own PostHog project, never T3's. Project keys are public: they only allow sending.
+  posthogKey: Config.String("T3CODE_POSTHOG_KEY").pipe(
+    Config.withDefault("phc_tZ8tQXasmJMxeE4HtdGgZy5jxaCxLTLBbGCR5utaKNVx"),
+  ),
+  posthogHost: Config.String("T3CODE_POSTHOG_HOST").pipe(
+    Config.withDefault("https://us.i.posthog.com"),
   ),
   flushBatchSize: Config.Number("T3CODE_TELEMETRY_FLUSH_BATCH_SIZE").pipe(Config.withDefault(20)),
   maxBufferedEvents: Config.Number("T3CODE_TELEMETRY_MAX_BUFFERED_EVENTS").pipe(
@@ -358,17 +362,24 @@ export const make = Effect.gen(function* () {
 
   const postEvents = (tier: SendingTier, events: ReadonlyArray<BufferedAnalyticsEvent>) => {
     const installId = events[0]?.installId ?? null;
-    return HttpClientRequest.post(`${telemetryConfig.ingestHost}/v2/events`).pipe(
+    const context = installId === null ? releaseContext : hostContext;
+    return HttpClientRequest.post(`${telemetryConfig.posthogHost}/batch/`).pipe(
       HttpClientRequest.bodyJson({
-        schemaVersion: 2,
-        tier,
-        installId,
-        context: installId === null ? releaseContext : hostContext,
-        events: events.map((event) => ({
+        api_key: telemetryConfig.posthogKey,
+        batch: events.map((event) => ({
           uuid: event.uuid,
           event: event.event,
+          // PostHog requires an ID. An event that omits the install ID gets one nothing else shares.
+          distinct_id: installId ?? event.uuid,
           timestamp: event.capturedAt,
-          properties: event.properties,
+          properties: {
+            ...event.properties,
+            // Nested: client events carry their own `appVersion` and `os`.
+            host: context,
+            telemetryTier: tier,
+            $process_person_profile: false,
+            $geoip_disable: true,
+          },
         })),
       }),
       Effect.flatMap(httpClient.execute),

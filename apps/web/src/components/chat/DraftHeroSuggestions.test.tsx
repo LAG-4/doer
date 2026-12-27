@@ -18,8 +18,12 @@ vi.mock("gt-react", async (importOriginal) => {
   };
 });
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { DraftId, useComposerDraftStore, type ComposerFileAttachment } from "~/composerDraftStore";
-import type { AttachmentUploadState } from "~/lib/attachmentUploadState";
+import {
+  DraftId,
+  useComposerDraftStore,
+  type ComposerFileAttachment,
+} from "../../composerDraftStore";
+import type { AttachmentUploadState } from "../../lib/attachmentUploadState";
 
 const uploadState = vi.hoisted(() => ({
   uploadsByImageId: {} as Record<string, AttachmentUploadState>,
@@ -84,11 +88,12 @@ function text(node: ReactTestInstance | string): string {
 function button(label: string) {
   return renderer!.root
     .findAllByType("button")
-    .findLast(
+    .filter(
       (node) =>
         text(node).trim() === label ||
         node.findAllByType("span").some((span) => text(span).trim() === label),
-    )!;
+    )
+    .at(-1)!;
 }
 function click(label: string) {
   if (!button(label) && button("More tasks")) act(() => button("More tasks").props.onClick());

@@ -16,7 +16,7 @@ import {
   installFakeEnvironment,
   type FakeDriver,
 } from "../../../test/fakeEnvironment";
-import { openApp } from "../../../test/openApp";
+import { openApp, showAdvancedMode } from "../../../test/openApp";
 
 // The socket is the only fake layer.
 vi.mock(
@@ -46,7 +46,7 @@ it("starting without a project moves focus to the newly mounted No project trigg
     .getState()
     .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), emptyDraft);
 
-  await using _app = await openApp(`/draft/${emptyDraft}`);
+  await using _app = await openApp(`/draft/${emptyDraft}`, showAdvancedMode);
 
   const startScratchButton = page.getByRole("button", { name: "or start without a project" });
   await expect.element(startScratchButton).toBeVisible();
@@ -76,7 +76,7 @@ it("lays a right-to-left project name out right to left in the project tooltip",
     .getState()
     .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, rtlProjectId), draftId);
 
-  await using _app = await openApp(`/draft/${draftId}`);
+  await using _app = await openApp(`/draft/${draftId}`, showAdvancedMode);
 
   const trigger = page.getByRole("combobox", { name: projectTitle });
   await expect.element(trigger).toBeVisible();

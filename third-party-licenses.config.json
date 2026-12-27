@@ -226,6 +226,20 @@
           ]
         }
       ]
+    },
+    {
+      "bundles": ["device-tools"],
+      "includeInBundles": ["mobile", "web"],
+      "license": "MIT",
+      "name": "open-computer-use",
+      "sourceUrl": "https://github.com/iFurySt/open-codex-computer-use",
+      "version": "0.3.5",
+      "generatedNotices": [
+        {
+          "licenseId": "MIT",
+          "copyrights": ["Copyright (c) 2026 Leo"]
+        }
+      ]
     }
   ],
   "packageOverrides": [
@@ -820,6 +834,16 @@
           "copyrights": ["Copyright (c) Microsoft Corporation"]
         }
       ]
+    },
+    {
+      "name": "https",
+      "generatedNotice": {
+        "licenseId": "ISC",
+        "copyrights": ["Copyright (c) hardus van der berg"],
+        "preamble": [
+          "https@1.0.0 is an empty compatibility package by hardus van der berg, published under ISC."
+        ]
+      }
     }
   ]
 }

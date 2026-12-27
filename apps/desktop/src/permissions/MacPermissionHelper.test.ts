@@ -151,7 +151,7 @@ it("labels the helper with the running app's name", async () => {
   const html = decodeURIComponent(loadedUrl.split(",", 2)[1] ?? "");
   expect(html).toContain("Drag Doer (Nightly) into the list above");
   expect(html).toContain("Drag Doer (Nightly) to System Settings");
-  expect(html).not.toContain("Doer");
+  expect(html).not.toContain("T3 Code");
 });
 it("rechecks permissions and releases resources when granted", async () => {
   await open();

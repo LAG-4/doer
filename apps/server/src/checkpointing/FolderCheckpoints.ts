@@ -65,6 +65,10 @@ export const make = Effect.fn("make")(function* (stateDir: string) {
     copyCheckpointRef: (input) =>
       resolve(input.cwd).pipe(Effect.flatMap((history) => history.copyCheckpointRef(input))),
     copyCheckpointRefIfUnchanged: () => Effect.succeed(false),
+    markCheckpointScope: (input) =>
+      resolve(input.cwd).pipe(Effect.flatMap((history) => history.markCheckpointScope(input))),
+    // An ordinary folder has no Git index of its own.
+    saveIndex: () => Effect.succeed(Effect.void),
     hasCheckpointRef: (input) =>
       resolve(input.cwd).pipe(Effect.flatMap((history) => history.hasCheckpointRef(input))),
     restoreCheckpoint: (input) =>

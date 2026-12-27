@@ -164,6 +164,16 @@ export const make = Effect.fn("make")(function* (stateDir: string) {
     },
     copyCheckpointRef: () => Effect.succeed(false),
     copyCheckpointRefIfUnchanged: () => Effect.succeed(false),
+    markCheckpointScope: (input) =>
+      locked(
+        input.cwd,
+        Effect.gen(function* () {
+          if (!(yield* hasRef(input.cwd, input.checkpointRef))) return;
+          yield* git(input.cwd, ["update-ref", input.markRef, input.checkpointRef]);
+        }),
+      ),
+    // The index is private to History, and every capture and restore stages it again.
+    saveIndex: () => Effect.succeed(Effect.void),
     hasCheckpointRef: (input) => locked(input.cwd, hasRef(input.cwd, input.checkpointRef)),
     restoreCheckpoint: (input) =>
       locked(

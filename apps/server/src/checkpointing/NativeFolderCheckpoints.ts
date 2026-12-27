@@ -237,6 +237,13 @@ export const make = (stateDir: string) =>
           return true;
         }),
       copyCheckpointRefIfUnchanged: () => Effect.succeed(false),
+      markCheckpointScope: (input) =>
+        run(input.cwd, async (_root, directory) => {
+          const source = await read(directory, input.checkpointRef);
+          if (source !== null) await atomic(refPath(directory, input.markRef), encode(source));
+        }),
+      // An ordinary folder has no Git index to save or put back.
+      saveIndex: () => Effect.succeed(Effect.void),
       hasCheckpointRef: (input) =>
         run(
           input.cwd,

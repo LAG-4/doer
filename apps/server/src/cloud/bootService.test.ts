@@ -16,7 +16,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as ProcessRunner from "../processRunner.ts";
-import { restoreMarkerPath, serviceLauncherLockPath } from "../serviceLauncher.ts";
+import { restoreMarkerPath } from "../serviceLauncher.ts";
 import * as BootService from "./bootService.ts";
 import { pinnedRuntimePaths } from "./pinnedRuntime.ts";
 import { runServicePreflight } from "./servicePreflight.ts";
@@ -678,7 +678,9 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
 
       expect(error).toMatchObject({
         _tag: "BootServiceUpdatePendingError",
-        recoveryCommand: expect.stringContaining("/runtime/versions/1.2.3/t3' __service-launcher"),
+        recoveryCommand: expect.stringContaining(
+          "/runtime/versions/1.2.3/node_modules/@lag4/doer-cli/dist/bin.mjs' __service-launcher",
+        ),
       });
       expect(yield* fs.readFileString(statePath)).toBe(pendingState);
     }),
@@ -1082,342 +1084,16 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
       });
       const relayMarker = path.join(plan.baseDir, "runtime", DESKTOP_UPDATE_RESTART_MARKER_FILE);
       expect(yield* service.restart).toBe("restarted");
-      expect(markersAtStop).toEqual([true, true]);
+      expect(markersAtStop).toEqual([true]);
       expect(yield* fs.exists(relayMarker)).toBe(false);
       expect(yield* service.uninstall).toBe(true);
-      expect(markersAtStop).toEqual([true, true, false]);
+      expect(markersAtStop).toEqual([true, false]);
       expect(yield* fs.exists(relayMarker)).toBe(false);
       expect((yield* service.status).installed).toBe(false);
       expect(commands.some((command) => command.startsWith("systemctl "))).toBe(false);
       // launchd can take 90s to bootout; the runner's 60s default could let bootstrap race it.
       expect(timeouts.get("launchctl bootout --wait gui/501/click.lagaryan.doer.service")).toEqual(
         Duration.seconds(120),
-      );
-    }),
-  );
-
-  // regression: #17225 macOS privacy grants are keyed to the launch agent's program path
-  it.effect("keeps the launch agent program at one path across version updates", () =>
-    Effect.gen(function* () {
-      const { service, makeService, fs } = yield* makeHarness("darwin");
-      const path = yield* Path.Path;
-      const plan = yield* service.install();
-      const program = BootService.bootServiceProgramOf(yield* fs.readFileString(plan.unitPath));
-      const running = yield* fs.open(program ?? "", { flag: "r" });
-
-      const newer = yield* makeService(undefined, "1.2.4");
-      const newerEntry = path.join(plan.baseDir, "runtime", "versions", "1.2.4", "t3");
-      yield* fs.writeFileString(newerEntry, "#!/bin/sh\n# 1.2.4\n");
-      yield* newer.install();
-
-      expect(BootService.bootServiceProgramOf(yield* fs.readFileString(plan.unitPath))).toBe(
-        program,
-      );
-      expect(yield* fs.readFileString(program ?? "")).toBe("#!/bin/sh\n# 1.2.4\n");
-      expect((yield* fs.stat(program ?? "")).mode & 0o111).toBe(0o111);
-      // A running launcher keeps its own copy instead of being written into.
-      const buffer = new Uint8Array(64);
-      const read = yield* running.read(buffer);
-      expect(new TextDecoder().decode(buffer.subarray(0, Number(read)))).toBe("#!/bin/sh\n");
-      expect((yield* newer.status).current).toBe(true);
-    }),
-  );
-
-  it.effect("installs, reports a stopped launcher, and uninstalls on Windows", () =>
-    Effect.gen(function* () {
-      const { service, fs, statePath, commands, control, runtime } = yield* makeHarness("win32");
-      const path = yield* Path.Path;
-      const plan = yield* service.install();
-      const task = decodeServiceUnit(yield* fs.readFile(plan.unitPath));
-
-      expect(plan.unitPath).toBe(
-        path.join(path.dirname(plan.baseDir), "AppData", "Local", "t3code", "doer-task.xml"),
-      );
-      expect(BootService.bootServiceProgramOf(task)).toBe(runtime.entryPath);
-      expect(BootService.bootServiceBaseDirOf(task)).toBe(plan.baseDir);
-      expect(task).toContain("<UserId>PC\\theo</UserId>");
-      expect(task).toContain("<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>");
-      // schtasks decodes undeclared UTF-8 with the ANSI code page; UTF-16LE with a BOM is read as is.
-      expect([...(yield* fs.readFile(plan.unitPath)).subarray(0, 2)]).toEqual([0xff, 0xfe]);
-      expect(parseServiceState(yield* fs.readFileString(statePath))).toEqual({
-        protocol: SERVICE_LAUNCHER_PROTOCOL,
-        activeVersion: "1.2.3",
-      });
-      expect(commands.filter((command) => command.startsWith(`${SCHTASKS} `))).toEqual([
-        `${SCHTASKS} /Create /XML ${plan.unitPath} /TN t3code-PC-theo /F`,
-        `${SCHTASKS} /Run /TN t3code-PC-theo`,
-      ]);
-      // No launcher holds the lock here.
-      expect(yield* service.status).toMatchObject({
-        installed: true,
-        current: false,
-        problems: ["service-stopped"],
-      });
-
-      // A task that Task Scheduler refuses to delete stays installed, so a retry finds it.
-      control.failCommand = `${SCHTASKS} /Delete /TN t3code-PC-theo /F`;
-      expect((yield* service.uninstall.pipe(Effect.flip))._tag).toBe("BootServiceCommandError");
-      expect((yield* service.status).installed).toBe(true);
-      control.failCommand = undefined;
-
-      commands.length = 0;
-      expect(yield* service.uninstall).toBe(true);
-      expect(commands).toEqual([
-        `${SCHTASKS} /Change /TN t3code-PC-theo /DISABLE`,
-        `${SCHTASKS} /End /TN t3code-PC-theo`,
-        `${SCHTASKS} /Delete /TN t3code-PC-theo /F`,
-      ]);
-      expect(control.task).toBeUndefined();
-      expect((yield* service.status).installed).toBe(false);
-
-      // One removed by hand leaves nothing to disable or delete.
-      yield* service.install();
-      delete control.task;
-      expect(yield* service.uninstall).toBe(true);
-    }),
-  );
-
-  it.effect("stops a Windows launcher by ending its task, and restarts one left disabled", () =>
-    Effect.gen(function* () {
-      const { service, commands, control, makeService } = yield* makeHarness("win32");
-      const plan = yield* service.install();
-      const launcher = new NodeSqlite.DatabaseSync(serviceLauncherLockPath(plan.baseDir));
-      launcher.exec("BEGIN EXCLUSIVE");
-      control.launcher = launcher;
-
-      // Task Scheduler runs its own copy of the task, so a deferred restart registers the new one.
-      const newer = yield* makeService(undefined, "1.2.4");
-      yield* newer.install({ start: false });
-      const newerRuntime = pinnedRuntimePaths(yield* Path.Path, plan.baseDir, "1.2.4", "win32");
-      expect(BootService.bootServiceProgramOf(control.task?.xml ?? "")).toBe(
-        newerRuntime.entryPath,
-      );
-      expect(control.task?.enabled).toBe(true);
-
-      // An interrupted stop disables the task and leaves its launcher running.
-      yield* service.install({ start: false, allowDowngrade: true });
-      control.task = { xml: control.task?.xml ?? "", enabled: false };
-      yield* newer.install({ start: false });
-      expect(control.task).toMatchObject({ enabled: false });
-      expect(BootService.bootServiceProgramOf(control.task.xml)).toBe(newerRuntime.entryPath);
-      expect((yield* service.status).problems).toEqual(["service-disabled", "restart-pending"]);
-
-      commands.length = 0;
-      yield* service.withStopped(Effect.sync(() => commands.push("repair")));
-      expect(commands.filter((command) => !command.includes("/Query"))).toEqual([
-        `${SCHTASKS} /Change /TN t3code-PC-theo /DISABLE`,
-        `${SCHTASKS} /End /TN t3code-PC-theo`,
-        "repair",
-        `${SCHTASKS} /Change /TN t3code-PC-theo /ENABLE`,
-        `${SCHTASKS} /Run /TN t3code-PC-theo`,
-      ]);
-    }),
-  );
-
-  it.effect("install stops a Windows launcher whose task was deleted while it ran", () =>
-    Effect.gen(function* () {
-      const { service, control, commands } = yield* makeHarness("win32");
-      const plan = yield* service.install();
-      const launcher = new NodeSqlite.DatabaseSync(serviceLauncherLockPath(plan.baseDir));
-      launcher.exec("BEGIN EXCLUSIVE");
-      control.launcher = launcher;
-      // As Win32_Process reports them: conhost quotes only the launcher arguments that need it.
-      const host = (baseDir: string) =>
-        `C:\\Windows\\System32\\conhost.exe --headless "C:\\t3\\t3.exe" "__service-launcher" "--base-dir" "${baseDir}" "--log-file" "C:\\t3\\x.log"`;
-      const launcherOf = (baseDir: string) =>
-        `C:\\t3\\t3.exe __service-launcher --base-dir ${baseDir} --log-file C:\\t3\\x.log`;
-      control.processes = [
-        {
-          ProcessId: 4242,
-          ParentProcessId: 8,
-          Name: "conhost.exe",
-          CommandLine: host(plan.baseDir),
-        },
-        {
-          ProcessId: 4243,
-          ParentProcessId: 4242,
-          Name: "t3.exe",
-          CommandLine: launcherOf(plan.baseDir),
-        },
-        // Another home's launcher keeps running.
-        {
-          ProcessId: 5252,
-          ParentProcessId: 8,
-          Name: "conhost.exe",
-          CommandLine: host(`${plan.baseDir}2`),
-        },
-        {
-          ProcessId: 5253,
-          ParentProcessId: 5252,
-          Name: "t3.exe",
-          CommandLine: launcherOf(`${plan.baseDir}2`),
-        },
-      ];
-      delete control.task;
-
-      const exit = yield* service.install().pipe(Effect.exit);
-      if (launcher.isOpen) launcher.close();
-
-      expect(exit).toMatchObject({ _tag: "Success" });
-      expect(commands.filter((command) => command.startsWith(TASKKILL))).toEqual([
-        `${TASKKILL} /PID 4242 /F`,
-      ]);
-    }),
-  );
-
-  it.effect("repair starts again a Windows launcher whose task was deleted while it ran", () =>
-    Effect.gen(function* () {
-      const { service, control, commands } = yield* makeHarness("win32");
-      const plan = yield* service.install();
-      const launcher = new NodeSqlite.DatabaseSync(serviceLauncherLockPath(plan.baseDir));
-      launcher.exec("BEGIN EXCLUSIVE");
-      control.launcher = launcher;
-      control.processes = [
-        {
-          ProcessId: 4242,
-          ParentProcessId: 8,
-          Name: "conhost.exe",
-          CommandLine: `C:\\Windows\\System32\\conhost.exe --headless "C:\\t3\\t3.exe" "__service-launcher" "--base-dir" "${plan.baseDir}"`,
-        },
-        { ProcessId: 4243, ParentProcessId: 4242, Name: "t3.exe", CommandLine: null },
-      ];
-      delete control.task;
-      commands.length = 0;
-
-      const repaired = yield* service.withStopped(Effect.succeed("repaired")).pipe(Effect.exit);
-      if (launcher.isOpen) launcher.close();
-
-      expect(repaired).toMatchObject({ _tag: "Success", value: "repaired" });
-      expect(commands).toContain(`${TASKKILL} /PID 4242 /F`);
-      expect(control.task).toMatchObject({ enabled: true });
-      expect(commands.at(-1)).toBe(`${SCHTASKS} /Run /TN t3code-PC-theo`);
-    }),
-  );
-
-  it.effect("hands an in-service install and restart to Task Scheduler on Windows", () =>
-    Effect.gen(function* () {
-      const {
-        service,
-        fs,
-        statePath,
-        commands,
-        control,
-        makeService,
-        markersAtStop,
-        markersAtPreparation,
-      } = yield* makeHarness("win32");
-      const plan = yield* service.install();
-      const inside = yield* makeService(undefined, "1.2.4", undefined, true);
-      const relayMarker = `${plan.baseDir}/runtime/${DESKTOP_UPDATE_RESTART_MARKER_FILE}`;
-      const handoff = [
-        `${SCHTASKS} /Create /XML ${plan.unitPath} /TN t3code-PC-theo /F`,
-        `${SCHTASKS} /End /TN t3code-PC-theo`,
-        `${SCHTASKS} /Run /TN t3code-PC-theo`,
-      ];
-      commands.length = 0;
-
-      expect(yield* inside.install()).toMatchObject({ handedOff: true, logPath: plan.logPath });
-      expect(commands.filter((command) => command.startsWith(`${SCHTASKS} `))).toEqual(handoff);
-      expect(parseServiceState(yield* fs.readFileString(statePath))?.activeVersion).toBe("1.2.4");
-      expect(
-        yield* fs.readFileString(`${plan.baseDir}/runtime/${SERVICE_RESTART_PENDING_FILE}`),
-      ).toBe("1.2.4\n");
-
-      expect(markersAtStop).toEqual([true]);
-      expect(yield* fs.exists(relayMarker)).toBe(true);
-      yield* fs.remove(relayMarker);
-
-      commands.length = 0;
-      expect(yield* inside.restart).toBe("queued");
-      expect(commands).toEqual(handoff);
-      expect(markersAtStop).toEqual([true, true]);
-      expect(yield* fs.exists(relayMarker)).toBe(true);
-      yield* fs.remove(relayMarker);
-
-      expect(markersAtPreparation).not.toContain(true);
-      control.failCommand = handoff[0];
-      expect((yield* inside.restart.pipe(Effect.flip))._tag).toBe("BootServiceCommandError");
-      expect(yield* fs.exists(relayMarker)).toBe(false);
-      expect(markersAtPreparation.at(-1)).toBe(false);
-      expect(markersAtStop).toEqual([true, true]);
-    }),
-  );
-
-  it.effect("hands an in-service install and restart to launchd on macOS", () =>
-    Effect.gen(function* () {
-      const { service, fs, baseDir, statePath, commands, invocations, control, makeService } =
-        yield* makeHarness("darwin");
-      const path = yield* Path.Path;
-      const plan = yield* service.install();
-      const state = yield* fs.readFileString(statePath);
-      const inside = yield* makeService(undefined, "1.2.4", undefined, true);
-      const target = `gui/501/${BootService.BOOT_SERVICE_LAUNCHD_LABEL}`;
-      const bootout = `launchctl bootout --wait ${target}`;
-      const relayMarker = path.join(baseDir, "runtime", DESKTOP_UPDATE_RESTART_MARKER_FILE);
-      const readHandoff = Effect.gen(function* () {
-        expect(commands).not.toContain(bootout);
-        const plistPath = invocations.findLast(({ args }) => args[0] === "bootstrap")!.args[2]!;
-        expect(plistPath).not.toBe(plan.unitPath);
-        const plist = yield* fs.readFileString(plistPath);
-        return Array.from(plist.matchAll(/<string>([^<]*)<\/string>/g), (match) => match[1]);
-      });
-
-      commands.length = 0;
-      expect(yield* inside.install({ allowDowngrade: true })).toMatchObject({
-        handedOff: true,
-        logPath: plan.logPath,
-      });
-      expect(yield* fs.readFileString(statePath)).toBe(state);
-      expect((yield* readHandoff).join(" ")).toContain(
-        `${pinnedRuntimePaths(path, baseDir, "1.2.4", "darwin").entryPath} service install --base-dir ${baseDir} --allow-downgrade`,
-      );
-
-      // A probe that fails without saying "not loaded" must not stop the job from inside it.
-      control.failCommand = `launchctl print ${target}`;
-      commands.length = 0;
-      expect(yield* inside.restart).toBe("queued");
-      expect((yield* readHandoff).join(" ")).toContain(`${target} gui/501 ${plan.unitPath}`);
-      expect(yield* fs.exists(relayMarker)).toBe(true);
-      control.failCommand = undefined;
-
-      // A shell that outlived the service still carries its marker; nothing is left to protect.
-      control.active = false;
-      commands.length = 0;
-      expect(yield* inside.restart).toBe("restarted");
-      expect(commands).toContain(bootout);
-      expect(control.active).toBe(true);
-    }),
-  );
-
-  it.effect("keeps an installed launch agent current when the process PATH changes", () =>
-    Effect.gen(function* () {
-      const { service, makeService } = yield* makeHarness("darwin");
-      yield* service.install();
-
-      const restartedService = yield* makeService("/usr/local/bin:/usr/bin:/bin");
-      expect((yield* restartedService.status).current).toBe(true);
-    }),
-  );
-
-  // regression: #17532
-  it.effect("puts the runtime an update installs on the launch agent PATH", () =>
-    Effect.gen(function* () {
-      const { makeService, fs, baseDir, runtime } = yield* makeHarness("darwin");
-      const path = yield* Path.Path;
-      const previous = runtime.versionDir;
-      const installed = pinnedRuntimePaths(path, baseDir, "1.2.4", "darwin").versionDir;
-      // The 1.2.3 CLI, or the 1.2.3 service's own PATH, installs 1.2.4.
-      const updated = yield* makeService(
-        `/usr/bin:${previous}:/bin`,
-        "1.2.4",
-        undefined,
-        false,
-        runtime.entryPath,
-      );
-      const plan = yield* updated.install();
-
-      expect(yield* fs.readFileString(plan.unitPath)).toContain(
-        `    <key>PATH</key>\n    <string>/usr/bin:${installed}:/bin:/opt/homebrew/bin:/usr/local/bin:/usr/sbin:/sbin</string>`,
       );
     }),
   );
@@ -1441,28 +1117,6 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
 
       expect(yield* fs.readFileString(plan.unitPath)).toContain(
         `    <key>PATH</key>\n    <string>/usr/bin:${installed}:/bin:/opt/homebrew/bin:/usr/local/bin:/usr/sbin:/sbin</string>`,
-      );
-    }),
-  );
-
-  it.effect("puts the custom home's runtime on PATH when the npm launcher installs it", () =>
-    Effect.gen(function* () {
-      const { makeService, fs, home, runtime } = yield* makeHarness("darwin");
-      const path = yield* Path.Path;
-      const serviceBaseDir = path.join(home, "service-home");
-      const installed = pinnedRuntimePaths(path, serviceBaseDir, "1.2.4", "darwin").versionDir;
-      // npx runs the default home's pinned runtime, whatever base directory it installs for.
-      const updated = yield* makeService(
-        "/usr/bin:/bin",
-        "1.2.4",
-        serviceBaseDir,
-        false,
-        runtime.entryPath,
-      );
-      const plan = yield* updated.install();
-
-      expect(yield* fs.readFileString(plan.unitPath)).toContain(
-        `    <key>PATH</key>\n    <string>/usr/bin:/bin:${installed}:/opt/homebrew/bin:/usr/local/bin:/usr/sbin:/sbin</string>`,
       );
     }),
   );

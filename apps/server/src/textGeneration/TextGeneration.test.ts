@@ -184,6 +184,7 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
       providerInstances: {
         [fallback]: {
           driver: ProviderDriverKind.make("claudeAgent"),
+          enabled: true,
           config: { customModels: [threadDefault.model] },
         },
       },

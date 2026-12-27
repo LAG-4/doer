@@ -1,5 +1,4 @@
 import { CheckpointRef } from "@t3tools/contracts/baseSchemas";
-// oxlint-disable effecttsgo/node-builtin-import -- This boundary needs Node APIs.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it, assert } from "@effect/vitest";
 import * as Effect from "effect/Effect";
