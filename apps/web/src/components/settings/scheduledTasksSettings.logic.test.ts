@@ -1,25 +1,22 @@
 import {
-  DEFAULT_SERVER_SETTINGS,
-  ProviderDriverKind,
-  type ServerConfig,
   EnvironmentId,
   ProjectId,
-  ProviderInstanceId,
   ScheduledTaskId,
-  type ScheduledTask,
-} from "@t3tools/contracts";
+  ThreadId,
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type {
   SidebarProjectGroupMember,
   SidebarProjectSnapshot,
 } from "../../sidebarProjectGrouping";
-import { deriveProviderInstanceEntries } from "../../providerInstances";
 import { resolveSettingsScope, type SettingsScopeSearch } from "./settingsScope";
 import {
+  changeDraftProject,
   matchesScheduledTaskScope,
   scheduleFromDraft,
-  scheduledTaskDefaultModel,
   taskToDraft,
 } from "./scheduledTasksSettings.logic";
 
@@ -34,7 +31,7 @@ function member(id: string, environmentId: EnvironmentId): SidebarProjectGroupMe
   return {
     id: ProjectId.make(id),
     environmentId,
-    title: "T3 Code",
+    title: "Doer",
     workspaceRoot: `/repos/${id}`,
     physicalProjectKey: `${environmentId}:/repos/${id}`,
     environmentLabel:
@@ -107,6 +104,7 @@ const legacyTask: ScheduledTask = {
   schedule: { type: "interval", everyMs: 60_000 },
   projectId: ProjectId.make("project"),
   threadId: null,
+  sendMode: "queue",
   workspaceStrategy: { type: "worktree", baseRef: "release" },
   modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
   runtimeMode: "full-access",
@@ -123,6 +121,23 @@ const legacyTask: ScheduledTask = {
 };
 
 describe("fixed-time scheduled tasks", () => {
+  it("restores the saved thread and checkout when the project changes back", () => {
+    const task: ScheduledTask = {
+      ...legacyTask,
+      threadId: ThreadId.make("thread:bound"),
+      threadMode: "continue",
+      workspaceStrategy: { type: "existing_worktree", worktreePath: "/repos/checkout" },
+    };
+    const moved = changeDraftProject(taskToDraft(task), "project:other", task);
+    expect(moved.threadId).toBe("");
+    const restored = changeDraftProject(moved, task.projectId, task);
+    expect(restored.threadId).toBe("thread:bound");
+    expect(restored.existingWorktreePath).toBe("/repos/checkout");
+    expect(
+      changeDraftProject({ ...moved, threadMode: "new_thread" }, task.projectId, task),
+    ).toMatchObject({ threadId: "", existingWorktreePath: "/repos/checkout" });
+  });
+
   it("keeps a fixed run time and rejects a cleared one", () => {
     const draft = taskToDraft({
       ...legacyTask,
@@ -186,14 +201,35 @@ describe("webhook scheduled tasks", () => {
       type: "webhook",
       signature,
       maxDeliveryAgeMinutes: null,
-      dedupe: {},
     });
     expect(scheduleFromDraft({ ...draft, signatureSecret: " new " })).toEqual({
       type: "webhook",
       signature: { ...signature, secret: "new" },
       maxDeliveryAgeMinutes: null,
-      dedupe: {},
     });
+  });
+
+  it("omits untouched dedupe settings when renaming a webhook", () => {
+    const dedupe = {
+      replayKey: "{{headers.delivery-id}}",
+      coalesceKey: "{{body.id}}",
+      coalesceWindowSeconds: 120,
+    };
+    const draft = taskToDraft({
+      ...webhookTask,
+      schedule: { type: "webhook", signature, dedupe },
+    });
+    expect(scheduleFromDraft({ ...draft, title: "Renamed" })).toStrictEqual({
+      type: "webhook",
+      signature,
+      maxDeliveryAgeMinutes: null,
+    });
+    expect(scheduleFromDraft({ ...draft, coalesceWindowSeconds: "240" })).toMatchObject({
+      dedupe: { ...dedupe, coalesceWindowSeconds: 240 },
+    });
+    expect(
+      scheduleFromDraft({ ...draft, replayKey: "", coalesceKey: "", coalesceWindowSeconds: "" }),
+    ).toStrictEqual({ type: "webhook", signature, maxDeliveryAgeMinutes: null, dedupe: {} });
   });
 
   it("sends filters only when the form changed them", () => {
@@ -220,105 +256,24 @@ describe("webhook scheduled tasks", () => {
       }),
     ).toBeNull();
   });
-});
 
-describe("scheduled task model defaults", () => {
-  const instanceId = ProviderInstanceId.make("codex");
-  const projectId = ProjectId.make("project");
-  const environmentSelection = {
-    instanceId,
-    model: "environment-model",
-    options: [{ id: "reasoning", value: "high" }],
-  };
-  const projectSelection = { instanceId, model: "project-model" };
-  const config = {
-    settings: {
-      ...DEFAULT_SERVER_SETTINGS,
-      defaultModelSelection: environmentSelection,
-      providerInstances: {
-        [instanceId]: { driver: ProviderDriverKind.make("codex"), enabled: true },
+  it("keeps untouched legacy filter paths when editing other fields, but rejects submitting them", () => {
+    const draft = taskToDraft({
+      ...webhookTask,
+      schedule: {
+        type: "webhook",
+        signature,
+        filters: [{ path: "body.action.", op: "exists" }],
       },
-    },
-    providers: [
-      {
-        instanceId,
-        driver: "codex",
-        displayName: "Codex",
-        enabled: true,
-        installed: true,
-        status: "ready",
-        auth: { status: "authenticated" },
-        models: [
-          { slug: "first-model", name: "First", isCustom: false, capabilities: null },
-          {
-            slug: "catalog-default",
-            name: "Default",
-            isDefault: true,
-            isCustom: false,
-            capabilities: null,
-          },
-          { slug: "environment-model", name: "Environment", isCustom: false, capabilities: null },
-          { slug: "project-model", name: "Project", isCustom: false, capabilities: null },
-        ],
-      },
-    ],
-  } as unknown as ServerConfig;
-  const resolve = (
-    value: ServerConfig,
-    project: { id: typeof projectId; defaultModelSelection?: typeof projectSelection } | null,
-  ) =>
-    scheduledTaskDefaultModel(
-      value.settings,
-      project,
-      deriveProviderInstanceEntries(value.providers),
-    );
-  it("uses the environment default with its provider options", () => {
-    expect(resolve(config, { id: projectId })).toEqual(environmentSelection);
-  });
-  it("prefers the project's configured model", () => {
-    expect(resolve(config, { id: projectId, defaultModelSelection: projectSelection })).toEqual(
-      projectSelection,
-    );
+    });
+    expect(scheduleFromDraft({ ...draft, title: "Renamed" })).not.toHaveProperty("filters");
+    expect(scheduleFromDraft({ ...draft, title: "Renamed" }, undefined, true)).toBeNull();
     expect(
-      resolve(
-        {
-          ...config,
-          settings: {
-            ...config.settings,
-            projectSettingsOverrides: {
-              [projectId]: { defaultModelSelection: projectSelection },
-            },
-          },
-        },
-        { id: projectId },
-      ),
-    ).toEqual(projectSelection);
-  });
-  it("uses the advertised default instead of catalog order when no default is configured", () => {
-    expect(
-      resolve({ ...config, settings: { ...config.settings, defaultModelSelection: null } }, null),
-    ).toEqual({ instanceId, model: "catalog-default" });
-  });
-  it("falls back to the environment default when the project provider is unavailable", () => {
-    expect(
-      resolve(config, {
-        id: projectId,
-        defaultModelSelection: {
-          instanceId: ProviderInstanceId.make("unavailable"),
-          model: "missing",
-        },
+      scheduleFromDraft({
+        ...draft,
+        filters: [...draft.filters, { id: "f2", path: "body.repo", op: "exists", value: "" }],
       }),
-    ).toEqual(environmentSelection);
-  });
-  it("does not choose an implicit model on a disabled provider", () => {
-    expect(
-      resolve(
-        {
-          ...config,
-          providers: config.providers.map((provider) => ({ ...provider, enabled: false })),
-        },
-        null,
-      ),
     ).toBeNull();
+    expect(scheduleFromDraft({ ...draft, filters: [] })).toMatchObject({ filters: [] });
   });
 });

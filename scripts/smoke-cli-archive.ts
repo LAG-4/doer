@@ -11,13 +11,17 @@ import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { Command, Flag } from "effect/cli";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as Command from "effect/cli/Command";
+import * as Flag from "effect/cli/Flag";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as NetService from "@t3tools/shared/Net";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { windowsSystemTar } from "./lib/windows-tar.ts";
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 export class CliArchiveSmokeError extends Schema.TaggedError<CliArchiveSmokeError>()(
   "CliArchiveSmokeError",
@@ -136,9 +140,12 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
     });
   }
 
-  // The service launcher loads outside the embedded CLI; without T3CODE_HOME it exits right away.
+  // The service launcher loads outside the embedded CLI; without a home directory it exits right away.
   const launcher = yield* runExecutable(executable, ["__service-launcher"], contentDir);
-  if (launcher.exitCode !== 1 || !launcher.stderr.includes("T3CODE_HOME is required")) {
+  if (
+    launcher.exitCode !== 1 ||
+    !launcher.stderr.includes("DOER_HOME (or T3CODE_HOME) is required")
+  ) {
     return yield* new CliArchiveSmokeError({
       step: "running __service-launcher",
       detail: `exit ${String(launcher.exitCode)}\n${launcher.stdout}${launcher.stderr}`,
@@ -160,7 +167,7 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
           USERPROFILE: home,
           TMPDIR: scratch,
           TEMP: scratch,
-          T3CODE_HOME: home,
+          DOER_HOME: home,
           // The archive has a release channel built in, so its events would
           // look like a real new install.
           T3CODE_TELEMETRY_ENABLED: "false",

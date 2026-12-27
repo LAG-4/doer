@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- This boundary needs Node APIs.
 /**
  * Pinned install of the external tool computer use is built on. `open-computer-use` sees the desktop
  * and operates real GUI apps through Accessibility / UI Automation / AT-SPI. This is what makes
@@ -16,7 +16,8 @@ import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 import * as ProcessRunner from "../processRunner.ts";
 

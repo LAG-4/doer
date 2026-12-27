@@ -4,7 +4,7 @@
  * creates it (including the directory itself) when missing.
  */
 
-import { CommandId, ProjectId } from "@t3tools/contracts";
+import { CommandId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";

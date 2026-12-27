@@ -5,6 +5,8 @@ import * as NodeVM from "node:vm";
 
 import { assert, it } from "vite-plus/test";
 
+import { makeDevelopmentEnvironmentScript } from "./electron-launcher.mjs";
+
 // Supply inert imports so the real startup runs without launching Electron or signalling processes.
 async function runDevElectronStartup({
   desktopDir = "/repo/apps/desktop",
@@ -91,6 +93,22 @@ it("starts the development app without signalling other processes", async () => 
   });
 
   assert.deepEqual(calls, [
-    ["electron", "--doer-dev-root=/repo/apps/desktop", "dist-electron/main.cjs"],
+    [
+      "electron",
+      "--t3code-dev-supervised",
+      "--doer-dev-root=/repo/apps/desktop",
+      "dist-electron/main.cjs",
+    ],
   ]);
+});
+
+it("dev environment script carries the desktop user data override into link cold starts", () => {
+  const script = makeDevelopmentEnvironmentScript({
+    VITE_DEV_SERVER_URL: "http://127.0.0.1:5733",
+    T3CODE_DESKTOP_USER_DATA_DIR: "/tmp/side-by-side-profile",
+  });
+  assert.include(
+    script,
+    `if [ -z "\${T3CODE_DESKTOP_USER_DATA_DIR:-}" ]; then export T3CODE_DESKTOP_USER_DATA_DIR='/tmp/side-by-side-profile'; fi`,
+  );
 });

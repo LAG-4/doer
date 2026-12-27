@@ -48,6 +48,16 @@ const watchedDirectories = [
 ];
 const forcedShutdownTimeoutMs = 10_000;
 const restartDebounceMs = 120;
+// An app that exits on its own this soon after starting (a crash, or a copy that lost the
+// single-instance lock to a window still running) is retried with backoff, then left stopped
+// until the next rebuild, so the supervisor never respawns it in a loop.
+const quickExitWindowMs = 10_000;
+const maxQuickExits = 3;
+const quickExitBackoffMs = 1_000;
+// Tags our launches; the app's second-instance handler does not focus the running window for them.
+const devSupervisedLaunchFlag = "--t3code-dev-supervised";
+// DesktopLifecycle exits with this code in development to ask us for a relaunch.
+const devRelaunchExitCode = 75;
 const remoteDebuggingPort = process.env.T3CODE_DESKTOP_REMOTE_DEBUGGING_PORT?.trim();
 // oxlint-disable-next-line t3code/no-global-process-runtime -- The standalone launcher does not run Effect.
 const hostPlatform = NodeOS.platform();
@@ -83,18 +93,25 @@ if (devProtocolClient) {
 let shuttingDown = false;
 let restartTimer = null;
 let currentApp = null;
+let quickExits = 0;
 let restartQueue = Promise.resolve();
 const expectedExits = new WeakSet();
 const watchers = [];
 
+function log(message) {
+  console.error(`[dev-electron] ${message}`);
+}
 function startApp() {
   if (shuttingDown || currentApp !== null) {
     return;
   }
 
-  const electronArgs = remoteDebuggingPort
-    ? [`--remote-debugging-port=${remoteDebuggingPort}`]
-    : [];
+  const electronArgs = [
+    devSupervisedLaunchFlag,
+    ...(remoteDebuggingPort ? [`--remote-debugging-port=${remoteDebuggingPort}`] : []),
+    // e.g. --use-mock-keychain, so a test instance never touches the login keychain.
+    ...(process.env.T3CODE_DESKTOP_EXTRA_ELECTRON_ARGS?.trim().split(/\s+/).filter(Boolean) ?? []),
+  ];
   const launchArgs = devProtocolClient
     ? electronArgs
     : [...electronArgs, `--doer-dev-root=${desktopDir}`, "dist-electron/main.cjs"];
@@ -107,27 +124,58 @@ function startApp() {
 
   currentApp = app;
   console.info(`[desktop-dev] started PID ${app.pid}`);
+  let settled = false;
+  const stableTimer = setTimeout(() => {
+    quickExits = 0;
+  }, quickExitWindowMs);
 
-  app.once("error", () => {
+  const onUnexpectedEnd = (reason) => {
+    if (settled) {
+      return;
+    }
+    settled = true;
+    clearTimeout(stableTimer);
     if (currentApp === app) {
       currentApp = null;
     }
-
-    if (!shuttingDown) {
-      scheduleRestart();
+    if (shuttingDown || expectedExits.has(app) || reason === null) {
+      return;
     }
+    restartAfterUnexpectedExit(reason);
+  };
+
+  app.once("error", (error) => {
+    onUnexpectedEnd(`failed to start (${error?.message ?? error})`);
   });
 
   app.once("exit", (code, signal) => {
-    if (currentApp === app) {
-      currentApp = null;
+    if (code === devRelaunchExitCode) {
+      onUnexpectedEnd(null);
+      if (!shuttingDown && !expectedExits.has(app)) {
+        quickExits = 0;
+        scheduleRestart();
+      }
+      return;
     }
-
     const exitedAbnormally = signal !== null || code !== 0;
-    if (!shuttingDown && !expectedExits.has(app) && exitedAbnormally) {
-      scheduleRestart();
-    }
+    onUnexpectedEnd(exitedAbnormally ? `exited (${signal ?? `code ${code}`})` : null);
   });
+}
+
+function restartAfterUnexpectedExit(reason) {
+  // The stable timer resets quickExits once an app has run quickExitWindowMs, so a nonzero count
+  // here means this app died soon after starting.
+  quickExits += 1;
+  if (quickExits >= maxQuickExits) {
+    log(
+      `Doer (Dev) ${reason} ${quickExits} times within ${quickExitWindowMs / 1000}s of starting. ` +
+        "Not relaunching until the next rebuild.",
+    );
+    return;
+  }
+  const delay = quickExitBackoffMs * 2 ** (quickExits - 1);
+  log(`Doer (Dev) ${reason}; relaunching in ${delay / 1000}s`);
+  scheduleRestart(delay);
 }
 
 async function stopApp() {
@@ -137,36 +185,24 @@ async function stopApp() {
   }
 
   currentApp = null;
+
   expectedExits.add(app);
-
-  await new Promise((resolve) => {
-    let settled = false;
-
-    const finish = () => {
-      if (settled) {
-        return;
-      }
-
-      settled = true;
-      resolve();
-    };
-
-    app.once("exit", finish);
-    // Only stop the child captured at launch; path matches can select a user app or agent.
-    app.kill("SIGTERM");
-
-    setTimeout(() => {
-      if (settled) {
-        return;
-      }
-
-      app.kill("SIGKILL");
-      finish();
-    }, forcedShutdownTimeoutMs).unref();
-  });
+  const exited =
+    app.exitCode !== null || app.signalCode !== null
+      ? Promise.resolve()
+      : new Promise((resolve) => app.once("exit", resolve));
+  // Only stop the child captured at launch; path matches can select a user app or agent.
+  app.kill("SIGTERM");
+  const timedOut = await Promise.race([
+    exited.then(() => false),
+    new Promise((resolve) => setTimeout(() => resolve(true), forcedShutdownTimeoutMs)),
+  ]);
+  if (timedOut) {
+    app.kill("SIGKILL");
+  }
 }
 
-function scheduleRestart() {
+function scheduleRestart(delayMs = restartDebounceMs) {
   if (shuttingDown) {
     return;
   }
@@ -185,7 +221,7 @@ function scheduleRestart() {
           startApp();
         }
       });
-  }, restartDebounceMs);
+  }, delayMs);
 }
 
 function startWatchers() {
@@ -198,6 +234,8 @@ function startWatchers() {
           return;
         }
 
+        // A rebuild may fix whatever made the app exit early, so it gets a fresh set of tries.
+        quickExits = 0;
         scheduleRestart();
       },
     );
@@ -227,8 +265,8 @@ async function shutdown(exitCode) {
   process.exit(exitCode);
 }
 
-startWatchers();
 startApp();
+startWatchers();
 
 process.once("SIGINT", () => {
   void shutdown(130);

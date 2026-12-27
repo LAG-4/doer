@@ -12,7 +12,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
-import { HttpClient } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
 
 import { ServerConfig } from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -212,6 +212,9 @@ export const make = Effect.gen(function* () {
   const readAllowlist: Effect.Effect<ReadonlyArray<string>, ComputerUseError> = Effect.gen(
     function* () {
       const raw = yield* fs.readFileString(allowlistPath).pipe(
+        Effect.tapError((cause) =>
+          Effect.logDebug("No saved computer-use approvals were read.", { cause }),
+        ),
         Effect.mapError(
           () => new ComputerUseError({ operation: "reading approvals", reason: "unavailable" }),
         ),

@@ -1,4 +1,4 @@
-import type { ConfirmDialogResult, LocalApi } from "@t3tools/contracts";
+import type { ConfirmDialogResult, LocalApi } from "@t3tools/contracts/ipc";
 
 import { persistClientSettingsPatch } from "../hooks/useSettings";
 

@@ -1,7 +1,8 @@
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import { it, expect } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { ProjectId, type Project } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { Project } from "@t3tools/contracts/project";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

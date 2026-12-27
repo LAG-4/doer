@@ -7,7 +7,7 @@ vi.mock("gt-react", async (importOriginal) => {
   return {
     ...original,
     T: ({ children }: { children?: import("react").ReactNode }) => children,
-    useMessages: () => original.mFallback,
+    useMessages: () => original.mSource,
     useGT:
       () =>
       (strings: TemplateStringsArray, ...values: Array<Record<string, unknown>>) =>
@@ -17,9 +17,13 @@ vi.mock("gt-react", async (importOriginal) => {
         ),
   };
 });
-import { EnvironmentId } from "@t3tools/contracts";
-import { DraftId, useComposerDraftStore, type ComposerFileAttachment } from "~/composerDraftStore";
-import type { AttachmentUploadState } from "~/lib/attachmentUploadState";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import {
+  DraftId,
+  useComposerDraftStore,
+  type ComposerFileAttachment,
+} from "../../composerDraftStore";
+import type { AttachmentUploadState } from "../../lib/attachmentUploadState";
 
 const uploadState = vi.hoisted(() => ({
   uploadsByImageId: {} as Record<string, AttachmentUploadState>,
@@ -84,11 +88,12 @@ function text(node: ReactTestInstance | string): string {
 function button(label: string) {
   return renderer!.root
     .findAllByType("button")
-    .findLast(
+    .filter(
       (node) =>
         text(node).trim() === label ||
         node.findAllByType("span").some((span) => text(span).trim() === label),
-    )!;
+    )
+    .at(-1)!;
 }
 function click(label: string) {
   if (!button(label) && button("More tasks")) act(() => button("More tasks").props.onClick());
@@ -231,7 +236,9 @@ describe("guided Task lifecycle", () => {
     mount();
     click("Compare reports");
     expect(button("Review Task").props.disabled).toBe(true);
-    act(() => useComposerDraftStore.getState().addFiles(target, [file("before"), file("after")]));
+    act(() => {
+      useComposerDraftStore.getState().addFiles(target, [file("before"), file("after")]);
+    });
     click("Review Task");
     expect(button("Compare reports").props.disabled).toBe(true);
     uploadState.uploadsByImageId = {

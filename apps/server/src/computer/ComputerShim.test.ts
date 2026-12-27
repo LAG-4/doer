@@ -1,5 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - exercises the real launcher subprocess.
-// @effect-diagnostics preferSchemaOverJson:off - asserts on raw launcher JSON passthrough.
+// oxlint-disable effecttsgo/node-builtin-import -- exercises the real launcher subprocess.
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { describe, expect, it } from "@effect/vitest";
 import * as NodeChildProcess from "node:child_process";

@@ -1,4 +1,4 @@
-// @effect-diagnostics globalJsonInEffect:off - JSON string literals embed paths safely into generated JavaScript.
+// oxlint-disable effecttsgo/global-json-in-effect -- JSON string literals embed paths safely into generated JavaScript.
 /**
  * A directory holding a `computer-use` launcher that runs the pinned `open-computer-use` install with
  * the server's Node. Read-only discovery (`list-apps`, `doctor`, `help`) always passes through.

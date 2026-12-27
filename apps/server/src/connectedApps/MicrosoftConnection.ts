@@ -1,5 +1,4 @@
 import * as HostProcess from "@t3tools/shared/HostProcess";
-// @effect-diagnostics nodeBuiltinImport:off
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

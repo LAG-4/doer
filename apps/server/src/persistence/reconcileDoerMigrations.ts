@@ -11,6 +11,41 @@ import {
   ensureDoerSchemaMigrations,
 } from "./doerMigrations.ts";
 
+type MigrationRow = { readonly id: number; readonly name: string };
+
+const SHIFTED_LEDGER = new Map([
+  [51, "ProjectionAutomations"],
+  [52, "ProjectionAutomationsDedicatedThread"],
+  [53, "ProjectionThreadMessageContext"],
+  [54, "ProjectionThreadTitleState"],
+  [55, "PullRequestFilesViewed"],
+  [56, "ProjectionThreadsAutoSettleDisabledAt"],
+  [57, "DoerMemories"],
+]);
+
+/**
+ * The history as {@link reconcileDoerMigrations} leaves it, or null when it rejects the database.
+ * Read-only checks run before the reconcile, so they need the result without the writes.
+ */
+export function reconciledDoerHistory(
+  history: ReadonlyArray<MigrationRow>,
+): ReadonlyArray<MigrationRow> | null {
+  if (history.some((row) => row.id === 51 && row.name === "ProjectionAutomations")) {
+    if (history.some((row) => row.id >= 51 && SHIFTED_LEDGER.get(row.id) !== row.name)) return null;
+    return [
+      ...history.filter((row) => row.id < 51),
+      { id: 51, name: "ProjectionThreadMessageContext" },
+      { id: 52, name: "ProjectionThreadTitleState" },
+      { id: 53, name: "PullRequestFilesViewed" },
+      { id: 54, name: "ProjectionThreadsAutoSettleDisabledAt" },
+    ];
+  }
+  const imported = history.find((row) => row.id === 61 && row.name === "DoerLegacySchedules");
+  if (imported === undefined) return history;
+  if (history.some((row) => row.id >= 61 && row !== imported)) return null;
+  return history.filter((row) => row !== imported);
+}
+
 // Doer used 51/52 for reminders and shifted upstream 51–54 to 53–56. Archive that ledger before
 // assigning upstream its original ids. Doer releases also recorded the legacy schedule import at 61,
 // which upstream now owns (PullRequestReviewGuides; 62 is ThreadFailureLookupIndex).
@@ -26,16 +61,7 @@ export const reconcileDoerMigrations = Effect.fn("reconcileDoerMigrations")(func
         readonly name: string;
       }>`SELECT migration_id, name FROM effect_sql_migrations WHERE migration_id >= 51`;
       if (rows.some((row) => row.migration_id === 51 && row.name === "ProjectionAutomations")) {
-        const known = new Map([
-          [51, "ProjectionAutomations"],
-          [52, "ProjectionAutomationsDedicatedThread"],
-          [53, "ProjectionThreadMessageContext"],
-          [54, "ProjectionThreadTitleState"],
-          [55, "PullRequestFilesViewed"],
-          [56, "ProjectionThreadsAutoSettleDisabledAt"],
-          [57, "DoerMemories"],
-        ]);
-        if (rows.some((row) => known.get(row.migration_id) !== row.name)) {
+        if (rows.some((row) => SHIFTED_LEDGER.get(row.migration_id) !== row.name)) {
           return yield* new Migrator.MigrationError({
             kind: "BadState",
             message: "Cannot upgrade Doer with unexpected migration history.",

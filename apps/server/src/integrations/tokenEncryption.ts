@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- This boundary needs Node APIs.
 import * as NodeCrypto from "node:crypto";
 
 const PREFIX = Buffer.from("doer-gmail-v1\0");

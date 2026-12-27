@@ -1,6 +1,7 @@
 import { T, msg as doerMessage } from "gt-react";
 import { m as resolveDoerMessage } from "~/i18n/messages";
-import type { EnvironmentId, GmailConnectionStatus } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { GmailConnectionStatus } from "@t3tools/contracts/environmentHttp";
 import { EnvironmentSupervisor } from "@t3tools/client-runtime/connection";
 import { ConnectedAppsHttp, GmailHttpError } from "@t3tools/client-runtime/state/connected-apps";
 import { createEnvironmentCommand } from "@t3tools/client-runtime/state/runtime";

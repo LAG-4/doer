@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- Excel serials decompose to UTC calendar days/times via Date.
+// oxlint-disable effecttsgo/global-date -- Excel serials decompose to UTC calendar days/times via Date.
 /**
  * Minimal OOXML workbook I/O via web compression streams, following OpenWork’s MIT workbook design.
  * The first sheet is editable. Saving preserves the other sheets.

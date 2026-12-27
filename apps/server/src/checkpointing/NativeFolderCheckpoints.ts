@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- This boundary needs Node APIs.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
@@ -7,7 +7,7 @@ import * as NodeStreamPromises from "node:stream/promises";
 import * as NodeStream from "node:stream";
 import { createTwoFilesPatch, diffLines } from "diff";
 import ignore from "ignore";
-import { VcsProcessExitError } from "@t3tools/contracts";
+import { VcsProcessExitError } from "@t3tools/contracts/vcs";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
@@ -237,6 +237,13 @@ export const make = (stateDir: string) =>
           return true;
         }),
       copyCheckpointRefIfUnchanged: () => Effect.succeed(false),
+      markCheckpointScope: (input) =>
+        run(input.cwd, async (_root, directory) => {
+          const source = await read(directory, input.checkpointRef);
+          if (source !== null) await atomic(refPath(directory, input.markRef), encode(source));
+        }),
+      // An ordinary folder has no Git index to save or put back.
+      saveIndex: () => Effect.succeed(Effect.void),
       hasCheckpointRef: (input) =>
         run(
           input.cwd,

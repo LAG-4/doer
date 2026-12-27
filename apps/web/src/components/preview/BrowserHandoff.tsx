@@ -1,13 +1,13 @@
 import { T, msg as doerMessage } from "gt-react";
 import { m as resolveDoerMessage } from "~/i18n/messages";
 import { useState } from "react";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useComposerHandleContext } from "~/composerHandleContext";
 import { useThreadShell } from "~/state/entities";
 import { threadEnvironment } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { randomUUID } from "~/lib/utils";
-import { CommandId } from "@t3tools/contracts";
+import { CommandId } from "@t3tools/contracts/baseSchemas";
 import { Button } from "../ui/button";
 
 /** Users sign in on the site itself, then continue the same Task with its existing work. */

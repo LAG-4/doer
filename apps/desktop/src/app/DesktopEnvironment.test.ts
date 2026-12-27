@@ -102,4 +102,15 @@ describe("DesktopEnvironment", () => {
       assert.deepEqual(environment.configuredBackendPort, Option.some(4950));
     }),
   );
+
+  it.effect("ignores a relative XDG_CONFIG_HOME", () =>
+    Effect.gen(function* () {
+      const environment = yield* makeEnvironment(
+        { platform: "linux", homeDirectory: "/home/alice" },
+        { XDG_CONFIG_HOME: "config" },
+      );
+
+      assert.equal(environment.appDataDirectory, "/home/alice/.config");
+    }),
+  );
 });

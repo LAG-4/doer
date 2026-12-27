@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - Lean self-invoked local IPC client; no auth/store graph.
 import * as NodeNet from "node:net";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -38,9 +37,7 @@ export async function runManagedChatGptTokenCli(args: ReadonlyArray<string>): Pr
   }).pipe(Effect.scoped);
   const result = await Effect.runPromiseExit(program);
   if (Exit.isFailure(result)) {
-    process.stderr.write(
-      "Could not access the managed ChatGPT connection. Reconnect in T3 Code.\n",
-    );
+    process.stderr.write("Could not access the managed ChatGPT connection. Reconnect in Doer.\n");
     process.exitCode = 1;
     return;
   }

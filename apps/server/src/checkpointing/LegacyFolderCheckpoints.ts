@@ -1,6 +1,6 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- This boundary needs Node APIs.
 import * as NodeCrypto from "node:crypto";
-import { VcsProcessExitError } from "@t3tools/contracts";
+import { VcsProcessExitError } from "@t3tools/contracts/vcs";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -164,6 +164,16 @@ export const make = Effect.fn("make")(function* (stateDir: string) {
     },
     copyCheckpointRef: () => Effect.succeed(false),
     copyCheckpointRefIfUnchanged: () => Effect.succeed(false),
+    markCheckpointScope: (input) =>
+      locked(
+        input.cwd,
+        Effect.gen(function* () {
+          if (!(yield* hasRef(input.cwd, input.checkpointRef))) return;
+          yield* git(input.cwd, ["update-ref", input.markRef, input.checkpointRef]);
+        }),
+      ),
+    // The index is private to History, and every capture and restore stages it again.
+    saveIndex: () => Effect.succeed(Effect.void),
     hasCheckpointRef: (input) => locked(input.cwd, hasRef(input.cwd, input.checkpointRef)),
     restoreCheckpoint: (input) =>
       locked(

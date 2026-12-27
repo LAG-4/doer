@@ -1,5 +1,4 @@
-import { T, msg as doerMessage } from "gt-react-native";
-import { m as resolveDoerMessage } from "../../i18n/messages";
+import { T, msg as doerMessage, useMessages } from "gt-react-native";
 import {
   createDoerMemory,
   isDoerMemoryRequestError,
@@ -57,6 +56,7 @@ function MemorySettingsSection(props: {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const messages = useMessages();
   const [editDraft, setEditDraft] = useState("");
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   // Guards slow responses: only the latest load may populate the list.
@@ -91,12 +91,10 @@ function MemorySettingsSection(props: {
       setError(
         isDoerMemoryRequestError(cause)
           ? cause.message
-          : resolveDoerMessage(
-              doerMessage("Could not load memories. Check the connection and try again."),
-            ),
+          : messages(doerMessage("Could not load memories. Check the connection and try again.")),
       );
     }
-  }, [load]);
+  }, [load, messages]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Load memories from the selected computer when this keyed view mounts.
   useEffect(() => {
@@ -123,7 +121,7 @@ function MemorySettingsSection(props: {
         setError(
           isDoerMemoryRequestError(cause)
             ? cause.message
-            : resolveDoerMessage(
+            : messages(
                 doerMessage("Could not confirm the change. Refresh the list before trying again."),
               ),
         );
@@ -140,7 +138,7 @@ function MemorySettingsSection(props: {
       } catch {
         // The save succeeded; only the refresh failed.
         setError(
-          resolveDoerMessage(
+          messages(
             doerMessage(
               "Saved, but the list could not be refreshed. Reopen this screen to see it.",
             ),
@@ -149,7 +147,7 @@ function MemorySettingsSection(props: {
       }
       setBusy(false);
     },
-    [busy, load, resolved],
+    [busy, load, messages, resolved],
   );
 
   const writeProjectId =
@@ -158,14 +156,12 @@ function MemorySettingsSection(props: {
   const add = useCallback(() => {
     const content = draft.trim();
     if (content === "") {
-      setError(resolveDoerMessage(doerMessage("Write the memory first.")));
+      setError(messages(doerMessage("Write the memory first.")));
       return;
     }
     if (props.scope !== "about-you" && writeProjectId === undefined) {
       setError(
-        resolveDoerMessage(
-          doerMessage("This Space is not available right now. Reconnect and try again."),
-        ),
+        messages(doerMessage("This Space is not available right now. Reconnect and try again.")),
       );
       return;
     }
@@ -181,7 +177,7 @@ function MemorySettingsSection(props: {
         ? "Saved to About you. Available starting next message."
         : "Saved to This Space. Available starting next message.",
     );
-  }, [draft, mutate, props.scope, writeProjectId]);
+  }, [draft, messages, mutate, props.scope, writeProjectId]);
 
   if ("relay" in resolved) {
     return (
@@ -219,14 +215,14 @@ function MemorySettingsSection(props: {
                     multiline
                     maxLength={DOER_MEMORY_MAX_CONTENT_CHARS}
                     editable={!busy}
-                    accessibilityLabel={resolveDoerMessage(doerMessage("Correct this memory"))}
+                    accessibilityLabel={messages(doerMessage("Correct this memory"))}
                   />
                   <View className="flex-row gap-2">
                     <MemoryButton
                       label={
                         busy
-                          ? resolveDoerMessage(doerMessage("Saving…"))
-                          : resolveDoerMessage(doerMessage("Save correction"))
+                          ? messages(doerMessage("Saving…"))
+                          : messages(doerMessage("Save correction"))
                       }
                       disabled={busy}
                       onPress={() =>
@@ -241,7 +237,7 @@ function MemorySettingsSection(props: {
                       }
                     />
                     <MemoryButton
-                      label={resolveDoerMessage(doerMessage("Discard"))}
+                      label={messages(doerMessage("Discard"))}
                       disabled={busy}
                       onPress={() => setEditingId(null)}
                     />
@@ -252,14 +248,14 @@ function MemorySettingsSection(props: {
                   <Text className="text-base">{entry.content}</Text>
                   <Text className="text-sm text-foreground-muted">
                     {entry.sourceThreadId === "settings"
-                      ? resolveDoerMessage(doerMessage("Added in Settings"))
-                      : resolveDoerMessage(doerMessage("Saved in a task"))}{" "}
+                      ? messages(doerMessage("Added in Settings"))
+                      : messages(doerMessage("Saved in a task"))}{" "}
                     <T>· Updated </T>
                     {new Date(entry.updatedAt).toLocaleDateString()}
                   </Text>
                   <View className="flex-row gap-2">
                     <MemoryButton
-                      label={resolveDoerMessage(doerMessage("Correct"))}
+                      label={messages(doerMessage("Correct"))}
                       disabled={busy}
                       onPress={() => {
                         setEditingId(entry.id);
@@ -271,8 +267,8 @@ function MemorySettingsSection(props: {
                       <MemoryButton
                         label={
                           busy
-                            ? resolveDoerMessage(doerMessage("Forgetting…"))
-                            : resolveDoerMessage(doerMessage("Confirm forget"))
+                            ? messages(doerMessage("Forgetting…"))
+                            : messages(doerMessage("Confirm forget"))
                         }
                         disabled={busy}
                         onPress={() =>
@@ -289,7 +285,7 @@ function MemorySettingsSection(props: {
                       />
                     ) : (
                       <MemoryButton
-                        label={resolveDoerMessage(doerMessage("Forget"))}
+                        label={messages(doerMessage("Forget"))}
                         disabled={busy}
                         onPress={() => {
                           setConfirmingId(entry.id);
@@ -299,7 +295,7 @@ function MemorySettingsSection(props: {
                     )}
                     {confirmingId === entry.id ? (
                       <MemoryButton
-                        label={resolveDoerMessage(doerMessage("Keep"))}
+                        label={messages(doerMessage("Keep"))}
                         disabled={busy}
                         onPress={() => setConfirmingId(null)}
                       />
@@ -320,21 +316,17 @@ function MemorySettingsSection(props: {
           editable={!busy}
           placeholder={
             props.scope === "about-you"
-              ? resolveDoerMessage(doerMessage("Goes by Sam, prefers concise summaries…"))
-              : resolveDoerMessage(doerMessage("Garden renovation budget is 4000…"))
+              ? messages(doerMessage("Goes by Sam, prefers concise summaries…"))
+              : messages(doerMessage("Garden renovation budget is 4000…"))
           }
           accessibilityLabel={
             props.scope === "about-you"
-              ? resolveDoerMessage(doerMessage("Remember something about you"))
-              : resolveDoerMessage(doerMessage("Remember something for this Space"))
+              ? messages(doerMessage("Remember something about you"))
+              : messages(doerMessage("Remember something for this Space"))
           }
         />
         <MemoryButton
-          label={
-            busy
-              ? resolveDoerMessage(doerMessage("Saving…"))
-              : resolveDoerMessage(doerMessage("Remember this"))
-          }
+          label={busy ? messages(doerMessage("Saving…")) : messages(doerMessage("Remember this"))}
           disabled={busy || draft.trim() === ""}
           onPress={add}
         />
@@ -348,7 +340,7 @@ function MemorySettingsSection(props: {
         <View className="flex-row items-center gap-2">
           <Text className="text-base text-danger-foreground">{error}</Text>
           <MemoryButton
-            label={resolveDoerMessage(doerMessage("Retry"))}
+            label={messages(doerMessage("Retry"))}
             disabled={busy}
             onPress={() => void refresh()}
           />
@@ -377,6 +369,7 @@ function MemoryButton(props: {
 }
 
 export function SettingsMemoriesRouteScreen() {
+  const messages = useMessages();
   const insets = useSafeAreaInsets();
   const scopeMenu = useSettingsEnvironmentMenu();
   const { savedConnectionsById } = useSavedRemoteConnections();
@@ -393,7 +386,7 @@ export function SettingsMemoriesRouteScreen() {
 
   return (
     <>
-      <SettingsScreen title={resolveDoerMessage(doerMessage("Memories"))} menus={[scopeMenu]}>
+      <SettingsScreen title={messages(doerMessage("Memories"))} menus={[scopeMenu]}>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           showsVerticalScrollIndicator={false}
@@ -420,10 +413,10 @@ export function SettingsMemoriesRouteScreen() {
                   <MemorySettingsSection
                     key={`${connection.environmentId}:about-you`}
                     connection={connection}
-                    title={resolveDoerMessage(
+                    title={messages(
                       doerMessage`About you · ${{ value0: connection.environmentLabel }}`,
                     )}
-                    description={resolveDoerMessage(
+                    description={messages(
                       doerMessage(
                         "Used across your Spaces on this computer. You choose what Doer remembers. ask in chat or add it here.",
                       ),
@@ -434,10 +427,8 @@ export function SettingsMemoriesRouteScreen() {
                     <MemorySettingsSection
                       key={`${connection.environmentId}:${member.id}`}
                       connection={connection}
-                      title={resolveDoerMessage(
-                        doerMessage`This Space · ${{ value0: member.title }}`,
-                      )}
-                      description={resolveDoerMessage(
+                      title={messages(doerMessage`This Space · ${{ value0: member.title }}`)}
+                      description={messages(
                         doerMessage(
                           "Used for Tasks in this Space on this computer. Review, correct, or forget it any time.",
                         ),

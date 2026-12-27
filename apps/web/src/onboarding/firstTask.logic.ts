@@ -1,6 +1,6 @@
 import { msg as doerMessage } from "gt-react";
 import { m as resolveDoerMessage } from "~/i18n/messages";
-import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts";
+import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts/chatAttachment";
 
 /**
  * Pure helpers for the first-task onboarding experience.

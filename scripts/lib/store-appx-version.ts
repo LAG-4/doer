@@ -1,4 +1,4 @@
-// @effect-diagnostics extendsNativeError:off - This dependency-free helper also runs in standalone packaging checks.
+// oxlint-disable effecttsgo/extends-native-error -- This dependency-free helper also runs in standalone packaging checks.
 // Microsoft Store package version mapping (dependency-free, shared by the
 // desktop build script, the asset/manifest generators, and CI validation).
 //

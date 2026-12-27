@@ -4,10 +4,13 @@ import { useRef, useState } from "react";
 import { useClientSettings } from "~/hooks/useSettings";
 import { create } from "zustand";
 import { Link } from "@tanstack/react-router";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ComposerThreadTarget } from "~/composerDraftStore";
-import { useComposerThreadDraft } from "~/composerDraftStore";
+import {
+  type ComposerThreadTarget,
+  useComposerThreadDraft,
+  composerFileNeedsReattach,
+} from "~/composerDraftStore";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
@@ -22,8 +25,7 @@ import {
 } from "~/components/ui/dialog";
 import { retryAttachmentUpload, useAttachmentUploadStore } from "~/lib/attachmentUploadQueue";
 import { attachmentUploadBlockReason } from "~/lib/attachmentUploadState";
-import { composerFileNeedsReattach } from "~/composerDraftStore";
-import { stripInlineContextReferences } from "~/lib/composerContextReferences";
+import { stripInlineContextReferences } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import {
   GUIDED_STARTER_TASKS,
   buildStarterSummary,

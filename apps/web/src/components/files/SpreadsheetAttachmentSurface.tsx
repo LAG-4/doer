@@ -1,6 +1,7 @@
 import { T, msg as doerMessage } from "gt-react";
 import { m as resolveDoerMessage } from "~/i18n/messages";
-import type { ChatFileAttachment, EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ChatFileAttachment } from "@t3tools/contracts/chatAttachment";
 import {
   isSpreadsheetRuntimeSupported,
   parseSpreadsheet,

@@ -1,15 +1,28 @@
-import { createFileRoute, redirect, useLocation, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  redirect,
+  useCanGoBack,
+  useLocation,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import { useState } from "react";
-import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Schema from "effect/Schema";
 import * as Option from "effect/Option";
 
 import { NoProjectsHero } from "../components/NoProjectsHero";
 import { useClientSettings } from "../hooks/useSettings";
 import { WelcomeWizard } from "../components/onboarding/WelcomeWizard";
+import { DesktopSignInStep } from "../components/onboarding/DesktopSignInStep";
 import { WelcomePage } from "../components/onboarding/WelcomePage";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
-import { useEnvironments, usePrimaryEnvironmentId } from "../state/environments";
+import {
+  useEnvironmentCatalogReady,
+  useEnvironmentIdentities,
+  usePrimaryEnvironmentId,
+} from "../state/environments";
 
 const decodeEnvironmentId = Schema.decodeOption(EnvironmentId);
 const decodeProviderInstanceId = Schema.decodeUnknownOption(ProviderInstanceId);
@@ -30,6 +43,9 @@ export const Route = createFileRoute("/welcome")({
 
 function WelcomeRouteView() {
   const navigate = useNavigate();
+  const router = useRouter();
+  // False after a browser sign-in returns here: the entry before it is the sign-in site.
+  const canGoBack = useCanGoBack();
   const hash = useLocation({ select: (location) => location.hash });
   const { setup: setupInstanceId } = Route.useSearch();
   const reviewProjects = hash.startsWith("projects:");
@@ -41,7 +57,8 @@ function WelcomeRouteView() {
       : undefined;
   const simpleMode = useClientSettings((settings) => settings.simpleModeEnabled);
   const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const { environments, isReady } = useEnvironments();
+  const environments = useEnvironmentIdentities();
+  const isReady = useEnvironmentCatalogReady();
   // Trust the id only once the catalog has it.
   const waitingForCatalog =
     !isReady && (resumeEnvironmentId !== undefined || primaryEnvironmentId === null);
@@ -55,7 +72,7 @@ function WelcomeRouteView() {
   // A Set up asked for one computer never starts on another.
   const setupForEnvironment = resumeAgents && !resumeKnown ? undefined : setupInstanceId;
   // The root can remount this pending outlet after navigation; do not reopen setup.
-  const isWelcomeRoute = useLocation({ select: (location) => location.pathname === "/welcome" });
+  const isWelcomeRoute = useLocation({ select: ({ pathname }) => /^\/welcome\/?$/.test(pathname) });
   const [dismissed, setDismissed] = useState(false);
   const openNewThread = useNewThreadHandler();
   if (simpleMode && !reviewProjects && setupForEnvironment === undefined && !resumeAgents) {
@@ -74,21 +91,31 @@ function WelcomeRouteView() {
   if (waitingForCatalog) return null;
   if (environmentId === null || !isWelcomeRoute || dismissed) return <NoProjectsHero />;
   return (
-    <WelcomePage
-      key={environmentId}
-      environmentId={environmentId}
-      reviewProjects={reviewProjects}
-      setupInstanceId={setupForEnvironment}
-      onDone={async (projectRef) => {
-        setDismissed(true);
-        if (projectRef !== undefined) {
-          await openNewThread(projectRef, { replace: true }).catch(() =>
-            navigate({ to: "/", replace: true }),
-          );
-          return;
+    // Plain first-run setup only: a shortcut into one part of setup goes straight there.
+    <DesktopSignInStep enabled={!reviewProjects && !resumeAgents && setupInstanceId === undefined}>
+      <WelcomePage
+        key={environmentId}
+        environmentId={environmentId}
+        reviewProjects={reviewProjects}
+        setupInstanceId={setupForEnvironment}
+        onCancel={
+          reviewProjects
+            ? () => void navigate({ to: "/settings/projects", replace: true })
+            : resumeAgents && canGoBack
+              ? () => router.history.back()
+              : undefined
         }
-        await navigate({ to: "/", replace: true });
-      }}
-    />
+        onDone={async (projectRef) => {
+          setDismissed(true);
+          if (projectRef !== undefined) {
+            await openNewThread(projectRef, { replace: true }).catch(() =>
+              navigate({ to: "/", replace: true }),
+            );
+            return;
+          }
+          await navigate({ to: "/", replace: true });
+        }}
+      />
+    </DesktopSignInStep>
   );
 }

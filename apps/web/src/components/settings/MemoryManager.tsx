@@ -1,8 +1,11 @@
-import { useCallback } from "react";
+import { useCallback, memo, useEffect, useRef, useState } from "react";
 import { T, msg as doerMessage } from "gt-react";
 import { m as resolveDoerMessage } from "~/i18n/messages";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { ThreadId as ThreadIdBrand } from "@t3tools/contracts";
+import {
+  type EnvironmentId,
+  type ThreadId,
+  ThreadId as ThreadIdBrand,
+} from "@t3tools/contracts/baseSchemas";
 import {
   createDoerMemory,
   isDoerMemoryRequestError,
@@ -21,7 +24,6 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import * as Option from "effect/Option";
 import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { memo, useEffect, useRef, useState } from "react";
 
 import { usePreparedConnection } from "../../state/session";
 import { buildThreadRouteParams } from "../../threadRoutes";

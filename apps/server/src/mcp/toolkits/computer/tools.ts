@@ -1,4 +1,4 @@
-import { OrchestratorMcpFailure } from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as Schema from "effect/Schema";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import {
@@ -13,8 +13,10 @@ import {
   ComputerToolStartResult,
   ComputerToolStatusInput,
   ComputerToolStatusResult,
-} from "@t3tools/contracts";
-import { McpSchema as McpProtocol, Tool, Toolkit } from "effect/ai";
+} from "@t3tools/contracts/computer";
+import * as McpProtocol from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import { ServerConfig } from "../../../config.ts";

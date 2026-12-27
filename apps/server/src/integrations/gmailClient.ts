@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- Google boundary uses Node encoding and an injectable clock.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Google boundary uses Node encoding and an injectable clock.
 import * as NodeCrypto from "node:crypto";
 
 export const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";

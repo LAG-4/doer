@@ -89,7 +89,7 @@ async function readTelemetryConfig(): Promise<TelemetryConfig | null> {
  * Drops the query string and fragment from a URL, keeping origin + path.
  * Pairing tokens travel in the URL hash and must never reach analytics.
  */
-export function stripUrlSecrets(value: string): string {
+function stripUrlSecrets(value: string): string {
   const queryIndex = value.search(/[?#]/);
   return queryIndex === -1 ? value : value.slice(0, queryIndex);
 }

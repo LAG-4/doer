@@ -1,5 +1,5 @@
-import { McpSchema as McpProtocol } from "effect/ai";
-import { OrchestratorMcpFailure } from "@t3tools/contracts";
+import * as McpProtocol from "effect/ai/McpSchema";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";

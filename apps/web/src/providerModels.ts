@@ -1,15 +1,16 @@
 import {
   DEFAULT_MODEL,
   DEFAULT_MODEL_BY_PROVIDER,
-  defaultInstanceIdForDriver,
   isOpenCodeFreeModelSlug,
   PREFERRED_DEFAULT_OPENCODE_MODELS,
-  ProviderDriverKind,
   type ModelCapabilities,
+} from "@t3tools/contracts/model";
+import {
+  defaultInstanceIdForDriver,
+  ProviderDriverKind,
   type ProviderInstanceId,
-  type ServerProvider,
-  type ServerProviderModel,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerInstance";
+import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
 import { createModelCapabilities, resolveSelectableModel } from "@t3tools/shared/model";
 
 const EMPTY_CAPABILITIES: ModelCapabilities = createModelCapabilities({
@@ -23,6 +24,7 @@ const RUNTIME_MODEL_CATALOG_DRIVERS: ReadonlySet<string> = new Set([
   "opencode",
   "antigravity",
   "cursor",
+  "githubCopilot",
   "pi",
   "acpRegistry",
 ]);
@@ -119,11 +121,12 @@ function withoutPlanAgentOption(caps: ModelCapabilities): ModelCapabilities {
       if (options.length === 0) {
         return [];
       }
+      const { currentValue: storedValue, ...rest } = descriptor;
       const currentValue =
-        descriptor.currentValue && options.some((option) => option.id === descriptor.currentValue)
-          ? descriptor.currentValue
-          : (options.find((option) => option.isDefault)?.id ?? options[0]?.id);
-      return [{ ...descriptor, options, ...(currentValue ? { currentValue } : {}) }];
+        storedValue && options.some((option) => option.id === storedValue)
+          ? storedValue
+          : options.find((option) => option.isDefault)?.id;
+      return [{ ...rest, options, ...(currentValue ? { currentValue } : {}) }];
     }),
   };
 }

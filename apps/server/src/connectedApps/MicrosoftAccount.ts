@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off
+// oxlint-disable effecttsgo/global-date -- Dates come from an outside service or an injectable clock.
 import * as Schema from "effect/Schema";
 import type { MicrosoftSignIn, MicrosoftStatus } from "@t3tools/shared/microsoftConnection";
 

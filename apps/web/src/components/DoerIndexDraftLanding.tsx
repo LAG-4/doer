@@ -17,14 +17,14 @@ import { useEnsureInboxProject } from "../hooks/useEnsureInboxProject";
 import {
   useAllEnvironmentShellsBootstrapped,
   useProjects,
-  useThreadShells,
+  useVisibleThreadShells,
 } from "../state/entities";
 
 import { primaryServerWelcomeAtom } from "../state/server";
 
 export function DoerIndexDraftLanding() {
   const projects = useProjects();
-  const threads = useThreadShells();
+  const threads = useVisibleThreadShells();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
   const handleNewThread = useNewThreadHandler();
   const serverWelcome = useAtomValue(primaryServerWelcomeAtom);

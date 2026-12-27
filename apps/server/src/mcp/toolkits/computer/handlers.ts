@@ -1,4 +1,4 @@
-import { ComputerToolUnavailableError } from "@t3tools/contracts";
+import { ComputerToolUnavailableError } from "@t3tools/contracts/computer";
 import * as Effect from "effect/Effect";
 import * as Path from "effect/Path";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -42,6 +42,7 @@ export function computerUseQuickStart(command: string, needsPermission: boolean)
 }
 
 const requireComputerAccess = McpInvocationContext.requireDoerCapability("computer").pipe(
+  Effect.tapError((cause) => Effect.logDebug("Computer access was refused.", { cause })),
   Effect.mapError(
     () =>
       new ComputerToolUnavailableError({
@@ -106,6 +107,9 @@ const handlers = {
       stateDir: config.stateDir,
       allowlistPath: path.join(config.stateDir, "computer", "allowed-apps.json"),
     }).pipe(
+      Effect.tapError((cause) =>
+        Effect.logWarning("Could not prepare the computer-use launcher.", { cause }),
+      ),
       Effect.mapError(
         () =>
           new ComputerToolUnavailableError({

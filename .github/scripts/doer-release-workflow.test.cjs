@@ -33,10 +33,13 @@ test("release builds and publishers wait for successful quality checks", () => {
   assert.match(jobs.build.if, /needs\.build_wsl_runtime\.result == 'success'/);
   assert.ok(dependsOn("release", "publish_cli"), "CLI must publish before desktop release");
   assert.equal(jobs.quality["continue-on-error"], undefined);
-  const commands = jobs.quality.steps.map((step) => step.run ?? "").join("\n");
-  assert.match(commands, /vp check/);
-  assert.match(commands, /vp run typecheck/);
-  assert.match(commands, /vp run test/);
+  const commands = (job) => jobs[job].steps.map((step) => step.run ?? "").join("\n");
+  assert.match(commands("quality"), /vp run check/);
+  for (const job of ["quality_test", "quality_test_web", "quality_test_server"]) {
+    assert.ok(dependsOn("build_wsl_runtime", job), `builds must wait for ${job}`);
+    assert.equal(jobs[job]["continue-on-error"], undefined);
+    assert.match(commands(job), /vp run .*test/);
+  }
 });
 
 test("fork releases do not depend on upstream hosted services", () => {

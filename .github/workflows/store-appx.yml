@@ -232,11 +232,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1
-        with:
-          node-version-file: package.json
-          cache: true
-          run-install: true
+        uses: ./.github/actions/setup-ci-deps
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -255,7 +251,6 @@ jobs:
       - name: Build Linux CLI archive for WSL
         shell: bash
         env:
-          VP_NODE_VERSION: "26.8.2"
           APP_VERSION: ${{ needs.preflight.outputs.app_version }}
         run: |
           set -euo pipefail

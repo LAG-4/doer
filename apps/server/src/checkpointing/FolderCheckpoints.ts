@@ -1,4 +1,4 @@
-import { VcsProcessExitError } from "@t3tools/contracts";
+import { VcsProcessExitError } from "@t3tools/contracts/vcs";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -53,7 +53,8 @@ export const make = Effect.fn("make")(function* (stateDir: string) {
         ),
       ),
   );
-  return {
+  // Widened, so callers can ask for the optional operations folders do not have.
+  const checkpoints: VcsCheckpointOps = {
     captureCheckpoint: (input) =>
       resolve(input.cwd).pipe(Effect.flatMap((history) => history.captureCheckpoint(input))),
     resolveCleanHead: () => Effect.succeed(null),
@@ -65,6 +66,10 @@ export const make = Effect.fn("make")(function* (stateDir: string) {
     copyCheckpointRef: (input) =>
       resolve(input.cwd).pipe(Effect.flatMap((history) => history.copyCheckpointRef(input))),
     copyCheckpointRefIfUnchanged: () => Effect.succeed(false),
+    markCheckpointScope: (input) =>
+      resolve(input.cwd).pipe(Effect.flatMap((history) => history.markCheckpointScope(input))),
+    // An ordinary folder has no Git index of its own.
+    saveIndex: () => Effect.succeed(Effect.void),
     hasCheckpointRef: (input) =>
       resolve(input.cwd).pipe(Effect.flatMap((history) => history.hasCheckpointRef(input))),
     restoreCheckpoint: (input) =>
@@ -75,5 +80,6 @@ export const make = Effect.fn("make")(function* (stateDir: string) {
       resolve(input.cwd).pipe(Effect.flatMap((history) => history.listAuthoredPaths(input))),
     deleteCheckpointRefs: (input) =>
       resolve(input.cwd).pipe(Effect.flatMap((history) => history.deleteCheckpointRefs(input))),
-  } satisfies VcsCheckpointOps;
+  };
+  return checkpoints;
 });

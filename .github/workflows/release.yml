@@ -72,11 +72,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1
-        with:
-          node-version-file: package.json
-          cache: true
-          run-install: true
+        uses: ./.github/actions/setup-ci-deps
         env:
           pnpm_config_cache_dir: ${{ runner.temp }}/pnpm-metadata
 
@@ -134,8 +130,7 @@ jobs:
     needs: [preflight]
     if: ${{ !failure() && !cancelled() && needs.preflight.result == 'success' }}
     runs-on: ubuntu-24.04
-    # Free runners are much slower than the paid ones this timeout was tuned
-    # for: typecheck plus the full test suite needs the headroom.
+    # Tests run beside this on their own runners, split as in ci.yml.
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -147,36 +142,104 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1
-        with:
-          node-version-file: package.json
-          cache: true
-          run-install: true
+        uses: ./.github/actions/setup-ci-deps
 
       - name: Ensure Electron runtime is installed
         run: vp run --filter @t3tools/desktop ensure:electron
 
       - name: Check
-        run: vp check
+        run: vp run check
 
-      - name: Typecheck
-        run: vp run typecheck
+  quality_test:
+    name: Release quality tests
+    needs: [preflight]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Ensure Electron runtime is installed
+        run: vp run --filter @t3tools/desktop ensure:electron
 
       - uses: ./.github/actions/setup-apt-mirrors
 
       - name: Install browser secret helper build libraries
         run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config
 
-      - name: Install server browser test runtime
-        working-directory: apps/server
-        run: vp exec playwright-core install --with-deps chromium
+      - name: Test release workflow
+        run: node --test .github/scripts/*.test.cjs
 
       - name: Test
-        run: vp run test
+        run: vp run --parallel --concurrency-limit 4 --filter '!@lag4/doer-cli' --filter '!@t3tools/monorepo' --filter '!@t3tools/web' test
+
+  # Browser tests are bound by one Vite server, so a second runner halves the job.
+  quality_test_web:
+    name: Release quality tests Web ${{ matrix.shard }}
+    needs: [preflight]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Install web browser test runtime
+        run: node apps/web/node_modules/playwright/cli.js install --with-deps --only-shell chromium
+
+      - name: Test
+        run: vp run --filter @t3tools/web test --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # Each server test file runs in its own process, one per vCPU; shards split files by duration.
+  quality_test_server:
+    name: Release quality tests Server ${{ matrix.shard }}
+    needs: [preflight]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Install server browser test runtime
+        run: node apps/server/node_modules/playwright-core/cli.js install --with-deps --only-shell chromium
+
+      - name: Test
+        run: vp run test:cached -- --shard ${{ matrix.shard }}/${{ strategy.job-total }} --concurrency 4 apps/server
 
   build_wsl_runtime:
     name: Build WSL runtime before desktop packaging
-    needs: [preflight, quality]
+    needs: [preflight, quality, quality_test, quality_test_web, quality_test_server]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -192,11 +255,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1
-        with:
-          node-version-file: package.json
-          cache: true
-          run-install: true
+        uses: ./.github/actions/setup-ci-deps
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -211,13 +270,6 @@ jobs:
 
       - name: Build Linux CLI archive for WSL
         shell: bash
-        env:
-          # The single-executable needs a Node with --build-sea (25.7+); the
-          # repo itself stays on engines.node. Exact version, not a major: vp
-          # downloads it from nodejs.org/dist, and only exact versions have a
-          # dist directory. Keep in step with SEA_NODE_VERSION in
-          # apps/server/vite.config.ts.
-          VP_NODE_VERSION: "26.8.2"
         run: |
           set -euo pipefail
           # cli.ts build bundles apps/web/dist into the server's dist/client,
@@ -306,26 +358,6 @@ jobs:
             !/.repos/
           sparse-checkout-cone-mode: false
 
-      - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1
-        with:
-          node-version-file: package.json
-          cache: ${{ matrix.platform != 'win' }}
-          run-install: false
-
-      - name: Resolve Windows package cache path
-        if: matrix.platform == 'win'
-        id: package_cache_path
-        shell: pwsh
-        run: '"path=$(vp pm cache dir)" >> $env:GITHUB_OUTPUT'
-
-      - name: Cache Windows packages
-        if: matrix.platform == 'win'
-        uses: actions/cache@v6
-        with:
-          path: ${{ steps.package_cache_path.outputs.path }}
-          key: windows-release-packages-v1-${{ matrix.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
-
       # pnpm checks the lockfile and policy before reusing this result. A missing
       # artifact leaves the cache empty, so installation runs the checks again.
       - name: Download dependency verification
@@ -335,10 +367,20 @@ jobs:
           name: release-dependency-verification
           path: ${{ runner.temp }}/pnpm-metadata
 
-      - name: Install desktop dependencies
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/desktop... --filter=@t3tools/web... --filter=@lag4/doer-cli... --filter=@t3tools/scripts... --filter=@t3tools/monorepo
         env:
           pnpm_config_cache_dir: ${{ runner.temp }}/pnpm-metadata
-        run: vp install --filter=@t3tools/desktop... --filter=@lag4/doer-cli... --filter=@t3tools/scripts...
+
+      - name: Ensure Rosetta for macOS x64 bytecode generation
+        if: matrix.platform == 'mac' && matrix.arch == 'x64'
+        shell: bash
+        run: |
+          if [[ "$(uname -m)" == "arm64" ]] && ! /usr/bin/arch -x86_64 /usr/bin/true; then
+            sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+          fi
 
       - name: Cache resource monitor
         id: resource_monitor_cache
@@ -610,6 +652,29 @@ jobs:
           fi
           verify_app "${installer_apps[0]}"
 
+      # A signed build can still fail to open. Launch the shipped app against an older
+      # database, as every upgrading user does, and open a task in it.
+      - name: Launch the packaged Mac app
+        if: matrix.platform == 'mac' && matrix.arch == 'arm64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mount="$RUNNER_TEMP/desktop-launch-dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" release/*.dmg
+          trap 'hdiutil detach "$mount" -force >/dev/null || true' EXIT
+          app=$(ls -d "$mount"/*.app)
+          executable=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$app/Contents/Info.plist")
+          node scripts/smoke-desktop-app.ts --artifacts-dir "$RUNNER_TEMP/desktop-launch-check" \
+            --executable "$app/Contents/MacOS/$executable"
+
+      - name: Upload desktop launch check
+        if: failure() && matrix.platform == 'mac'
+        uses: actions/upload-artifact@v7
+        with:
+          name: launch-check-${{ matrix.arch }}
+          path: ${{ runner.temp }}/desktop-launch-check
+          if-no-files-found: ignore
+
       - name: Collect release assets
         shell: bash
         run: |
@@ -697,15 +762,9 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1
+        uses: ./.github/actions/setup-ci-deps
         with:
-          node-version-file: package.json
-          cache: true
-          run-install: |
-            args:
-              - --filter=@lag4/doer-cli...
-              - --filter=@t3tools/web...
-              - --filter=@t3tools/scripts...
+          install-args: --filter=@lag4/doer-cli... --filter=@t3tools/web... --filter=@t3tools/scripts...
 
       - name: Align package versions to release version
         run: node scripts/update-release-package-versions.ts "${{ needs.preflight.outputs.version }}"
@@ -765,13 +824,9 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1
+        uses: ./.github/actions/setup-ci-deps
         with:
-          node-version-file: package.json
-          cache: true
-          run-install: |
-            args:
-              - --filter=@t3tools/scripts...
+          install-args: --filter=@t3tools/scripts...
 
       - name: Download all desktop artifacts
         uses: actions/download-artifact@v8

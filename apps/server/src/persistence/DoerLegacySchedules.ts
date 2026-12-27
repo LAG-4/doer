@@ -1,8 +1,6 @@
-import {
-  ModelSelection,
-  ScheduledTaskSchedule,
-  OrchestrationV2ThreadLaunchWorkspaceStrategy,
-} from "@t3tools/contracts";
+import { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { OrchestrationV2ThreadLaunchWorkspaceStrategy } from "@t3tools/contracts/orchestrationV2";
+import { ScheduledTaskSchedule } from "@t3tools/contracts/scheduledTask";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";

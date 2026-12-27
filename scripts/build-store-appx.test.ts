@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Tests stage a real temp-dir hook and manifest with Node fs/path APIs.
+// oxlint-disable effecttsgo/node-builtin-import -- Tests stage a real temp-dir hook and manifest with Node fs/path APIs.
 import { assert, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
