@@ -213,6 +213,7 @@ it.effect("reads each enabled provider instance's own home, not the default one"
               },
               [ProviderInstanceId.make("claude_personal")]: {
                 driver: ProviderDriverKind.make("claudeAgent"),
+                enabled: true,
                 config: { homePath: "~/.claude_personal" },
               },
               [ProviderInstanceId.make("codex")]: {

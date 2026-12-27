@@ -2573,7 +2573,10 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           },
           projectSettingsOverrides: {
             [projectId]: {
-              providerInstances: { [disabledInstanceId]: { enabled: false } },
+              providerInstances: {
+                [disabledInstanceId]: { enabled: false },
+                [ProviderInstanceId.make("codex")]: { enabled: false },
+              },
             },
           },
         },

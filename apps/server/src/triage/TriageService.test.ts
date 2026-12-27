@@ -178,7 +178,7 @@ it.effect("keeps a clone a later session reused while the prune was checking it"
     const reused = yield* Deferred.make<void>();
     const { triage } = yield* makeTriage((command, input) =>
       command === "ls-remote"
-        ? Effect.succeed(`${mains.shift()}\trefs/heads/main\n`)
+        ? Effect.succeed(`${mains.shift()}\trefs/heads/lite\n`)
         : command === "status"
           ? Deferred.succeed(checking, undefined).pipe(
               Effect.andThen(Deferred.await(reused)),
