@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- This boundary needs Node APIs.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
@@ -7,7 +7,7 @@ import * as NodeStreamPromises from "node:stream/promises";
 import * as NodeStream from "node:stream";
 import { createTwoFilesPatch, diffLines } from "diff";
 import ignore from "ignore";
-import { VcsProcessExitError } from "@t3tools/contracts";
+import { VcsProcessExitError } from "@t3tools/contracts/vcs";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";

@@ -1,4 +1,4 @@
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { MicrosoftAction } from "@t3tools/shared/microsoftConnection";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";

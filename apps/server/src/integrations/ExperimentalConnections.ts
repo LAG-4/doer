@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- This boundary needs Node APIs.
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -75,6 +75,9 @@ export const layer = Layer.effect(
             // this service in context. Provide the captured filesystem
             // dependencies here so callers stay dependency-free.
             const contents = yield* encodeStatus({ enabled }).pipe(
+              Effect.tapError((cause) =>
+                Effect.logWarning("Could not encode the connections setting.", { cause }),
+              ),
               Effect.mapError(
                 () => new ExperimentalConnectionsStoreError({ message: SAVE_FAILED_MESSAGE }),
               ),

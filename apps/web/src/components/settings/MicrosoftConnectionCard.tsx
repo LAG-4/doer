@@ -6,7 +6,7 @@ import type {
   MicrosoftSignIn,
   MicrosoftStatus,
 } from "@t3tools/shared/microsoftConnection";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ConnectedAppsHttp } from "@t3tools/client-runtime/state/connected-apps";
 import { createEnvironmentCommand } from "@t3tools/client-runtime/state/runtime";
 import * as Effect from "effect/Effect";

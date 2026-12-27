@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ExperimentalConnectionsTransport } from "@t3tools/client-runtime/experimental-connections";
 import * as Option from "effect/Option";
 import { useEffect, useState, useSyncExternalStore } from "react";

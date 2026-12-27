@@ -1,15 +1,12 @@
-import { AuthFilesystemWriteScope, type EnvironmentId } from "@t3tools/contracts";
+import { AuthFilesystemWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { createRef, useEffect, useMemo } from "react";
 
 import { projectEnvironment } from "~/state/projects";
-import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
+import { readEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
 
 import { FileSaveCoordinator } from "./fileSaveCoordinator";
-import {
-  confirmProjectFileQueryData,
-  getUnsavedProjectFileQueryData,
-} from "./projectFilesQueryState";
 
 const FILE_SAVE_DEBOUNCE_MS = 500;
 
@@ -18,21 +15,19 @@ interface FileSaveOptions {
   cwd: string;
   relativePath: string;
   onPendingChange: (relativePath: string, pending: boolean) => void;
-  binaryEncoding?: "base64";
   onSaved?: (contents: string) => void;
   onSaveError?: () => void;
 }
 
+/** Saves a binary workbook as base64. Text editors save through `fileSaveSessions`. */
 export function useFileSaveCoordinator({
   environmentId,
   cwd,
   relativePath,
   onPendingChange,
-  binaryEncoding,
   onSaved,
   onSaveError,
 }: FileSaveOptions): Pick<FileSaveCoordinator, "change" | "save"> {
-  const canWriteFiles = useEnvironmentScope(environmentId, AuthFilesystemWriteScope);
   const writeFile = useAtomCommand(projectEnvironment.writeFile);
   // oxlint-disable-next-line t3code/no-manual-memo -- A coordinator owns pending writes across renders and retires when the file changes.
   const session = useMemo(() => {
@@ -52,7 +47,7 @@ export function useFileSaveCoordinator({
                 cwd,
                 relativePath,
                 contents: nextContents,
-                ...(binaryEncoding ? { encoding: binaryEncoding } : {}),
+                encoding: "base64",
               },
             });
             if (result._tag === "Failure") onSaveError?.();
@@ -60,9 +55,6 @@ export function useFileSaveCoordinator({
           },
           onConfirmed: (confirmedContents) => {
             onSaved?.(confirmedContents);
-            return binaryEncoding
-              ? true
-              : confirmProjectFileQueryData(environmentId, cwd, relativePath, confirmedContents);
           },
         });
         coordinatorRef.current = coordinator;
@@ -72,34 +64,11 @@ export function useFileSaveCoordinator({
         };
       },
     };
-  }, [
-    cwd,
-    environmentId,
-    onPendingChange,
-    relativePath,
-    writeFile,
-    binaryEncoding,
-    onSaved,
-    onSaveError,
-  ]);
+  }, [cwd, environmentId, onPendingChange, relativePath, writeFile, onSaved, onSaveError]);
 
   // StrictMode replays effect setup. Retired file sessions stay inert, while the
   // replay gets a fresh coordinator instead of reusing a disposed one.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Create and dispose the debounced writer with the file session, including StrictMode replays.
   useEffect(session.setup, [session]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Recover unsaved content as soon as the environment grants write access.
-  useEffect(() => {
-    if (!canWriteFiles) return;
-    let cancelled = false;
-    // Replay must retire the first session before recovery queues a draft to flush.
-    queueMicrotask(() => {
-      if (cancelled) return;
-      const unsaved = getUnsavedProjectFileQueryData(environmentId, cwd, relativePath);
-      if (unsaved) session.change(unsaved.contents);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [canWriteFiles, cwd, environmentId, relativePath, session]);
   return session;
 }

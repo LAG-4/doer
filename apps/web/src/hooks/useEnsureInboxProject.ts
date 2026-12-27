@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { CommandId, type ProjectId, type ScopedProjectRef } from "@t3tools/contracts";
+import { CommandId, type ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { useEffect, useRef, useState } from "react";
 
 import { findInboxProjectRef } from "../inboxProject.logic";

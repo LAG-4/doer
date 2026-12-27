@@ -130,14 +130,14 @@ export const layer = Layer.effect(
         try: () => encryptTokens(encodeStoredConnection(connection), encryptionKey),
         catch: () => new GmailConnectionError({ message: "Could not protect Gmail credentials." }),
       });
-      yield* secrets
-        .set(SECRET_NAME, encrypted)
-        .pipe(
-          Effect.mapError(
-            () =>
-              new GmailConnectionError({ message: "Could not save Gmail credentials securely." }),
-          ),
-        );
+      yield* secrets.set(SECRET_NAME, encrypted).pipe(
+        Effect.tapError((cause) =>
+          Effect.logWarning("Could not save Gmail credentials.", { cause }),
+        ),
+        Effect.mapError(
+          () => new GmailConnectionError({ message: "Could not save Gmail credentials securely." }),
+        ),
+      );
     });
 
     const read = Effect.gen(function* () {
@@ -161,6 +161,8 @@ export const layer = Layer.effect(
       if (encryptionKey) yield* save(legacy);
       return legacy;
     }).pipe(
+      // Never the cause: a decode failure can quote the decrypted tokens.
+      Effect.tapError(() => Effect.logWarning("Stored Gmail credentials could not be read.")),
       Effect.mapError(
         () =>
           new GmailConnectionError({
@@ -293,6 +295,7 @@ export const layer = Layer.effect(
       // Publish the same switch change to every client before revoking access.
       // If Google is offline, access stays paused and Disconnect can be retried.
       yield* settings.updateSettings({ enableGmailAccess: false }).pipe(
+        Effect.tapError((cause) => Effect.logWarning("Could not switch Gmail off.", { cause })),
         Effect.mapError(
           () =>
             new GmailConnectionError({
@@ -321,6 +324,9 @@ export const layer = Layer.effect(
         });
       }
       yield* secrets.remove(SECRET_NAME).pipe(
+        Effect.tapError((cause) =>
+          Effect.logWarning("Could not remove Gmail credentials.", { cause }),
+        ),
         Effect.mapError(
           () =>
             new GmailConnectionError({

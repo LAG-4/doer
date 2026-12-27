@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Test-only path expectations need
+// oxlint-disable effecttsgo/node-builtin-import -- Test-only path expectations need
 // the same join semantics as the module under test.
 import { describe, expect, it } from "@effect/vitest";
 import * as NodePath from "node:path";

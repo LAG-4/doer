@@ -1,4 +1,4 @@
-import type { ManagedPolicyDocument } from "@t3tools/contracts";
+import type { ManagedPolicyDocument } from "@t3tools/contracts/managedPolicy";
 import {
   WINDOWS_POLICY_KEY,
   WINDOWS_POLICY_GROUPS,
@@ -132,6 +132,18 @@ const policies = (): ReadonlyArray<Policy> => [
     toggle: "WorktreeLayoutCommands",
   },
   {
+    id: "LinkedEnvironments",
+    title: "Allow linked environments",
+    help: "Disabled stops this machine from linking to other environments and from accepting links. Existing links stop working but can still be unlinked.",
+    toggle: "LinkedEnvironments",
+  },
+  {
+    id: "McpGateway",
+    title: "Allow the MCP gateway",
+    help: "Disabled stops T3 Code from signing in to MCP servers and from starting its command servers on demand in Claude sessions. Agents sign in and start servers themselves.",
+    toggle: "McpGateway",
+  },
+  {
     id: "Telemetry",
     title: "Allow usage data",
     help: "Disabled stops T3 Code from sending product usage data and relay connection traces. Enabled cannot turn them on for a user who turned them off.",
@@ -176,7 +188,7 @@ const policies = (): ReadonlyArray<Policy> => [
   {
     id: "Settings",
     title: "Managed settings (JSON)",
-    help: 'Defaults and locks for server settings, as the "settings" object of a T3 Code policy. Each key is a setting path; each value is {"value": ..., "locked": true|false}.\n\nExample: {"enableAgentBrowserAccess": {"value": false, "locked": true}}\n\nRun "t3 policy check" on a policy file with the same object to validate it first.',
+    help: 'Defaults and locks for server settings, as the "settings" object of a T3 Code policy. Each key is a setting path; each value is {"value": ..., "locked": true|false}.\n\nExample: {"enableAgentBrowserAccess": {"value": false, "locked": true}}\n\nRun "doer policy check" on a policy file with the same object to validate it first.',
     elements: [{ kind: "text", name: "Settings", label: "Settings JSON", json: true }],
   },
   {

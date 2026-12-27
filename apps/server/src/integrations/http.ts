@@ -1,9 +1,6 @@
-import {
-  AuthAccessWriteScope,
-  AuthOrchestrationReadScope,
-  EnvironmentHttpApi,
-  EnvironmentHttpConflictError,
-} from "@t3tools/contracts";
+import { AuthAccessWriteScope, AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { EnvironmentHttpConflictError } from "@t3tools/contracts/environmentConnectHttp";
+import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { HttpMiddleware, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";

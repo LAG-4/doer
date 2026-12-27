@@ -1,4 +1,5 @@
-import type { EnvironmentId, GmailConnectionStatus } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { GmailConnectionStatus } from "@t3tools/contracts/environmentHttp";
 
 /** Where the selected computer can be reached from, for honest host guidance. */
 export function resolveGmailHostAccess(input: {

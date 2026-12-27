@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off - Synchronous CI validation runs before any Effect runtime exists.
+// oxlint-disable effecttsgo/node-builtin-import -- Synchronous CI validation runs before any Effect runtime exists.
 
 // CI validation for the unpacked Store package. Optionally verifies the packed brand assets. Exits
 // nonzero with the mismatch list; package existence alone is not evidence.

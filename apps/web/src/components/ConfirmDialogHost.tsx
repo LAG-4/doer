@@ -1,12 +1,8 @@
 import { msg, T, useMessages } from "gt-react";
 import { useState, useSyncExternalStore } from "react";
 
-import {
-  completeConfirmDialogClose,
-  readConfirmDialogState,
-  respondToConfirmDialog,
-  subscribeConfirmDialogHost,
-} from "../confirmDialog";
+import { confirmDialogsFor } from "../confirmDialog";
+import { useOwnerWindow } from "../lib/ownerWindow";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -19,6 +15,7 @@ import {
 } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
+import { ScrollArea } from "./ui/scroll-area";
 import type { MessageResolver } from "../i18n/messages";
 
 type ConfirmationCopy = {
@@ -28,8 +25,13 @@ type ConfirmationCopy = {
 
 // LocalApi.confirm takes one string; translated questions may end in a full-width mark.
 const QUESTION_MARK = /[?？]/;
+// Avoid splitting on ASCII `?` inside URLs (e.g. `https://example.com?foo=bar`).
+const SENTENCE_QUESTION_MARK = /？|\?(?=\s|$)/;
 
-function resolveConfirmDialogCopy(message: string, resolve: MessageResolver): ConfirmationCopy {
+export function resolveConfirmDialogCopy(
+  message: string,
+  resolve: MessageResolver,
+): ConfirmationCopy {
   const normalizedMessage = message.trim();
   const lines = normalizedMessage.split("\n");
   const questionLineIndex = lines.findIndex((line) => QUESTION_MARK.test(line.trim().slice(-1)));
@@ -43,7 +45,7 @@ function resolveConfirmDialogCopy(message: string, resolve: MessageResolver): Co
     return { title, description: description || null };
   }
 
-  const questionMarkIndex = normalizedMessage.search(QUESTION_MARK);
+  const questionMarkIndex = normalizedMessage.search(SENTENCE_QUESTION_MARK);
   if (questionMarkIndex >= 0) {
     return {
       title: normalizedMessage.slice(0, questionMarkIndex + 1).trim(),
@@ -59,16 +61,14 @@ function resolveConfirmDialogCopy(message: string, resolve: MessageResolver): Co
 
 export function ConfirmDialogHost() {
   const m = useMessages();
-  const state = useSyncExternalStore(
-    subscribeConfirmDialogHost,
-    readConfirmDialogState,
-    readConfirmDialogState,
-  );
+  const queue = confirmDialogsFor(useOwnerWindow());
+  const state = useSyncExternalStore(queue.subscribe, queue.read, queue.read);
 
   const activeMessage = state.status === "idle" ? "" : state.message;
   const copy = resolveConfirmDialogCopy(activeMessage, m);
   const confirmVariant = state.status === "idle" ? "default" : state.variant;
   const focusConfirm = state.status !== "idle" && state.initialFocus === "confirm";
+  const details = state.status === "idle" ? null : state.details;
   const dontAskAgainLabel = state.status === "idle" ? null : state.dontAskAgainLabel;
 
   const [dontAskAgainChecked, setDontAskAgainChecked] = useState(false);
@@ -78,8 +78,8 @@ export function ConfirmDialogHost() {
     setDontAskAgainChecked(false);
   }
 
-  const onCancel = () => respondToConfirmDialog(false);
-  const onConfirm = () => respondToConfirmDialog(true, dontAskAgainChecked);
+  const onCancel = () => queue.respond(state, false);
+  const onConfirm = () => queue.respond(state, true, dontAskAgainChecked);
 
   return (
     <AlertDialog
@@ -88,11 +88,11 @@ export function ConfirmDialogHost() {
         if (!open) onCancel();
       }}
       onOpenChangeComplete={(open) => {
-        if (!open) completeConfirmDialogClose();
+        if (!open) queue.completeClose(state);
       }}
     >
       <AlertDialogPopup>
-        <AlertDialogHeader>
+        <AlertDialogHeader className={details ? "shrink-0" : undefined}>
           <AlertDialogTitle>{copy.title}</AlertDialogTitle>
           {copy.description ? (
             <AlertDialogDescription className="whitespace-pre-line">
@@ -110,6 +110,11 @@ export function ConfirmDialogHost() {
             </label>
           ) : null}
         </AlertDialogHeader>
+        {details ? (
+          <ScrollArea scrollFade>
+            <div className="px-6 pb-4">{details}</div>
+          </ScrollArea>
+        ) : null}
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>
             <T>Cancel</T>

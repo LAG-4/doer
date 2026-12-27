@@ -1,23 +1,17 @@
+import { mSource } from "gt-react";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
+import { resolveConfirmDialogCopy } from "./components/ConfirmDialogHost";
 import {
-  completeConfirmDialogClose,
-  readConfirmDialogState,
-  subscribeConfirmDialogHost,
+  confirmDialogsFor,
   requestConfirmDialog,
   requestConfirmDialogWithDontAskAgain,
   resetConfirmDialogForTests,
-  respondToConfirmDialog,
 } from "./confirmDialog";
 
-function requireConfirmation(confirmation: Promise<boolean> | undefined): Promise<boolean> {
-  if (!confirmation) {
-    throw new Error("Expected a registered confirmation host.");
-  }
-  return confirmation;
-}
+const main = confirmDialogsFor(globalThis.window);
 
-function requireRichConfirmation<T>(confirmation: Promise<T> | undefined): Promise<T> {
+function requireConfirmation(confirmation: Promise<boolean> | undefined): Promise<boolean> {
   if (!confirmation) {
     throw new Error("Expected a registered confirmation host.");
   }
@@ -29,152 +23,98 @@ describe("confirm dialog coordinator", () => {
     resetConfirmDialogForTests();
   });
 
-  it("returns undefined until a themed host is mounted", () => {
-    expect(requestConfirmDialog("Confirm this action?")).toBeUndefined();
-    expect(requestConfirmDialogWithDontAskAgain("Confirm this action?")).toBeUndefined();
-    expect(readConfirmDialogState()).toEqual({ status: "idle" });
-  });
-
-  it("resolves a displayed confirmation and waits for its close transition", async () => {
-    const unregister = subscribeConfirmDialogHost(() => {});
-    const confirmation = requireConfirmation(
-      requestConfirmDialog("Delete this thread?", { variant: "destructive" }),
-    );
-
-    expect(readConfirmDialogState()).toEqual({
-      status: "confirming",
-      message: "Delete this thread?",
-      variant: "destructive",
-      initialFocus: undefined,
-      dontAskAgainLabel: null,
-    });
-
-    respondToConfirmDialog(true);
-    await expect(confirmation).resolves.toBe(true);
-    expect(readConfirmDialogState()).toEqual({
-      status: "closing",
-      message: "Delete this thread?",
-      variant: "destructive",
-      initialFocus: undefined,
-      dontAskAgainLabel: null,
-    });
-
-    completeConfirmDialogClose();
-    expect(readConfirmDialogState()).toEqual({ status: "idle" });
-    unregister();
-  });
-
-  it("exposes the don't-ask-again label and returns the checkbox state", async () => {
-    const unregister = subscribeConfirmDialogHost(() => {});
-    const confirmation = requireRichConfirmation(
-      requestConfirmDialogWithDontAskAgain("Delete this thread?", {
-        variant: "destructive",
-        dontAskAgain: {},
-      }),
-    );
-
-    expect(readConfirmDialogState()).toEqual({
-      status: "confirming",
-      message: "Delete this thread?",
-      variant: "destructive",
-      initialFocus: undefined,
-      dontAskAgainLabel: "Don't ask again",
-    });
-
-    respondToConfirmDialog(true, true);
-    await expect(confirmation).resolves.toEqual({ confirmed: true, dontAskAgain: true });
-    completeConfirmDialogClose();
-    expect(readConfirmDialogState()).toEqual({ status: "idle" });
-    unregister();
-  });
-
-  it("honors a custom don't-ask-again label and drops the flag on cancel", async () => {
-    const unregister = subscribeConfirmDialogHost(() => {});
-    const confirmation = requireRichConfirmation(
-      requestConfirmDialogWithDontAskAgain("Delete this thread?", {
-        dontAskAgain: { label: "Never ask me" },
-      }),
-    );
-
-    expect(readConfirmDialogState()).toEqual({
-      status: "confirming",
-      message: "Delete this thread?",
-      variant: "default",
-      initialFocus: undefined,
-      dontAskAgainLabel: "Never ask me",
-    });
-
-    respondToConfirmDialog(false, true);
-    await expect(confirmation).resolves.toEqual({ confirmed: false, dontAskAgain: false });
-    completeConfirmDialogClose();
-    expect(readConfirmDialogState()).toEqual({ status: "idle" });
-    unregister();
-  });
-
-  it("keeps the plain boolean API resolving to the decision", async () => {
-    const unregister = subscribeConfirmDialogHost(() => {});
-    const confirmation = requireConfirmation(
-      requestConfirmDialog("Delete this thread?", { dontAskAgain: {} }),
-    );
-
-    respondToConfirmDialog(true, true);
-    await expect(confirmation).resolves.toBe(true);
-    completeConfirmDialogClose();
-    unregister();
-  });
-
   it("serializes concurrent confirmations", async () => {
-    const unregister = subscribeConfirmDialogHost(() => {});
-    const first = requireConfirmation(requestConfirmDialog("Delete the project?"));
+    const unregister = main.subscribe(() => {});
+    const first = requireConfirmation(
+      requestConfirmDialog("Delete the project?", { initialFocus: "confirm" }),
+    );
     const second = requireConfirmation(requestConfirmDialog("Delete the worktree too?"));
 
-    respondToConfirmDialog(false);
+    const firstQuestion = main.read();
+    main.respond(firstQuestion, false);
     await expect(first).resolves.toBe(false);
-    expect(readConfirmDialogState()).toEqual({
+    expect(main.read()).toEqual({
       status: "closing",
       message: "Delete the project?",
       variant: "default",
-      initialFocus: undefined,
+      initialFocus: "confirm",
       dontAskAgainLabel: null,
     });
 
-    completeConfirmDialogClose();
-    expect(readConfirmDialogState()).toEqual({
+    main.completeClose(main.read());
+    main.respond(firstQuestion, true);
+    expect(main.read()).toEqual({
       status: "confirming",
       message: "Delete the worktree too?",
       variant: "default",
-      initialFocus: undefined,
       dontAskAgainLabel: null,
     });
 
-    respondToConfirmDialog(true);
+    main.respond(main.read(), true);
     await expect(second).resolves.toBe(true);
-    completeConfirmDialogClose();
-    expect(readConfirmDialogState()).toEqual({ status: "idle" });
+    main.completeClose(main.read());
+    expect(main.read()).toEqual({ status: "idle" });
     unregister();
   });
 
-  it("cancels active and queued confirmations if the last host unmounts", async () => {
-    const unregister = subscribeConfirmDialogHost(() => {});
-    const active = requireConfirmation(requestConfirmDialog("Delete the thread?"));
-    const queued = requireConfirmation(requestConfirmDialog("Delete the worktree too?"));
+  it("returns the don't-ask-again checkbox only with a confirmed answer", async () => {
+    const unregister = main.subscribe(() => {});
+    const confirmed = requestConfirmDialogWithDontAskAgain("Delete this task?", {
+      dontAskAgain: {},
+    });
+    const cancelled = requestConfirmDialogWithDontAskAgain("Delete this task?", {
+      dontAskAgain: { label: "Never ask me" },
+    });
 
+    expect(main.read()).toMatchObject({ dontAskAgainLabel: "Don't ask again" });
+    main.respond(main.read(), true, true);
+    await expect(confirmed).resolves.toEqual({ confirmed: true, dontAskAgain: true });
+    main.completeClose(main.read());
+
+    expect(main.read()).toMatchObject({ dontAskAgainLabel: "Never ask me" });
+    main.respond(main.read(), false, true);
+    await expect(cancelled).resolves.toEqual({ confirmed: false, dontAskAgain: false });
+    main.completeClose(main.read());
     unregister();
-
-    await expect(Promise.all([active, queued])).resolves.toEqual([false, false]);
-    expect(readConfirmDialogState()).toEqual({ status: "idle" });
   });
 
-  it("ignores responses after the active dialog has been closed", () => {
-    const unregister = subscribeConfirmDialogHost(() => {});
-    const confirmation = requireConfirmation(requestConfirmDialog("Continue?"));
+  it("cancels every unanswered request in a closed window and leaves main alone", async () => {
+    const view = {} as Window;
+    const popout = confirmDialogsFor(view);
+    const closeMain = main.subscribe(() => {});
+    const closePopout = popout.subscribe(() => {});
+    const keep = requireConfirmation(requestConfirmDialog("Continue?"));
+    const first = requireConfirmation(requestConfirmDialog("Close terminal?", undefined, view));
+    const second = requireConfirmation(requestConfirmDialog("Delete worktree?", undefined, view));
+    closePopout();
+    await expect(Promise.all([first, second])).resolves.toEqual([false, false]);
+    expect(main.read()).toMatchObject({ status: "confirming", message: "Continue?" });
+    main.respond(main.read(), true);
+    await expect(keep).resolves.toBe(true);
+    closeMain();
+  });
+});
 
-    respondToConfirmDialog(true);
-    respondToConfirmDialog(false);
-    completeConfirmDialogClose();
+describe("resolveConfirmDialogCopy", () => {
+  it("does not split mid-URL on query-string question marks", () => {
+    expect(resolveConfirmDialogCopy("Open https://example.com?foo=bar", mSource)).toEqual({
+      title: "Confirm action",
+      description: "Open https://example.com?foo=bar",
+    });
 
-    expect(readConfirmDialogState()).toEqual({ status: "idle" });
-    unregister();
-    return expect(confirmation).resolves.toBe(true);
+    expect(
+      resolveConfirmDialogCopy(
+        "Open https://example.com?foo=bar? This opens in your browser.",
+        mSource,
+      ),
+    ).toEqual({
+      title: "Open https://example.com?foo=bar?",
+      description: "This opens in your browser.",
+    });
+
+    expect(resolveConfirmDialogCopy("削除しますか？この操作は取り消せません。", mSource)).toEqual({
+      title: "削除しますか？",
+      description: "この操作は取り消せません。",
+    });
   });
 });

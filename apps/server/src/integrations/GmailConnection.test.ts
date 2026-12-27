@@ -10,7 +10,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import { ServerSecretStore } from "../auth/ServerSecretStore.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import { ProjectId } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import { GmailConnection, layer } from "./GmailConnection.ts";
 import { GMAIL_SEND_SCOPE, GMAIL_MODIFY_SCOPE } from "./gmailClient.ts";
 import { decryptTokens, encryptTokens, isEncryptedTokenFile } from "./tokenEncryption.ts";

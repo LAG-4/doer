@@ -1,5 +1,5 @@
 import { McpSchema as McpProtocol } from "effect/ai";
-import { OrchestratorMcpFailure } from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import {
   DOER_MEMORY_MAX_CONTENT_CHARS,

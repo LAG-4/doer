@@ -212,6 +212,9 @@ export const make = Effect.gen(function* () {
   const readAllowlist: Effect.Effect<ReadonlyArray<string>, ComputerUseError> = Effect.gen(
     function* () {
       const raw = yield* fs.readFileString(allowlistPath).pipe(
+        Effect.tapError((cause) =>
+          Effect.logDebug("No saved computer-use approvals were read.", { cause }),
+        ),
         Effect.mapError(
           () => new ComputerUseError({ operation: "reading approvals", reason: "unavailable" }),
         ),

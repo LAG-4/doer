@@ -1,4 +1,4 @@
-import { AgentFeedbackKind, AgentFeedbackTrace } from "@t3tools/contracts";
+import { AgentFeedbackKind, AgentFeedbackTrace } from "@t3tools/contracts/agentFeedback";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -48,10 +48,16 @@ export const FeedbackReport = Schema.Struct({
   trace: Schema.NullOr(FeedbackTrace),
 });
 
-/** What `t3_feedback` answers: the report, with only the size of what its trace attached. */
+export const automaticFeedbackNote = (sent: boolean) =>
+  sent
+    ? "Queued metadata for delivery, including kind and subject. The report text (expected, actual, workaround), threadId, id and createdAt stayed local. No conversation was sent."
+    : "Saved locally. Nothing was sent.";
+
+/** The local report and delivery status for automatic feedback. */
 export const FeedbackSubmitResult = Schema.Struct({
   ...reportFields,
   ...storedFields,
+  note: Schema.optionalKey(Schema.String),
   trace: Schema.NullOr(FeedbackTrace.mapFields(Struct.omit(["entries"]))),
 });
 
@@ -66,7 +72,7 @@ export const FeedbackAwaitingApproval = Schema.Struct({
 export type FeedbackAwaitingApproval = typeof FeedbackAwaitingApproval.Type;
 
 export const FEEDBACK_OFF_MESSAGE =
-  "Agent feedback is off. Turn it on in T3 Code under Settings > Labs, then try again.";
+  "Agent feedback is off. Turn it on in T3 Code under Settings > Maintenance, then try again.";
 
 export class FeedbackOffError extends Schema.TaggedError<FeedbackOffError>()(
   "FeedbackOffError",
@@ -125,46 +131,56 @@ export class FeedbackStorageError extends Schema.TaggedError<FeedbackStorageErro
 }
 
 /** The MCP client label `t3 feedback` signs in with, so its reports count as `cli`. */
-export const FEEDBACK_CLI_CLIENT_LABEL = "t3 feedback cli";
+export const FEEDBACK_CLI_CLIENT_LABEL = "doer feedback cli";
 
 /** Listed `t3` command paths a report may name. */
 const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3",
   "t3 help",
-  "t3 serve",
-  "t3 app",
-  "t3 pair",
-  "t3 auth",
-  "t3 auth connect-device",
-  "t3 auth connect-device approve",
-  "t3 auth connect-device list",
-  "t3 auth connect-device revoke",
-  "t3 auth pairing",
-  "t3 auth pairing create",
-  "t3 auth pairing list",
-  "t3 auth pairing revoke",
-  "t3 auth session",
-  "t3 auth session issue",
-  "t3 auth session list",
-  "t3 auth session revoke",
-  "t3 environment",
-  "t3 environment name",
-  "t3 environment link",
-  "t3 environment list",
-  "t3 environment unlink",
-  "t3 browser",
-  "t3 browser setup",
-  "t3 project",
-  "t3 project add",
-  "t3 project remove",
-  "t3 project rename",
-  "t3 thread",
-  "t3 thread list",
-  "t3 thread start",
-  "t3 thread send",
-  "t3 thread show",
-  "t3 feedback",
-  "t3 feedback list",
+  "doer serve",
+  "doer app",
+  "doer pair",
+  "doer auth",
+  "doer auth connect-device",
+  "doer auth connect-device approve",
+  "doer auth connect-device list",
+  "doer auth connect-device revoke",
+  "doer auth pairing",
+  "doer auth pairing create",
+  "doer auth pairing list",
+  "doer auth pairing revoke",
+  "doer auth session",
+  "doer auth session issue",
+  "doer auth session list",
+  "doer auth session revoke",
+  "doer environment",
+  "doer environment name",
+  "doer environment link",
+  "doer environment list",
+  "doer environment unlink",
+  "t3 mcp",
+  "t3 mcp url",
+  "doer browser",
+  "doer browser open",
+  "doer browser setup",
+  "doer project",
+  "doer project add",
+  "doer project remove",
+  "doer project rename",
+  "doer thread",
+  "doer thread list",
+  "doer thread start",
+  "doer thread send",
+  "doer thread show",
+  "doer thread configure",
+  "doer thread settle",
+  "doer thread unsettle",
+  "t3 usage",
+  "t3 usage limits",
+  "t3 usage tokens",
+  "t3 usage cost",
+  "doer feedback",
+  "doer feedback list",
   "t3 workflow",
   "t3 workflow start",
   "t3 workflow list",
@@ -179,41 +195,42 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 workflow store list",
   "t3 workflow store set",
   "t3 workflow store delete",
-  "t3 up",
+  "doer up",
   "t3 status",
-  "t3 service",
-  "t3 service install",
-  "t3 service update",
-  "t3 service restart",
-  "t3 service uninstall",
-  "t3 service status",
-  "t3 service protect",
-  "t3 update",
-  "t3 install",
-  "t3 uninstall",
-  "t3 theme",
-  "t3 theme set",
-  "t3 theme clear",
-  "t3 theme show",
-  "t3 trace",
-  "t3 trace summary",
-  "t3 doctor",
-  "t3 policy",
-  "t3 policy show",
-  "t3 policy check",
-  "t3 policy templates",
-  "t3 policy settings",
-  "t3 triage",
-  "t3 connect",
-  "t3 connect link",
-  "t3 connect login",
-  "t3 connect logout",
-  "t3 connect publish",
-  "t3 connect request",
-  "t3 connect request status",
-  "t3 connect request cancel",
-  "t3 connect status",
-  "t3 connect unlink",
+  "doer service",
+  "doer service install",
+  "doer service update",
+  "doer service restart",
+  "doer service uninstall",
+  "doer service status",
+  "doer service protect",
+  "doer update",
+  "doer install",
+  "doer uninstall",
+  "doer theme",
+  "doer theme set",
+  "doer theme clear",
+  "doer theme show",
+  "doer trace",
+  "doer trace summary",
+  "doer doctor",
+  "doer policy",
+  "doer policy show",
+  "doer policy check",
+  "doer policy templates",
+  "doer policy settings",
+  "doer policy sign",
+  "doer triage",
+  "doer connect",
+  "doer connect link",
+  "doer connect login",
+  "doer connect logout",
+  "doer connect publish",
+  "doer connect request",
+  "doer connect request status",
+  "doer connect request cancel",
+  "doer connect status",
+  "doer connect unlink",
 ];
 
 export type FeedbackInput = typeof FeedbackInput.Type;
@@ -221,7 +238,7 @@ export type FeedbackReport = typeof FeedbackReport.Type;
 
 // The shared resolver knows the presented tools; the prefix covers the rest, such as these.
 // Codex also registers `t3-code-direct` for T3 tools it keeps out of Code Mode.
-const T3_PREFIX = /^(?:mcp__t3[-_]?code(?:[-_]direct)?__|t3[-_]?code(?:[-_]direct)?[.:/])/iu;
+const T3_PREFIX = /^(?:mcp[-_]{1,2})?t3[-_]?code(?:[-_]direct)?(?:_{1,2}|[.:/])/iu;
 
 /** The bare name of a registered T3 tool however a provider prefixed it, else undefined. */
 export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>) => {

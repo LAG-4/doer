@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- A synchronous fs watcher proves the main thread stays free.
+// oxlint-disable effecttsgo/node-builtin-import -- A synchronous fs watcher proves the main thread stays free.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
@@ -34,7 +34,7 @@ const electronApp = vi.hoisted(() => {
   electronModule.exports = {
     app: {
       getVersion: () => "1.0.0",
-      getName: () => "T3 Code",
+      getName: () => "Doer",
       isPackaged: true,
       relaunch: () => {
         state.relaunches += 1;

@@ -3,7 +3,7 @@
  * binary for version probes, the local server, and CLI inventory. Two install methods, tried in
  * order: 1. The binary lands in `<managedDir>/bin`, next to the npm tree, never in `~/.opencode/bin`.
  */
-// @effect-diagnostics nodeBuiltinImport:off - Path helpers here are pure and
+// oxlint-disable effecttsgo/node-builtin-import -- Path helpers here are pure and
 // service-free on purpose (resolution order is unit-tested without a runtime).
 // They only ever join host paths, where node:path matches the host platform.
 import * as NodeOS from "node:os";

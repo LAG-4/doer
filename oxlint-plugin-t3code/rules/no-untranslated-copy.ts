@@ -109,12 +109,14 @@ const WHOLE_TEXT_NAMES = new Set([
 
 // Names shown as-is in every language. Removed from the text before looking for words.
 const PROPER_NOUNS = [
+  "Doer",
   "T3 Code",
   "T3 Connect",
   "T3 Chat",
   "GitHub",
   "GitLab",
   "Bitbucket",
+  "Bitbucket Data Center",
   "Azure DevOps",
   "Forgejo",
   "Codex",
@@ -123,6 +125,7 @@ const PROPER_NOUNS = [
   "Cursor",
   "Grok",
   "Grok Build",
+  "GitHub Copilot",
   "OpenCode",
   "Antigravity",
   "Kiro",

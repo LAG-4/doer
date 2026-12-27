@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- This boundary needs Node APIs.
 /**
  * Pinned install of the external tool computer use is built on. `open-computer-use` sees the desktop
  * and operates real GUI apps through Accessibility / UI Automation / AT-SPI. This is what makes

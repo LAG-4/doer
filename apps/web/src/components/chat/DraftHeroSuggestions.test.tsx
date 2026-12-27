@@ -7,7 +7,7 @@ vi.mock("gt-react", async (importOriginal) => {
   return {
     ...original,
     T: ({ children }: { children?: import("react").ReactNode }) => children,
-    useMessages: () => original.mFallback,
+    useMessages: () => original.mSource,
     useGT:
       () =>
       (strings: TemplateStringsArray, ...values: Array<Record<string, unknown>>) =>
@@ -17,7 +17,7 @@ vi.mock("gt-react", async (importOriginal) => {
         ),
   };
 });
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { DraftId, useComposerDraftStore, type ComposerFileAttachment } from "~/composerDraftStore";
 import type { AttachmentUploadState } from "~/lib/attachmentUploadState";
 

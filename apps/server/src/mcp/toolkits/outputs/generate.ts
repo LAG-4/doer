@@ -1,6 +1,8 @@
 import type * as Presentation from "pptxgenjs";
-import { createSpreadsheetWorkbook } from "@t3tools/shared/spreadsheetWorkbook";
-import type { SpreadsheetWorkbookInput } from "@t3tools/shared/spreadsheetWorkbook";
+import {
+  createSpreadsheetWorkbook,
+  type SpreadsheetWorkbookInput,
+} from "@t3tools/shared/spreadsheetWorkbook";
 
 export interface DocumentOutput {
   readonly title: string;

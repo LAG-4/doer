@@ -1,11 +1,11 @@
 import * as Schema from "effect/Schema";
 import * as McpToolAccess from "../../McpToolAccess.ts";
-// @effect-diagnostics nodeBuiltinImport:off globalDateInEffect:off preferSchemaOverJson:off
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date-in-effect, effecttsgo/prefer-schema-over-json -- This boundary needs Node APIs.
 import * as NodeCrypto from "node:crypto";
 import * as Option from "effect/Option";
 import { DoerTaskContext as ProjectionSnapshotQuery } from "../../../memory/DoerTaskContext.ts";
 import { WorkspaceFileSystem } from "../../../workspace/WorkspaceFileSystem.ts";
-// @effect-diagnostics globalDateInEffect:off preferSchemaOverJson:off
+// oxlint-disable effecttsgo/global-date-in-effect, effecttsgo/prefer-schema-over-json -- Dates come from an outside service.
 import * as Effect from "effect/Effect";
 import { MicrosoftConnection } from "../../../connectedApps/MicrosoftConnection.ts";
 import * as ExperimentalConnections from "../../../integrations/ExperimentalConnections.ts";
@@ -105,6 +105,9 @@ const make = Effect.gen(function* () {
           detail: EXPERIMENTAL_CONNECTIONS_COPY.toolDenied,
         });
       const context = yield* snapshots.getThreadCheckpointContext(scope.threadId).pipe(
+        Effect.tapError((cause) =>
+          Effect.logWarning("Could not load the download's thread.", { cause }),
+        ),
         Effect.mapError(
           () =>
             new ConnectedAppReadError({
@@ -138,6 +141,9 @@ const make = Effect.gen(function* () {
           contents: Buffer.from(bytes).toString("base64"),
         })
         .pipe(
+          Effect.tapError((cause) =>
+            Effect.logWarning("Could not save the downloaded file.", { cause }),
+          ),
           Effect.mapError(
             () =>
               new ConnectedAppReadError({

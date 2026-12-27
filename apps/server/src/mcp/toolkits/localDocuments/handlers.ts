@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- This boundary needs Node APIs.
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as NodeCrypto from "node:crypto";
 import {

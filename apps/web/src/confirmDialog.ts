@@ -2,34 +2,27 @@ import type {
   ConfirmDialogOptions,
   ConfirmDialogResult,
   ConfirmDialogVariant,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/ipc";
+import type { ReactNode } from "react";
 
-export type ConfirmDialogState =
-  | { readonly status: "idle" }
-  | {
-      readonly status: "confirming";
-      readonly message: string;
-      readonly variant: ConfirmDialogVariant;
-      readonly dontAskAgainLabel: string | null;
-      readonly initialFocus: ConfirmDialogOptions["initialFocus"];
-    }
-  | {
-      readonly status: "closing";
-      readonly message: string;
-      readonly variant: ConfirmDialogVariant;
-      readonly dontAskAgainLabel: string | null;
-      readonly initialFocus: ConfirmDialogOptions["initialFocus"];
-    };
+import { useThreadPopoutStore } from "./threadPopoutStore";
 
-type PendingConfirmation = {
+type ConfirmDialogRequestOptions = ConfirmDialogOptions & {
+  /** Scrolls between the question and the buttons. */
+  readonly details?: ReactNode;
+};
+
+type Confirmation = {
   readonly message: string;
   readonly variant: ConfirmDialogVariant;
-  readonly dontAskAgainLabel: string | null;
-  readonly resolve: (result: ConfirmDialogResult) => void;
   readonly initialFocus: ConfirmDialogOptions["initialFocus"];
+  readonly details: ReactNode;
+  /** Shows a "don't ask again" checkbox when set. */
+  readonly dontAskAgainLabel: string | null;
 };
 
 const DEFAULT_DONT_ASK_AGAIN_LABEL = "Don't ask again";
+const CANCELLED: ConfirmDialogResult = { confirmed: false, dontAskAgain: false };
 
 function resolveDontAskAgainLabel(options?: ConfirmDialogOptions): string | null {
   if (!options?.dontAskAgain) return null;
@@ -37,138 +30,119 @@ function resolveDontAskAgainLabel(options?: ConfirmDialogOptions): string | null
   return label ? label : DEFAULT_DONT_ASK_AGAIN_LABEL;
 }
 
+type ConfirmDialogState =
+  | { readonly status: "idle" }
+  | (Confirmation & { readonly status: "confirming" | "closing" });
+
 const idleState: ConfirmDialogState = { status: "idle" };
-let state: ConfirmDialogState = idleState;
-let activeConfirmation: PendingConfirmation | null = null;
-let queuedConfirmations: PendingConfirmation[] = [];
-const listeners = new Set<() => void>();
 
-function publish(next: ConfirmDialogState): void {
-  state = next;
-  for (const listener of listeners) {
-    listener();
+function createConfirmDialogQueue() {
+  let state: ConfirmDialogState = idleState;
+  const pending: Array<Confirmation & { resolve: (result: ConfirmDialogResult) => void }> = [];
+  const listeners = new Set<() => void>();
+
+  function publish(next: ConfirmDialogState) {
+    state = next;
+    for (const listener of listeners) listener();
   }
-}
 
-function resolvePendingConfirmations(confirmed: boolean): void {
-  const result = { confirmed, dontAskAgain: false } satisfies ConfirmDialogResult;
-  activeConfirmation?.resolve(result);
-  for (const confirmation of queuedConfirmations) {
-    confirmation.resolve(result);
-  }
-  activeConfirmation = null;
-  queuedConfirmations = [];
-}
-
-export function readConfirmDialogState(): ConfirmDialogState {
-  return state;
-}
-
-/**
- * Only themed hosts subscribe, so a subscriber is a mounted host. When the last
- * one leaves, pending confirmations resolve as cancelled.
- */
-export function subscribeConfirmDialogHost(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    if (!listeners.delete(listener) || listeners.size > 0) return;
-    resolvePendingConfirmations(false);
-    publish(idleState);
-  };
-}
-
-/**
- * Requests a themed confirmation with a "don't ask again" checkbox when a
- * host is mounted. An undefined result means no themed host is currently
- * available.
- */
-export function requestConfirmDialogWithDontAskAgain(
-  message: string,
-  options?: ConfirmDialogOptions,
-): Promise<ConfirmDialogResult> | undefined {
-  if (listeners.size === 0) return undefined;
-
-  const variant = options?.variant ?? "default";
-  const dontAskAgainLabel = resolveDontAskAgainLabel(options);
-  const confirmation = new Promise<ConfirmDialogResult>((resolve) => {
-    const pending = {
-      message,
-      variant,
-      dontAskAgainLabel,
-      initialFocus: options?.initialFocus,
-      resolve,
-    } satisfies PendingConfirmation;
-    if (activeConfirmation || state.status === "closing") {
-      queuedConfirmations.push(pending);
-      return;
-    }
-
-    activeConfirmation = pending;
+  function showNext() {
+    const next = pending[0];
+    if (!next) return publish(idleState);
+    const { message, variant, initialFocus, details, dontAskAgainLabel } = next;
     publish({
       status: "confirming",
       message,
-      variant: pending.variant,
-      initialFocus: pending.initialFocus,
+      variant,
+      initialFocus,
+      details,
       dontAskAgainLabel,
     });
-  });
-
-  return confirmation;
-}
-
-/**
- * Requests a themed confirmation when a host is mounted. An undefined result
- * means no themed host is currently available.
- */
-export function requestConfirmDialog(
-  message: string,
-  options?: ConfirmDialogOptions,
-): Promise<boolean> | undefined {
-  const confirmation = requestConfirmDialogWithDontAskAgain(message, options);
-  if (!confirmation) return undefined;
-  return confirmation.then((result) => result.confirmed);
-}
-
-export function respondToConfirmDialog(confirmed: boolean, dontAskAgain = false): void {
-  if (state.status !== "confirming" || !activeConfirmation) return;
-
-  const confirmation = activeConfirmation;
-  activeConfirmation = null;
-  confirmation.resolve({ confirmed, dontAskAgain: confirmed && dontAskAgain });
-  publish({
-    status: "closing",
-    message: state.message,
-    variant: state.variant,
-    dontAskAgainLabel: state.dontAskAgainLabel,
-    initialFocus: state.initialFocus,
-  });
-}
-
-export function completeConfirmDialogClose(): void {
-  if (state.status !== "closing") return;
-
-  const next = queuedConfirmations.shift();
-  if (!next) {
-    publish(idleState);
-    return;
   }
 
-  activeConfirmation = next;
-  publish({
-    status: "confirming",
-    message: next.message,
-    variant: next.variant,
-    dontAskAgainLabel: next.dontAskAgainLabel,
-    initialFocus: next.initialFocus,
-  });
+  function reset() {
+    listeners.clear();
+    for (const confirmation of pending.splice(0)) confirmation.resolve(CANCELLED);
+    state = idleState;
+  }
+
+  return {
+    read: () => state,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        if (listeners.delete(listener) && listeners.size === 0) reset();
+      };
+    },
+    request(message: string, options?: ConfirmDialogRequestOptions) {
+      if (listeners.size === 0) return undefined;
+      return new Promise<ConfirmDialogResult>((resolve) => {
+        pending.push({
+          message,
+          variant: options?.variant ?? "default",
+          initialFocus: options?.initialFocus,
+          details: options?.details,
+          dontAskAgainLabel: resolveDontAskAgainLabel(options),
+          resolve,
+        });
+        if (state.status === "idle") showNext();
+      });
+    },
+    // A late click or animation callback must never answer the next question.
+    respond(shown: ConfirmDialogState, confirmed: boolean, dontAskAgain = false) {
+      if (state !== shown || state.status !== "confirming") return;
+      pending.shift()?.resolve({ confirmed, dontAskAgain: confirmed && dontAskAgain });
+      publish({ ...state, status: "closing" });
+    },
+    completeClose(shown: ConfirmDialogState) {
+      if (state === shown && state.status === "closing") showNext();
+    },
+    reset,
+  };
 }
 
-export function resetConfirmDialogForTests(): void {
-  listeners.clear();
-  resolvePendingConfirmations(false);
-  publish(idleState);
+const mainQueue = createConfirmDialogQueue();
+const popoutQueues = new WeakMap<Window, typeof mainQueue>();
+
+/** Each window mounts its own host. Unmounting cancels its active and queued questions. */
+export function confirmDialogsFor(view: Window) {
+  if (view === globalThis.window) return mainQueue;
+  let queue = popoutQueues.get(view);
+  if (!queue) {
+    queue = createConfirmDialogQueue();
+    popoutQueues.set(view, queue);
+  }
+  return queue;
+}
+
+function workingWindow() {
+  const { popouts, workingKey } = useThreadPopoutStore.getState();
+  return popouts.find((popout) => popout.key === workingKey)?.window ?? globalThis.window;
+}
+
+/** Undefined means no themed host is available. */
+export function requestConfirmDialog(
+  message: string,
+  options?: ConfirmDialogRequestOptions,
+  view = workingWindow(),
+): Promise<boolean> | undefined {
+  return requestConfirmDialogWithDontAskAgain(message, options, view)?.then(
+    (result) => result.confirmed,
+  );
+}
+
+/** Like `requestConfirmDialog`, but also reports the "don't ask again" checkbox. */
+export function requestConfirmDialogWithDontAskAgain(
+  message: string,
+  options?: ConfirmDialogRequestOptions,
+  view = workingWindow(),
+): Promise<ConfirmDialogResult> | undefined {
+  if (view?.closed) return undefined;
+  return confirmDialogsFor(view).request(message, options);
 }
 
 export function isConfirmDialogActive(): boolean {
-  return state.status !== "idle";
+  return confirmDialogsFor(workingWindow()).read().status !== "idle";
 }
+
+export const resetConfirmDialogForTests = mainQueue.reset;

@@ -1,10 +1,15 @@
+import type {
+  EnvironmentProject,
+  EnvironmentThreadShell,
+} from "@t3tools/client-runtime/state/shell";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { useAtomValue } from "@effect/atom-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { useGT } from "gt-react";
 import { useEffect, useState } from "react";
 
+import { environmentCatalog } from "../../connection/catalog";
 import {
   ensureClientSettingsHydrated,
   useClientSettings,
@@ -19,15 +24,9 @@ import {
   transitionFirstRunGateState,
   type FirstRunGateState,
 } from "../../onboarding/firstRun.logic";
-import {
-  useAllEnvironmentShellsBootstrapped,
-  useProjects,
-  useThreadShells,
-} from "../../state/entities";
-import { useEnvironments } from "../../state/environments";
 import { environmentProjects } from "../../state/projects";
 import { primaryServerConfigAtom, primaryServerWelcomeAtom } from "../../state/server";
-import { environmentShell } from "../../state/shell";
+import { allEnvironmentShellsBootstrappedAtom, environmentShell } from "../../state/shell";
 import { environmentThreadShells } from "../../state/threads";
 import { Button } from "../ui/button";
 
@@ -58,6 +57,14 @@ const workspaceEvidenceLiveAtom = Atom.make((get) => {
   return true;
 }).pipe(Atom.withLabel("web-onboarding-workspace-evidence-live"));
 
+const SETTLED_TRUE_ATOM = Atom.make(true);
+const SETTLED_NULL_ATOM = Atom.make(null);
+const SETTLED_PROJECTS_ATOM = Atom.make<ReadonlyArray<EnvironmentProject>>(Object.freeze([]));
+const SETTLED_THREADS_ATOM = Atom.make<ReadonlyArray<EnvironmentThreadShell>>(Object.freeze([]));
+
+const environmentCatalogReadyAtom = Atom.make(
+  (get) => get(environmentCatalog.catalogValueAtom).isReady,
+).pipe(Atom.withLabel("web-onboarding-catalog-ready"));
 export function FirstRunGate({
   enabled,
   hostedStatic,
@@ -68,24 +75,37 @@ export function FirstRunGate({
   readonly children: React.ReactNode;
 }) {
   const navigate = useNavigate();
-  const pathname = useLocation({ select: (location) => location.pathname });
   const hydrationStatus = useClientSettingsHydrationStatus();
   const hydrated = hydrationStatus === "ready";
   const onboardingCompletedAt = useClientSettings((settings) => settings.onboardingCompletedAt);
-  const bootstrapped = useAllEnvironmentShellsBootstrapped();
-  const { isReady: environmentCatalogReady } = useEnvironments();
-  const projects = useProjects();
-  const threads = useThreadShells(hydrated && onboardingCompletedAt === null);
+  const settled =
+    (!enabled && !hostedStatic) ||
+    (hostedStatic && hydrated) ||
+    (hydrated && onboardingCompletedAt !== null);
+  // Setup opens by itself only from the home route. A direct link, such as
+  // Settings, opens as asked so setup can never lock a user out of the app.
+  const wizardOwnsRoute = useLocation({
+    select: (location) => !settled && location.pathname === "/",
+  });
+  const bootstrapped = useAtomValue(
+    settled ? SETTLED_TRUE_ATOM : allEnvironmentShellsBootstrappedAtom,
+  );
+  const environmentCatalogReady = useAtomValue(
+    settled ? SETTLED_TRUE_ATOM : environmentCatalogReadyAtom,
+  );
+  const projects = useAtomValue(settled ? SETTLED_PROJECTS_ATOM : environmentProjects.projectsAtom);
+  const threads = useAtomValue(
+    settled ? SETTLED_THREADS_ATOM : environmentThreadShells.threadShellsAtom,
+  );
   const simpleMode = useClientSettings((settings) => settings.simpleModeEnabled);
-  const serverConfig = useAtomValue(primaryServerConfigAtom);
-  const serverWelcome = useAtomValue(primaryServerWelcomeAtom);
-  const primaryShellLive = useAtomValue(primaryShellLiveAtom);
-  const workspaceEvidenceLive = useAtomValue(workspaceEvidenceLiveAtom);
+  const serverConfig = useAtomValue(settled ? SETTLED_NULL_ATOM : primaryServerConfigAtom);
+  const serverWelcome = useAtomValue(settled ? SETTLED_NULL_ATOM : primaryServerWelcomeAtom);
+  const primaryShellLive = useAtomValue(settled ? SETTLED_TRUE_ATOM : primaryShellLiveAtom);
+  const workspaceEvidenceLive = useAtomValue(
+    settled ? SETTLED_TRUE_ATOM : workspaceEvidenceLiveAtom,
+  );
   const [gateState, setGateState] = useState<FirstRunGateState>(() => ({
-    decision:
-      (!enabled && !hostedStatic) || (hydrated && onboardingCompletedAt !== null)
-        ? "app"
-        : "pending",
+    decision: settled ? "app" : "pending",
     stalled: false,
   }));
   const { decision, stalled } = gateState;
@@ -168,9 +188,6 @@ export function FirstRunGate({
     return () => window.clearTimeout(timer);
   }, [decision, enabled, hydrated]);
 
-  // Setup opens by itself only from the home route. A direct link, such as
-  // Settings, opens as asked so setup can never lock a user out of the app.
-  const wizardOwnsRoute = pathname === "/";
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- navigates from the home route to /welcome when the gate decides on the wizard
   useEffect(() => {
     if (simpleMode && decision === "wizard" && wizardOwnsRoute) {

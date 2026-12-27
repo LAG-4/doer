@@ -2,7 +2,7 @@
  * ExperimentalConnectionsRoutes - Authenticated host setting for the experimental-connections master
  * switch.
  */
-import { AuthAccessWriteScope, AuthOrchestrationReadScope } from "@t3tools/contracts";
+import { AuthAccessWriteScope, AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
 import {
   EXPERIMENTAL_CONNECTIONS_ROUTE_PATH,
   ExperimentalConnectionsUpdate,

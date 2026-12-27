@@ -1,7 +1,7 @@
 import {
   DESKTOP_APP_ACTIVATION_PROTOCOL_VERSION,
   DesktopAppActivationPlatform,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/desktopAppActivation";
 import * as Schema from "effect/Schema";
 import { FolderPlusIcon } from "lucide-react";
 import { useGT } from "gt-react";
@@ -17,8 +17,12 @@ import { stackedThreadToast } from "../ui/toastHelpers";
 
 const isActivationPlatform = Schema.is(DesktopAppActivationPlatform);
 
+// React bubbles events from portals (an open menu, a dialog) through this zone
+// even though they sit outside it on screen, so only count drags over the sidebar.
 function isFileDrag(event: DragEvent) {
-  return event.dataTransfer.types.includes("Files");
+  return (
+    event.dataTransfer.types.includes("Files") && event.currentTarget.contains(event.target as Node)
+  );
 }
 
 /**
@@ -74,7 +78,7 @@ export function SidebarFolderDrop(props: { children: ReactNode }) {
         stackedThreadToast({
           type: "error",
           title: gt`Could not add "${{ name: folder.name }}"`,
-          description: response?.message ?? gt`T3 Code could not read the folder's path.`,
+          description: response?.message ?? gt`Doer could not read the folder's path.`,
         }),
       );
     }

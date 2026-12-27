@@ -1,13 +1,12 @@
 import { RegistryContext } from "@effect/atom-react";
+import type { AgentSessionProjectCandidate } from "@t3tools/contracts/agentSessions";
 import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
-  EnvironmentId,
-  ProjectId,
-  type AgentSessionProjectCandidate,
   type AuthEnvironmentScope,
   type AuthSessionState,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
@@ -17,7 +16,7 @@ vi.mock("gt-react", async (importOriginal) => {
   return {
     ...original,
     T: ({ children }: { children?: import("react").ReactNode }) => children,
-    useMessages: () => original.mFallback,
+    useMessages: () => original.mSource,
     useGT:
       () =>
       (strings: TemplateStringsArray, ...values: Array<Record<string, unknown>>) =>
@@ -150,7 +149,7 @@ vi.mock("../settings/CodexSetupSection", () => ({
 vi.mock("../settings/providerDriverMeta", () => ({
   providerClients: { get: () => ({ label: "Agent" }) },
 }));
-vi.mock("../settings/providerStatus", () => ({
+vi.mock("@t3tools/client-runtime/provider-status", () => ({
   getProviderSummary: () => ({ headline: "Checking", detail: null }),
 }));
 vi.mock("../ui/button", () => ({ Button: "button" }));

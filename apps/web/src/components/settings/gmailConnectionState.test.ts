@@ -1,4 +1,4 @@
-import type { GmailConnectionStatus } from "@t3tools/contracts";
+import type { GmailConnectionStatus } from "@t3tools/contracts/environmentHttp";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { createGmailConnectionState, resolveGmailHostAccess } from "./gmailConnectionState";
 

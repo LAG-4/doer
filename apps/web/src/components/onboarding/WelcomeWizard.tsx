@@ -1,29 +1,27 @@
-import { T, msg as doerMessage } from "gt-react";
+import { T, msg as doerMessage, useMessages } from "gt-react";
 import { m as resolveDoerMessage } from "~/i18n/messages";
 import { useAuth } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
-import type {
-  AgentSessionProjectCandidate,
-  EnvironmentId,
-  ProjectId,
-  ProviderInstanceId,
-  ScopedProjectRef,
-  ServerConfig,
-  ServerProvider,
-} from "@t3tools/contracts";
+import type { AgentSessionProjectCandidate } from "@t3tools/contracts/agentSessions";
+import {
+  type EnvironmentId,
+  type ProjectId,
+  CommandId,
+  ThreadId,
+} from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import {
+  type ProviderInstanceId,
+  defaultInstanceIdForDriver,
+  ProviderDriverKind,
+} from "@t3tools/contracts/providerInstance";
+import type { ServerConfig, ServerProvider } from "@t3tools/contracts/server";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthTerminalOperateScope,
-  CommandId,
-  defaultInstanceIdForDriver,
-  AuthOrchestrationOperateScope,
-  ProviderDriverKind,
-  ThreadId,
-} from "@t3tools/contracts";
+import { AuthTerminalOperateScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import * as Schema from "effect/Schema";
 import {
   ArrowRightIcon,
@@ -57,7 +55,7 @@ import {
   resolveOnboardingProviderLoginCommand,
   selectOnboardingProvidersByDriver,
 } from "../../onboarding/providerReadiness.logic";
-import { newProjectId, randomUUID } from "../../lib/utils";
+import { newProjectId, randomUUID, cn } from "../../lib/utils";
 import { agentSessionImport } from "../../state/agentSessions";
 import { readProjects, useProjects } from "../../state/entities";
 import { useEnvironments, usePrimaryEnvironment } from "../../state/environments";
@@ -76,12 +74,11 @@ import {
 import { terminalEnvironment } from "../../state/terminal";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { connectPairing } from "../../connection/onboarding";
-import { getProviderSummary } from "../settings/providerStatus";
+import { getProviderSummary } from "@t3tools/client-runtime/provider-status";
 import { providerClients } from "../settings/providerDriverMeta";
 import { ChatGptWelcomeCoordinator } from "../settings/ChatGptWelcomeCoordinator";
 import { AddManagedCodexAccountDialog, CodexSetupSection } from "../settings/CodexSetupSection";
-import { readCodexSetupMode } from "../settings/CodexSetupSection.logic";
-import { buildProviderInstanceUpdatePatch } from "../settings/SettingsPanels.logic";
+import { readCodexSetupMode } from "@t3tools/client-runtime/provider-instance-settings";
 import { TerminalViewport } from "../ThreadTerminalDrawer";
 import { CloudEnvironmentConnectRows } from "../cloud/CloudEnvironmentConnectList";
 import { presentSavedCloudEnvironmentConnection } from "../cloud/cloudEnvironmentConnectionPresentation";
@@ -98,8 +95,7 @@ import { Spinner } from "../ui/spinner";
 import { WizardPanel, WizardSteps, WizardPopup, WizardHeader } from "../ui/wizard";
 import { Dialog } from "../ui/dialog";
 import { toastManager } from "../ui/toast";
-import { cn } from "../../lib/utils";
-import { formatRelativeTime } from "../../timestampFormat";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 
 /**
  * First-run welcome wizard. Rendered over the workspace at `/welcome` on a fresh install (no
@@ -654,10 +650,10 @@ function PairingForm({
             <p className="pt-3 text-sm text-muted-foreground">
               <T>Run this on the computer with your code.</T>
             </p>
-            <CommandBlock command="npx t3 pair" className="mt-2" />
+            <CommandBlock command="npx @lag4/doer-cli pair" className="mt-2" />
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              <T>Start T3 Code first, or run </T>
-              <code className="font-mono">npx t3 serve</code>
+              <T>Start Doer first, or run </T>
+              <code className="font-mono">npx @lag4/doer-cli serve</code>
               <T>. Add</T> <code className="font-mono">--tailscale</code>
               <T> to use your tailnet.</T>
             </p>
@@ -953,21 +949,22 @@ function OnboardingCodexSetup({
     void update({
       environmentId,
       input: {
-        patch: buildProviderInstanceUpdatePatch({
-          settings,
-          instanceId,
-          instance: {
-            ...instance,
-            enabled: true,
-            config: {
-              ...(instance.config !== null && typeof instance.config === "object"
-                ? instance.config
-                : {}),
+        patch: {
+          providerInstances: {
+            ...settings.providerInstances,
+            [instanceId]: {
+              ...instance,
               enabled: true,
-              setupMode,
+              config: {
+                ...(instance.config !== null && typeof instance.config === "object"
+                  ? instance.config
+                  : {}),
+                enabled: true,
+                setupMode,
+              },
             },
           },
-        }),
+        },
       },
     });
   };
@@ -1834,9 +1831,8 @@ function ImportRowMeta({
   readonly threadCount: number;
   readonly lastActiveAt: string | null;
 }) {
-  const relative = lastActiveAt === null ? null : formatRelativeTime(lastActiveAt);
-  // "just now" does not fit the fixed column, so collapse it.
-  const age = relative === null ? "" : relative.suffix === null ? "now" : relative.value;
+  const messages = useMessages();
+  const age = lastActiveAt === null ? "" : formatCompactRelativeTime(lastActiveAt, messages);
   return (
     <span className="ml-auto grid shrink-0 grid-cols-[1rem_1rem_2.5rem_2.25rem] items-center gap-x-1 text-xs text-muted-foreground tabular-nums">
       <span className="flex size-4 items-center justify-center">

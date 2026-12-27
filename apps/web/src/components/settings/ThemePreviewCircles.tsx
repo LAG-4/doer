@@ -1,6 +1,5 @@
-import { msg as doerMessage } from "gt-react";
+import { msg as doerMessage, useGT } from "gt-react";
 import { m as resolveDoerMessage } from "~/i18n/messages";
-import { useGT } from "gt-react";
 import { MoonIcon, SunIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import {

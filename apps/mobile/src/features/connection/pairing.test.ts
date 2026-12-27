@@ -33,7 +33,7 @@ describe("buildPairingUrl", () => {
 
 describe("extractPairingUrlFromQrPayload", () => {
   it.each(["doer", "doer-dev", "doer-preview", "t3code", "t3code-dev", "t3code-preview"])(
-    "unwraps %s mobile deep links that carry an encoded pairing url",
+    "unwraps %s:// deep links that carry an encoded pairing url",
     (scheme) => {
       expect(
         extractPairingUrlFromQrPayload(

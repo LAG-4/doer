@@ -1,11 +1,11 @@
-import { mFallback, msg } from "gt-i18n";
-// @effect-diagnostics globalFetch:off - The browser fetch supplies the connection's HttpClient transport.
+import { mSource, msg } from "gt-i18n";
+// oxlint-disable effecttsgo/global-fetch -- The browser fetch supplies the connection's HttpClient transport.
 import { MicrosoftAction, MicrosoftResponse } from "@t3tools/shared/microsoftConnection";
+import { EnvironmentHttpConflictError } from "@t3tools/contracts/environmentConnectHttp";
 import {
-  EnvironmentHttpConflictError,
   GmailAuthorizationResult,
   GmailConnectionStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environmentHttp";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -54,7 +54,7 @@ const boundConflictMessage = (message: string): string => {
   const trimmed = message.trim();
   return trimmed.length > 0
     ? trimmed.slice(0, 300)
-    : mFallback(msg("Gmail reported a conflict on this computer."));
+    : mSource(msg("Gmail reported a conflict on this computer."));
 };
 
 type GmailEndpointResult<A> =

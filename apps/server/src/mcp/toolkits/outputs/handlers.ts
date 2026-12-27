@@ -1,5 +1,5 @@
 import * as McpToolAccess from "../../McpToolAccess.ts";
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- This boundary needs Node APIs.
 import * as NodeCrypto from "node:crypto";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -18,13 +18,14 @@ const make = Effect.gen(function* () {
     generate: () => Promise<Uint8Array>,
   ) {
     const scope = yield* requireDoerThreadScope;
-    const context = yield* snapshots
-      .getThreadCheckpointContext(scope.threadId)
-      .pipe(
-        Effect.mapError(
-          () => new OutputFailedError({ detail: "This Task's Space could not be loaded." }),
-        ),
-      );
+    const context = yield* snapshots.getThreadCheckpointContext(scope.threadId).pipe(
+      Effect.tapError((cause) =>
+        Effect.logWarning("Could not load the output's thread.", { cause }),
+      ),
+      Effect.mapError(
+        () => new OutputFailedError({ detail: "This Task's Space could not be loaded." }),
+      ),
+    );
     if (Option.isNone(context))
       return yield* new OutputFailedError({ detail: "This Task is no longer available." });
     const bytes = yield* Effect.tryPromise({
@@ -52,6 +53,9 @@ const make = Effect.gen(function* () {
         contents: Buffer.from(bytes).toString("base64"),
       })
       .pipe(
+        Effect.tapError((cause) =>
+          Effect.logWarning("Could not save the generated file.", { cause }),
+        ),
         Effect.mapError(
           () =>
             new OutputFailedError({

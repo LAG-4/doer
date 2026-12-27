@@ -28,6 +28,7 @@ const make = Effect.gen(function* () {
 
   const access = Effect.gen(function* () {
     const scope = yield* McpInvocationContext.requireDoerCapability("gmail").pipe(
+      Effect.tapError((cause) => Effect.logDebug("Gmail access was refused.", { cause })),
       Effect.mapError(
         () => new GmailToolError({ message: "Gmail is off. Enable it in Settings → Tools." }),
       ),
@@ -86,6 +87,9 @@ const make = Effect.gen(function* () {
     const confirmation = yield* McpClientInput.askApproval({ key, state, message });
     yield* loadCaller().pipe(
       Effect.flatMap(assertLiveCaller),
+      Effect.tapError((cause) =>
+        Effect.logDebug("The task stopped while awaiting Gmail approval.", { cause }),
+      ),
       Effect.mapError(
         () =>
           new GmailToolError({

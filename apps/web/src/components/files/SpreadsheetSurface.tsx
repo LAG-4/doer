@@ -1,6 +1,6 @@
 import { T, msg as doerMessage } from "gt-react";
 import { m as resolveDoerMessage } from "~/i18n/messages";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   base64ToBytes,
   bytesToBase64,
@@ -269,7 +269,6 @@ export function SpreadsheetSurface({
     cwd,
     relativePath,
     onPendingChange,
-    binaryEncoding: "base64",
     onSaved: handleSaved,
     onSaveError: handleSaveError,
   });

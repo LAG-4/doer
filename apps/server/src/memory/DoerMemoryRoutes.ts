@@ -1,15 +1,12 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- This boundary needs Node APIs.
 /**
  * DoerMemoryRoutes - Authenticated Settings UI routes for saved memories. Space writes always carry
  * the entry's project id and are rejected when it does not match, so a caller cannot read or write
  * another Space by id.
  */
 import * as NodeCrypto from "node:crypto";
-import {
-  AuthOrchestrationOperateScope,
-  AuthOrchestrationReadScope,
-  ProjectId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   DOER_MEMORY_MAX_CONTENT_CHARS,
   DOER_MEMORY_MAX_COUNT_PER_SCOPE,
