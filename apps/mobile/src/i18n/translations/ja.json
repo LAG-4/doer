@@ -7347,6 +7347,8 @@
   "c404674ac931b4cd": "接続中…",
   "90f46dbf8782cfde": "接続",
   "1787dd2b8d4ac56f": "デバイスを接続",
+  "9c75bf9b23846076": "詳細モードで利用できます",
+  "713df371c0c01aee": "Turn off Simple Mode in Settings → Labs to use this feature.",
   "f86e230035fbc5eb": "Issue を絞り込む",
   "34bb3200495d37ad": "プルリクエストを絞り込む",
   "51e4c77f8ed218f0": [["list", "select", { "other": "Issue ビューを適用できませんでした", "pullRequest": "PR ビューを適用できませんでした" }]],

@@ -6402,6 +6402,8 @@
   "c404674ac931b4cd": "正在连接…",
   "90f46dbf8782cfde": "连接",
   "1787dd2b8d4ac56f": "连接设备",
+  "9c75bf9b23846076": "可在高级模式下使用",
+  "713df371c0c01aee": "Turn off Simple Mode in Settings → Labs to use this feature.",
   "f86e230035fbc5eb": "筛选 issue",
   "34bb3200495d37ad": "筛选 PR",
   "51e4c77f8ed218f0": [["list", "select", { "other": "无法应用 issue 视图", "pullRequest": "无法应用 PR 视图" }]],

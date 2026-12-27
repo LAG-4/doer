@@ -20,6 +20,8 @@ export default defineConfig({
   test: {
     ...testWorkerLimit(),
     environment: "node",
+    // The routing benchmark takes 3-4 seconds on GitHub's machines.
+    testTimeout: 15_000,
     include: ["src/**/*.test.ts", "stories/**/*.story.ts", "benchmarks/**/*.test.ts"],
     setupFiles: [
       "../shared/src/testing/i18n.ts",
