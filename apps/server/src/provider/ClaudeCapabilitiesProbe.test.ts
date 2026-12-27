@@ -161,7 +161,7 @@ it.effect("keeps slash commands whose argument hint Claude Code sends as an arra
       }),
     );
     const snapshot = yield* probeClaudeWorkspaceSnapshot(
-      yield* decodeClaudeSettings({ binaryPath }),
+      yield* decodeClaudeSettings({ binaryPath, enabled: true }),
       makeMachineSnapshot(),
       workspace,
       { PATH: hostPath, HOME: workspace },

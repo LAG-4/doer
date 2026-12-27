@@ -236,7 +236,9 @@ describe("guided Task lifecycle", () => {
     mount();
     click("Compare reports");
     expect(button("Review Task").props.disabled).toBe(true);
-    act(() => useComposerDraftStore.getState().addFiles(target, [file("before"), file("after")]));
+    act(() => {
+      useComposerDraftStore.getState().addFiles(target, [file("before"), file("after")]);
+    });
     click("Review Task");
     expect(button("Compare reports").props.disabled).toBe(true);
     uploadState.uploadsByImageId = {

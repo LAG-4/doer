@@ -115,10 +115,10 @@ it.layer(layerTest)("doer uninstall command", (it) => {
           yield* fs.writeFileString(executable, "", { mode: 0o755 });
         }
         const binDir = path.join(home, ".local/bin");
-        const launcher = path.join(binDir, "t3");
+        const launcher = path.join(binDir, "doer");
         yield* fs.makeDirectory(binDir, { recursive: true });
         yield* fs.symlink(installed, launcher);
-        const alias = path.join(home, "alias-bin/t3");
+        const alias = path.join(home, "alias-bin/doer");
         yield* fs.makeDirectory(path.dirname(alias), { recursive: true });
         yield* fs.symlink(launcher, alias);
         const bootServiceLayer = BootService.layer({

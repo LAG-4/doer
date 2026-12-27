@@ -25,7 +25,7 @@ import {
   mapCodexModelCapabilities,
 } from "./CodexProvider.ts";
 
-const defaultCodexSettings = Schema.decodeSync(CodexSettings)({});
+const defaultCodexSettings = Schema.decodeSync(CodexSettings)({ enabled: true });
 
 function makeFakeCodexAppServers(sound = false) {
   const helpers: Array<{

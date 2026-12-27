@@ -767,7 +767,7 @@ it.layer(
         const { binaryPath } = yield* writeFakeCodexCli(
           [`if [ "$1" = "--version" ]; then echo 0.174.0; exit 0; fi`, `exit 1`].join("\n"),
         );
-        const settings = decodeCodexSettings({ binaryPath });
+        const settings = decodeCodexSettings({ binaryPath, enabled: true });
 
         const status = yield* checkCodexProviderStatus(settings);
 
@@ -789,7 +789,9 @@ it.layer(
           ].join("\n"),
         );
 
-        const status = yield* checkCodexProviderStatus(decodeCodexSettings({ binaryPath }));
+        const status = yield* checkCodexProviderStatus(
+          decodeCodexSettings({ binaryPath, enabled: true }),
+        );
 
         assert.strictEqual(status.status, "error");
         assert.strictEqual(status.version, null);

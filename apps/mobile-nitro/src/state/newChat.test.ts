@@ -295,7 +295,13 @@ it("starts a new chat on the model and options the last one was sent with", asyn
     models: [{ slug: model, name: model, isCustom: false, isDefault: true, capabilities: null }],
   });
   saved.config = {
-    settings: DEFAULT_SERVER_SETTINGS,
+    settings: {
+      ...DEFAULT_SERVER_SETTINGS,
+      providerInstances: {
+        codex: { driver: "codex", enabled: true },
+        claudeAgent: { driver: "claudeAgent", enabled: true },
+      },
+    },
     providers: [provider("codex", "gpt-5"), provider("claudeAgent", "fable")],
   };
   await send({ threadId: "picked" });

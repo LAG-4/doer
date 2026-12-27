@@ -53,7 +53,8 @@ export const make = Effect.fn("make")(function* (stateDir: string) {
         ),
       ),
   );
-  return {
+  // Widened, so callers can ask for the optional operations folders do not have.
+  const checkpoints: VcsCheckpointOps = {
     captureCheckpoint: (input) =>
       resolve(input.cwd).pipe(Effect.flatMap((history) => history.captureCheckpoint(input))),
     resolveCleanHead: () => Effect.succeed(null),
@@ -79,5 +80,6 @@ export const make = Effect.fn("make")(function* (stateDir: string) {
       resolve(input.cwd).pipe(Effect.flatMap((history) => history.listAuthoredPaths(input))),
     deleteCheckpointRefs: (input) =>
       resolve(input.cwd).pipe(Effect.flatMap((history) => history.deleteCheckpointRefs(input))),
-  } satisfies VcsCheckpointOps;
+  };
+  return checkpoints;
 });

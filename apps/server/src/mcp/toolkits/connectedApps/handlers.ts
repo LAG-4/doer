@@ -5,7 +5,6 @@ import * as NodeCrypto from "node:crypto";
 import * as Option from "effect/Option";
 import { DoerTaskContext as ProjectionSnapshotQuery } from "../../../memory/DoerTaskContext.ts";
 import { WorkspaceFileSystem } from "../../../workspace/WorkspaceFileSystem.ts";
-// oxlint-disable effecttsgo/global-date-in-effect, effecttsgo/prefer-schema-over-json -- Dates come from an outside service.
 import * as Effect from "effect/Effect";
 import { MicrosoftConnection } from "../../../connectedApps/MicrosoftConnection.ts";
 import * as ExperimentalConnections from "../../../integrations/ExperimentalConnections.ts";

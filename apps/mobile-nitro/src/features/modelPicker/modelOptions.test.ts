@@ -18,7 +18,7 @@ const makeConfig = (hiddenModels: ReadonlyArray<string>) =>
       },
     ],
     settings: {
-      providerInstances: {},
+      providerInstances: { codex: { enabled: true, driver: "codex" } },
       projectSettingsOverrides: {},
       providerModelPreferences: { codex: { hiddenModels, modelOrder: [] } },
     },
@@ -73,6 +73,7 @@ describe("buildModelOptions", () => {
       settings: {
         providerInstances: {
           acpRegistry_devin: { enabled: true, driver: "acpRegistry" },
+          codex: { enabled: true, driver: "codex" },
         },
         projectSettingsOverrides: {},
         providerModelPreferences: {},
