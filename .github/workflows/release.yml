@@ -109,13 +109,20 @@ jobs:
             echo "make_latest=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # Release notes start at the last release people could download. A tag whose
+      # release failed never shipped, so tags alone would skip its changes.
       - id: previous_tag
         name: Resolve previous release tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_TAG: ${{ steps.release_meta.outputs.tag }}
         run: |
-          node scripts/resolve-previous-release-tag.ts \
-            --channel "${{ steps.release_meta.outputs.release_channel }}" \
-            --current-tag "${{ steps.release_meta.outputs.tag }}" \
-            --github-output
+          previous="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 \
+            --exclude-drafts --exclude-pre-releases --json tagName \
+            --jq '[.[].tagName | select(test("^v[0-9]+[.][0-9]+[.][0-9]+$") and . != env.CURRENT_TAG)][0] // ""')"
+          echo "Previous release: ${previous:-none}"
+          echo "previous_tag=$previous" >> "$GITHUB_OUTPUT"
 
       # Share only the verification results, not the large registry metadata cache.
       - name: Upload dependency verification
