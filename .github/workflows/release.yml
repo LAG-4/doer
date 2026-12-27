@@ -314,8 +314,9 @@ jobs:
     if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.quality.result == 'success' && needs.build_wsl_runtime.result == 'success' }}
     runs-on: ${{ matrix.runner }}
     # Native rebuilds (Rust, node-gyp, VS setup) are slow on free runners;
-    # give Windows especially plenty of headroom.
-    timeout-minutes: 60
+    # give Windows and Intel Macs especially plenty of headroom. Setup alone can
+    # take 17 minutes on an Intel Mac, and notarization waits up to 20 more.
+    timeout-minutes: 120
     env:
       DOER_RELEASE_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.DOER_GMAIL_PUBLIC_READY == 'true' && secrets.DOER_RELEASE_GOOGLE_OAUTH_CLIENT_ID || '' }}
       DOER_RELEASE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ vars.DOER_GMAIL_PUBLIC_READY == 'true' && secrets.DOER_RELEASE_GOOGLE_OAUTH_CLIENT_SECRET || '' }}
