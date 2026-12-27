@@ -87,7 +87,9 @@ it.effect.each([
       for (const version of ["1.0.0", "1.1.0"]) {
         const file = exe(version);
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-        yield* fs.writeFileString(file, `console.log('${version}');\n`, { mode: 0o755 });
+        yield* fs.writeFileString(file, `#!/usr/bin/env node\nconsole.log('${version}');\n`, {
+          mode: 0o755,
+        });
       }
       yield* fs.makeDirectory(path.dirname(installed), { recursive: true });
       yield* fs.symlink(exe("1.0.0"), installed);

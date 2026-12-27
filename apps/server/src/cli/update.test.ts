@@ -263,8 +263,9 @@ it.layer(NodeServices.layer)("doer update launcher", (it) => {
       const home = path.join(root, "home");
       const alias = path.join(root, "home-link");
       const baseDir = symlinked ? alias : home;
-      const oldExe = path.join(home, "runtime/versions/1.0.0/t3");
-      const newExe = path.join(baseDir, "runtime/versions/2.0.0/t3");
+      const entry = "node_modules/@lag4/doer-cli/dist/bin.mjs";
+      const oldExe = path.join(home, "runtime/versions/1.0.0", entry);
+      const newExe = path.join(baseDir, "runtime/versions/2.0.0", entry);
       const launcher = path.join(root, "bin/doer");
       yield* fs.makeDirectory(home);
       if (symlinked) yield* fs.symlink(home, alias);
