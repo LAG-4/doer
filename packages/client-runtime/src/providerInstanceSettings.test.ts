@@ -61,7 +61,7 @@ describe("project scoped enablement", () => {
   const first = ProjectId.make("project-a");
   const second = ProjectId.make("project-a-worktree");
   const settings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides"> = {
-    providerInstances: {},
+    providerInstances: { [instanceId]: { driver, enabled: true } },
     projectSettingsOverrides: {
       [second]: { providerInstances: { [instanceId]: { enabled: false } } },
     },

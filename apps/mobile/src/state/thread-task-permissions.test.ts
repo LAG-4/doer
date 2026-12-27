@@ -556,7 +556,12 @@ describe("mobile task permissions", () => {
     const claude = ProviderInstanceId.make("claudeAgent");
     state.serverConfig = {
       ...state.serverConfig,
-      settings: DEFAULT_SERVER_SETTINGS,
+      settings: {
+        ...DEFAULT_SERVER_SETTINGS,
+        providerInstances: {
+          [claude]: { driver: ProviderDriverKind.make("claudeAgent"), enabled: true },
+        },
+      },
       providers: [
         {
           instanceId: ProviderInstanceId.make("codex"),

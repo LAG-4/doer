@@ -11,6 +11,15 @@ const codex = ProviderInstanceId.make("codex");
 const claude = ProviderInstanceId.make("claudeAgent");
 const projectId = ProjectId.make("project");
 
+// Doer ships with Codex and Claude off until the user turns them on.
+const enabledSettings = {
+  ...DEFAULT_SERVER_SETTINGS,
+  providerInstances: {
+    [codex]: { driver: "codex", enabled: true },
+    [claude]: { driver: "claudeAgent", enabled: true },
+  },
+};
+
 const provider = (instanceId: ProviderInstanceId, models: ReadonlyArray<object>, extra = {}) => ({
   instanceId,
   driver: instanceId === codex ? "codex" : "claudeAgent",
@@ -26,7 +35,7 @@ describe("scheduledTaskDefaultModel", () => {
   const projectSelection = { instanceId: codex, model: "project-model" };
   const config = {
     settings: {
-      ...DEFAULT_SERVER_SETTINGS,
+      ...enabledSettings,
       defaultModelSelection: { instanceId: codex, model: "environment-model" },
     },
     providers: [
@@ -56,7 +65,7 @@ describe("scheduledTaskDefaultModel", () => {
     const saved = { instanceId: antigravity, model: ANTIGRAVITY_DEFAULT_MODEL };
     const withAlias = {
       settings: {
-        ...DEFAULT_SERVER_SETTINGS,
+        ...enabledSettings,
         defaultModelSelection: saved,
         providerInstances: { [antigravity]: { driver: "antigravity", enabled: true } },
       },
@@ -76,7 +85,7 @@ describe("scheduledTaskDefaultModel", () => {
   it("skips defaults and models a new task could not run or the picker hides", () => {
     const drifted = {
       settings: {
-        ...DEFAULT_SERVER_SETTINGS,
+        ...enabledSettings,
         defaultModelSelection: { instanceId: claude, model: "opus" },
         providerModelPreferences: { [codex]: { hiddenModels: ["hidden"], modelOrder: [] } },
       },
@@ -99,7 +108,7 @@ describe("scheduledTaskDefaultModel", () => {
     const withSavedDefault = (isCustom: boolean) =>
       ({
         settings: {
-          ...DEFAULT_SERVER_SETTINGS,
+          ...enabledSettings,
           defaultModelSelection: { instanceId: codex, model: "hidden" },
           providerModelPreferences: { [codex]: { hiddenModels: ["hidden"], modelOrder: [] } },
         },
