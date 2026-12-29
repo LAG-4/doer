@@ -325,7 +325,7 @@ jobs:
       matrix:
         include:
           - label: macOS arm64
-            runner: macos-15
+            runner: macos-26
             platform: mac
             target: dmg
             arch: arm64
@@ -382,7 +382,7 @@ jobs:
         env:
           pnpm_config_cache_dir: ${{ runner.temp }}/pnpm-metadata
 
-      # The Apple Speech helper needs the macOS 26 SDK. These images default to Xcode 16.4.
+      # The Apple Speech helper needs the macOS 26 SDK. The Intel image defaults to Xcode 16.4.
       - name: Select Xcode 26
         if: matrix.platform == 'mac'
         shell: bash
@@ -761,10 +761,12 @@ jobs:
     needs: [preflight, quality, build]
     if: ${{ !failure() && !cancelled() && needs.preflight.result == 'success' && needs.quality.result == 'success' && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
-    # Building takes a few minutes, and npm scanning can hold the package back for up to 45.
-    timeout-minutes: 60
+    # Building takes a few minutes, and npm scanning can hold the package back for up to 90.
+    timeout-minutes: 120
     permissions:
       contents: read
+      # npm trusted publishing: pnpm trades this for a short-lived publish token.
+      id-token: write
     env:
       NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       DOER_RELEASE_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.DOER_GMAIL_PUBLIC_READY == 'true' && secrets.DOER_RELEASE_GOOGLE_OAUTH_CLIENT_ID || '' }}
@@ -813,11 +815,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${NODE_AUTH_TOKEN:-}" ]]; then
-            echo "NPM_TOKEN secret is not set. Create a granular npm access token for the doer-cli package and add it as the NPM_TOKEN repo secret." >&2
-            exit 1
+          # Used only when npm does not accept this workflow as a trusted publisher.
+          if [[ -n "${NODE_AUTH_TOKEN:-}" ]]; then
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > ~/.npmrc
           fi
-          printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > ~/.npmrc
           node apps/server/scripts/cli.ts publish --tag "${{ needs.preflight.outputs.cli_dist_tag }}" --verbose
 
       - name: Wait for public CLI availability

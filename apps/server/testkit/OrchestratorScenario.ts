@@ -225,6 +225,11 @@ function scenarioCommands(scenario: OrchestratorV2Scenario): ReadonlyArray<Orche
 const findPendingRuntimeRequest = (projection: OrchestrationV2ThreadProjection) =>
   projection.runtimeRequests.find((request) => request.status === "pending");
 
+const hasQuestionItem = (projection: OrchestrationV2ThreadProjection, requestId: string) =>
+  projection.turnItems.some(
+    (item) => item.type === "user_input_request" && item.requestId === requestId,
+  );
+
 // A run completes before its turn-end checkpoint capture; the scenario settles after both.
 const hasActiveRun = (projection: OrchestrationV2ThreadProjection) =>
   projection.runs.some(
@@ -321,6 +326,8 @@ export function runOrchestratorV2Scenario(
 
       const waitForPendingRuntimeRequest = (
         threadId: ThreadId,
+        // Adapters store a question's request before its item, so answers must wait for both.
+        requireQuestionItem: boolean,
         attemptsRemaining = SCENARIO_WAIT_ATTEMPTS,
         deadlineAt = scenarioWaitDeadline(),
       ): Effect.Effect<
@@ -331,7 +338,10 @@ export function runOrchestratorV2Scenario(
         Effect.gen(function* () {
           const projection = yield* orchestrator.getThreadProjection(threadId);
           const request = findPendingRuntimeRequest(projection);
-          if (request !== undefined) {
+          if (
+            request !== undefined &&
+            (!requireQuestionItem || hasQuestionItem(projection, request.id))
+          ) {
             return request;
           }
           if (scenarioWaitExhausted(attemptsRemaining, deadlineAt)) {
@@ -342,7 +352,12 @@ export function runOrchestratorV2Scenario(
             });
           }
           yield* yieldToRuntime;
-          return yield* waitForPendingRuntimeRequest(threadId, attemptsRemaining - 1, deadlineAt);
+          return yield* waitForPendingRuntimeRequest(
+            threadId,
+            requireQuestionItem,
+            attemptsRemaining - 1,
+            deadlineAt,
+          );
         });
 
       const waitForThreadIdle = (
@@ -733,7 +748,10 @@ export function runOrchestratorV2Scenario(
             capturedShellSnapshots.set(step.key, yield* orchestrator.getShellSnapshot());
             break;
           case "respond_to_next_runtime_request": {
-            const request = yield* waitForPendingRuntimeRequest(step.threadId);
+            const request = yield* waitForPendingRuntimeRequest(
+              step.threadId,
+              step.answers !== undefined,
+            );
             // Fixture inputs are shared across providers, so they carry every provider's question ids.
             const questionIds = new Set(
               (yield* orchestrator.getThreadProjection(step.threadId)).turnItems.flatMap((item) =>
@@ -743,8 +761,8 @@ export function runOrchestratorV2Scenario(
               ),
             );
             const answers =
-              step.answers === undefined || questionIds.size === 0
-                ? step.answers
+              step.answers === undefined
+                ? undefined
                 : Object.fromEntries(
                     Object.entries(step.answers).filter(([questionId]) =>
                       questionIds.has(questionId),

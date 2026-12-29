@@ -88,10 +88,11 @@ interface CodexSetupSectionProps {
   readonly environmentId: EnvironmentId;
   readonly instanceId: ProviderInstanceId;
   readonly provider: ServerProvider | undefined;
-  readonly mode: "managed" | "existing";
   readonly enabled: boolean;
   readonly readOnly?: boolean;
-  readonly onModeChange: (mode: "managed" | "existing") => void;
+  /** First-run setup also offers ChatGPT to a CLI connection, and the CLI back. */
+  readonly mode?: "managed" | "existing";
+  readonly onModeChange?: (mode: "managed" | "existing") => void;
   readonly autoStart?: boolean;
   readonly onAutoStartConsumed?: () => void;
   readonly onSignInCancelled?: (() => void) | undefined;
@@ -112,7 +113,7 @@ export function CodexSetupSection(props: CodexSetupSectionProps) {
               size="sm"
               disabled={props.readOnly}
               onClick={() => {
-                props.onModeChange("managed");
+                props.onModeChange?.("managed");
               }}
             >
               <T>Set up with ChatGPT</T>
@@ -159,14 +160,11 @@ export function AddManagedCodexAccountDialog({
           environmentId={environmentId}
           instanceId={instanceId}
           provider={provider}
-          mode="managed"
           enabled
           readOnly={!canManageProviders}
           autoStart
           onAutoStartConsumed={noop}
-          onModeChange={noop}
           onSignInCancelled={onClose}
-          allowExistingCli={false}
         />
       )}
     />
@@ -182,12 +180,10 @@ function ManagedCodexSetup({
   onModeChange,
   autoStart,
   onAutoStartConsumed,
-  allowExistingCli = true,
   onSignInCancelled,
 }: CodexSetupSectionProps & {
   readonly autoStart: boolean;
   readonly onAutoStartConsumed: () => void;
-  readonly allowExistingCli?: boolean;
 }) {
   const resolveMessage = useMessages();
   const gt = useGT();
@@ -910,7 +906,7 @@ function ManagedCodexSetup({
                 >
                   {hasSavedAccount ? gt`Reconnect account` : gt`Continue with ChatGPT`}
                 </ChatGptConnectionButton>
-                {allowExistingCli ? (
+                {onModeChange ? (
                   <Button
                     size="sm"
                     variant="ghost"

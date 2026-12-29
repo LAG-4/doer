@@ -17,11 +17,13 @@ How Doer ships to users, for free. Agent-oriented rules live in
 
 ## One-time setup
 
-1. **npm token**: on npmjs.com create a granular access token with publish
-   access for the `@lag4/doer-cli` package (scope it to "All packages" until the
-   first publish creates `@lag4/doer-cli`, then narrow it). Add it as the
-   `NPM_TOKEN` secret in the GitHub repo (Settings → Secrets → Actions).
-   Without it, `publish_cli` fails and no GitHub Release ships.
+1. **npm trusted publisher**: on npmjs.com open `@lag4/doer-cli` → Settings →
+   Trusted Publisher and add GitHub Actions twice: user `LAG-4`, repository
+   `doer`, workflow `release.yml`, then the same for
+   `publish-release-assets.yml`. Allow `npm publish` for both. npm drops a
+   connection that has not published within 2 days, so add each one right
+   before its first use. An `NPM_TOKEN` repo secret, if set, is only a fallback.
+   With neither, `publish_cli` fails and no GitHub Release ships.
 2. **Vercel**: the marketing site deploys from the repo (production tracks
    `lite`). Point `doer.lagaryan.click` at the production deployment
    (via Cloudflare as today).

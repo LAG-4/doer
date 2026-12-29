@@ -25,6 +25,7 @@ import { setThreadFindSelection } from "./threadFindStore";
 import { isInsideComposerFloatingLayer } from "./composerEventScope";
 import {
   ESCAPE_LAYER_SELECTOR,
+  isComposerBehindModal,
   shouldTypeToFocusComposer,
   threadFindTakesEscape,
   TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR,
@@ -281,6 +282,11 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     )
       return;
     if (isRightPanelShortcutBlockedByContextMenu(command)) return;
+    if (
+      (COMPOSER_SHORTCUT_COMMANDS.has(command) || command === "composer.cycleHost") &&
+      isComposerBehindModal(doc, { embedded: false })
+    )
+      return;
     const isBlockedByOpenLayer =
       command === "rightPanel.close" ||
       command === "rightPanel.toggle" ||
@@ -355,6 +361,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       (isInsideComposerFloatingLayer(event.target) ||
         (event.target instanceof Node && composerElement?.contains(event.target)))
     ) {
+      if (isComposerBehindModal(pane.ownerDocument, { embedded: true })) return;
       run = composerShortcutCommands(input.composerRef, input.branchToolbarRef)[command];
     }
     if (!run || run({ event, terminalFocusOwner: null }) === false) return;

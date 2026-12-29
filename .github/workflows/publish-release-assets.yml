@@ -29,6 +29,8 @@ permissions:
   contents: write
   # Reading artifacts that belong to a different workflow run.
   actions: read
+  # npm trusted publishing: pnpm trades this for a short-lived publish token.
+  id-token: write
 
 concurrency:
   group: release-stable
@@ -38,7 +40,7 @@ jobs:
   publish_assets:
     name: Publish release assets
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       DOER_RELEASE_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.DOER_GMAIL_PUBLIC_READY == 'true' && secrets.DOER_RELEASE_GOOGLE_OAUTH_CLIENT_ID || '' }}
@@ -218,11 +220,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${NODE_AUTH_TOKEN:-}" ]]; then
-            echo "NPM_TOKEN is required before desktop release publication." >&2
-            exit 1
+          # Used only when npm does not accept this workflow as a trusted publisher.
+          if [[ -n "${NODE_AUTH_TOKEN:-}" ]]; then
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > ~/.npmrc
           fi
-          printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > ~/.npmrc
           node apps/server/scripts/cli.ts publish --tag latest --verbose
 
       - name: Wait for public CLI availability
