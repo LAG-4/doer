@@ -1713,6 +1713,7 @@ it("the context meter drops Claude's limit when Codex is picked, before any mess
       ...DEFAULT_CLIENT_SETTINGS,
       onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
       threadDetailsItems: { context: true },
+      simpleModeEnabled: false,
     }),
   );
   const toggleDetails = page.getByRole("button", { name: "Toggle thread details panel" });

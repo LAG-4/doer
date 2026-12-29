@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
+import { advancedMode } from "../../../test/advancedMode";
 import { act, render } from "../../../test/render";
 
 const state = vi.hoisted(() => ({
@@ -345,6 +346,7 @@ describe("EnvironmentProviderSettings routing", () => {
   });
 
   it("switches a ChatGPT connection to the Codex CLI in the folder it already uses", async () => {
+    using _advanced = advancedMode();
     await setup();
     const codex = ProviderDriverKind.make("codex");
     state.settings = {

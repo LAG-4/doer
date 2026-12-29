@@ -319,6 +319,7 @@ describe("CommandPalette open intents", () => {
       opens: "/local/alpha-12",
     },
   ])("Enter before the rows follow the text $name", async (row) => {
+    using _advanced = advancedMode();
     const { settled = "", text, hover, opens } = row;
     setup({ projects: [makeProject("server")], threads: makeSearchableThreads(20) });
     await using screen = await render(<CommandPalette>{null}</CommandPalette>);
