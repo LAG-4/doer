@@ -285,8 +285,8 @@ No store release workflows, Clerk/relay, Discord, or AUR. Operator checklist:
   upstream merge re-adds any of them, delete them again.
 - **npm CLI**: package `@lag4/doer-cli`, binaries `doer` + `doer-cli` — both bin
   entries must exist or `npx @lag4/doer-cli` breaks. First publish auto-creates the
-  package; auth is the `NPM_TOKEN` repo secret (granular token, publish
-  scope). `publish_cli` must stay before `release` in `needs` — servers
+  package; auth is npm trusted publishing for `release.yml` and
+  `publish-release-assets.yml`, with the `NPM_TOKEN` repo secret as a fallback. `publish_cli` must stay before `release` in `needs` — servers
   self-update to the exact client version, so the npm package must exist
   before desktop artifacts ship.
 - **Identity rules**: desktop app ID `click.lagaryan.doer`, URL schemes

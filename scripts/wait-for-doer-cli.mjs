@@ -9,8 +9,8 @@ NodeAssert.match(
 
 // npm scans accepted publishes before they become installable:
 // https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/
-// The 0.1.19 scan took 20 minutes and 34 seconds.
-const deadline = Date.now() + 45 * 60 * 1000;
+// The 0.1.19 scan took 20 minutes and the 0.1.20 scan 57.
+const deadline = Date.now() + 90 * 60 * 1000;
 while (true) {
   const response = await fetch(
     "https://registry.npmjs.org/@lag4%2fdoer-cli?availability=" + Date.now(),
