@@ -631,7 +631,7 @@ it.layer(
       ({ reasoningEffort, expected }) =>
         Effect.gen(function* () {
           const status = yield* checkCodexProviderStatus(
-            decodeCodexSettings({ customModels: ["private-model"] }),
+            decodeCodexSettings({ customModels: ["private-model"], enabled: true }),
             () => Effect.succeed(makeCodexProbeSnapshot({ reasoningEffort })),
           );
           const defaults = status.models.map((model) => {
