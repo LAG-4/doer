@@ -172,6 +172,8 @@ const initGitRepo = (cwd: string, files: Record<string, string>) =>
 const makeRealGitRollbackLayer = (options: {
   readonly worktreesDir: string;
   readonly instanceId: ProviderInstanceId;
+  /** Snapshots folders that are not repositories, as the server does. */
+  readonly ordinaryFolders?: boolean;
   readonly onRollbackThread?: () => Effect.Effect<void>;
 }) => {
   const databaseLayer = SqlitePersistence.layerMemory;
@@ -196,10 +198,11 @@ const makeRealGitRollbackLayer = (options: {
     Layer.provide(gitDriverLayer),
     Layer.provide(NodeServices.layer),
   );
-  const checkpointStoreLayer = Layer.fresh(CheckpointStore.layer).pipe(
-    Layer.provide(vcsLayer),
-    Layer.provide(Layer.merge(NodeCrypto.layer, NodeServices.layer)),
-  );
+  const checkpointStoreLayer = Layer.fresh(
+    options.ordinaryFolders === true
+      ? CheckpointStore.layer.pipe(Layer.provide(serverConfigLayer))
+      : CheckpointStore.layer,
+  ).pipe(Layer.provide(vcsLayer), Layer.provide(Layer.merge(NodeCrypto.layer, NodeServices.layer)));
   const checkpointsLayer = Layer.fresh(CheckpointService.layer).pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -497,6 +500,7 @@ it.effect.each([
           .execute({ threadId, providerThreadId, checkpointId, scopeId, restoreFiles })
           .pipe(Effect.flip);
         assert.equal(error.reason, "shared-workspace");
+        assert.equal(CheckpointRollbackService.rollbackFailureClientMessage(error), error.message);
         assert.equal(providerRollbackCalls, 0);
         assert.equal(yield* fs.readFileString(otherFile), "other thread's uncommitted work");
       } else {
@@ -1096,4 +1100,190 @@ it.effect(
         );
       }).pipe(Effect.provide(layerTest));
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.effect.each([
+  { mode: "missing-ref", restoreFiles: true },
+  { mode: "index-lock", restoreFiles: true },
+  { mode: "conversation-only", restoreFiles: false },
+] as const)(
+  "validates restore preconditions before provider rollback, mode=$mode",
+  ({ mode, restoreFiles }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const parent = yield* fs.realPath(
+        yield* fs.makeTempDirectoryScoped({ prefix: `t3-v2-restore-${mode}-` }),
+      );
+      const repoDir = path.join(parent, "repo");
+      const worktreesDir = path.join(parent, "worktrees");
+      const worktreePath = path.join(worktreesDir, "worktree");
+      const readme = path.join(worktreePath, "README.md");
+      const threadId = ThreadId.make(`restore-${mode}`);
+      const providerThreadId = ProviderThreadId.make("restore-provider");
+      const instanceId = ProviderInstanceId.make("restore-instance");
+      const checkpointId = CheckpointId.make("restore-checkpoint");
+      const scopeId = CheckpointScopeId.make("restore-scope");
+      let providerRollbackCalls = 0;
+
+      yield* Effect.gen(function* () {
+        const git = yield* initGitRepo(repoDir, { "README.md": "start\n" });
+        yield* fs.makeDirectory(worktreesDir, { recursive: true });
+        yield* git("worktree", "add", "-b", "feature", worktreePath);
+        yield* seedRealGitRollbackThread({
+          prefix: mode,
+          threadId,
+          projectId: ProjectId.make("restore-project"),
+          workspaceRoot: repoDir,
+          instanceId,
+          providerThreadId,
+          providerSessionId: ProviderSessionId.make("restore-session"),
+          scopeId,
+          checkpointId,
+          worktreePath,
+          branch: "feature",
+        });
+
+        const baselineRef = yield* CheckpointService.checkpointRefForScopeOrdinal({
+          scopeId,
+          ordinalWithinScope: 0,
+        });
+        if (mode === "missing-ref" || mode === "conversation-only") {
+          yield* git("update-ref", "-d", baselineRef);
+        }
+        let indexLockPath: string | undefined;
+        if (mode === "index-lock" || mode === "conversation-only") {
+          indexLockPath = path.join(repoDir, ".git", "worktrees", "worktree", "index.lock");
+          yield* fs.writeFileString(indexLockPath, "locked");
+        }
+        yield* fs.writeFileString(readme, "dirty\n");
+
+        const service = yield* CheckpointRollbackService.CheckpointRollbackServiceV2;
+        const input = { threadId, providerThreadId, checkpointId, scopeId, restoreFiles };
+        if (!restoreFiles) {
+          yield* service.execute(input);
+          assert.equal(providerRollbackCalls, 1);
+          assert.equal(yield* fs.readFileString(readme), "dirty\n");
+          return;
+        }
+
+        const error = yield* service.execute(input).pipe(Effect.flip);
+        assert.equal(error.reason, "unexpected-failure");
+        assert.equal(
+          CheckpointRollbackService.rollbackFailureClientMessage(error),
+          mode === "index-lock"
+            ? VcsProcess.GIT_INDEX_LOCKED_DETAIL
+            : CheckpointRollbackService.ROLLBACK_FAILED_MESSAGE,
+        );
+        assert.equal(providerRollbackCalls, 0);
+        assert.equal(yield* fs.readFileString(readme), "dirty\n");
+
+        if (indexLockPath !== undefined) {
+          yield* fs.remove(indexLockPath, { force: true });
+          yield* service.execute(input);
+          assert.equal(providerRollbackCalls, 1);
+          assert.equal(yield* fs.readFileString(readme), "start\n");
+        }
+      }).pipe(
+        Effect.provide(
+          makeRealGitRollbackLayer({
+            worktreesDir,
+            instanceId,
+            onRollbackThread: () =>
+              Effect.sync(() => {
+                providerRollbackCalls += 1;
+              }),
+          }),
+        ),
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+// regression: the 0.1.18 upstream sync dropped the Task's changed files, so undo restored nothing
+it.effect("undoes a Task's edits in a folder that is not a repository", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const parent = yield* fs.realPath(
+      yield* fs.makeTempDirectoryScoped({ prefix: "doer-restore-folder-" }),
+    );
+    const folder = path.join(parent, "documents");
+    const edited = path.join(folder, "notes.txt");
+    const created = path.join(folder, "created.txt");
+    const sibling = path.join(folder, "sibling.txt");
+    const threadId = ThreadId.make("restore-folder");
+    const providerThreadId = ProviderThreadId.make("restore-provider");
+    const instanceId = ProviderInstanceId.make("restore-instance");
+    const checkpointId = CheckpointId.make("restore-checkpoint");
+    const scopeId = CheckpointScopeId.make("restore-scope");
+
+    yield* Effect.gen(function* () {
+      yield* fs.makeDirectory(folder);
+      yield* fs.writeFileString(edited, "before\n");
+      yield* fs.writeFileString(sibling, "mine\n");
+      yield* seedRealGitRollbackThread({
+        prefix: "folder",
+        threadId,
+        projectId: ProjectId.make("restore-project"),
+        workspaceRoot: folder,
+        instanceId,
+        providerThreadId,
+        providerSessionId: ProviderSessionId.make("restore-session"),
+        scopeId,
+        checkpointId,
+        worktreePath: folder,
+        branch: null,
+      });
+
+      yield* fs.writeFileString(edited, "after\n");
+      yield* fs.writeFileString(created, "new\n");
+      const checkpoints = yield* CheckpointService.CheckpointServiceV2;
+      const eventSink = yield* EventSink.EventSinkV2;
+      const scope = makeCheckpointScope(threadId, scopeId, NOW, {
+        providerThreadId,
+        cwd: folder,
+      });
+      yield* checkpoints.captureBaseline({ scope, ordinalWithinScope: 1 });
+      yield* eventSink.write({
+        events: [
+          checkpointCapturedEvent(
+            "folder:checkpoint:1",
+            makeCheckpoint(threadId, scopeId, 1, NOW, {
+              appRunOrdinal: 1,
+              ref: yield* CheckpointService.checkpointRefForScopeOrdinal({
+                scopeId,
+                ordinalWithinScope: 1,
+              }),
+              files: [
+                { path: "notes.txt", kind: "modified", additions: 1, deletions: 1 },
+                { path: "created.txt", kind: "added", additions: 1, deletions: 0 },
+              ],
+            }),
+          ),
+        ],
+      });
+      yield* fs.writeFileString(sibling, "mine, edited later\n");
+
+      const service = yield* CheckpointRollbackService.CheckpointRollbackServiceV2;
+      yield* service.execute({
+        threadId,
+        providerThreadId,
+        checkpointId,
+        scopeId,
+        restoreFiles: true,
+      });
+
+      assert.equal(yield* fs.readFileString(edited), "before\n");
+      assert.isFalse(yield* fs.exists(created));
+      assert.equal(yield* fs.readFileString(sibling), "mine, edited later\n");
+    }).pipe(
+      Effect.provide(
+        makeRealGitRollbackLayer({
+          worktreesDir: path.join(parent, "worktrees"),
+          instanceId,
+          ordinaryFolders: true,
+        }),
+      ),
+    );
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
